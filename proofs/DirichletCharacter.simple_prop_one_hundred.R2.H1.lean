@@ -1,67 +1,44 @@
 import OMAReductions.R_DirichletCharacter_simple_prop_one_hundred_R2
 
--- Step DirichletCharacter.simple_prop_one_hundred.R2.H1: hypothesis H1 of reduction DirichletCharacter.simple_prop_one_hundred.R2
 -- Credit: @Whiteoak789
 
-open Filter Asymptotics Topology
 
-theorem bridge_gen (N Ns : ℝ → ℕ) (a b : ℕ) (hb : 0 < b)
-    (h : ∀ j : ℕ, 1 ≤ j → ∃ T₀ : ℝ, ∀ T ≥ T₀, j * a * N T ≤ j * b * Ns T + b * N T) :
-    ∃ o : ℝ → ℝ, o =o[atTop] (1 : ℝ → ℝ) ∧
-      ∀ T, ((a : ℝ) / b - o T) * N T ≤ Ns T := by
-  set c : ℝ := (a : ℝ) / b with hc
-  let o : ℝ → ℝ := fun T => if N T = 0 then 0 else max (c - (Ns T : ℝ) / N T) 0
-  have o_nn : ∀ T, 0 ≤ o T := by
-    intro T; simp only [o]; split_ifs
-    · exact le_rfl
-    · exact le_max_right _ _
-  refine ⟨o, ?_, ?_⟩
-  · have : Tendsto o atTop (𝓝 0) := by
-      rw [tendsto_order]
-      refine ⟨fun x hx => Eventually.of_forall fun T => lt_of_lt_of_le hx (o_nn T), ?_⟩
-      intro x hx
-      obtain ⟨j, hj⟩ := exists_nat_one_div_lt hx
-      obtain ⟨T₀, hT₀⟩ := h (j + 1) (by omega)
-      filter_upwards [eventually_ge_atTop T₀] with T hT
-      have key := hT₀ T hT
-      have hbR : (0 : ℝ) < b := by exact_mod_cast hb
-      have hj1 : (0 : ℝ) < (j : ℝ) + 1 := by positivity
-      simp only [o]
-      split_ifs with hN
-      · positivity
-      · have hnR : (0 : ℝ) < N T := by exact_mod_cast Nat.pos_of_ne_zero hN
-        have keyR : ((j:ℝ) + 1) * a * N T ≤ ((j:ℝ) + 1) * b * Ns T + b * N T := by
-          exact_mod_cast key
-        have : c - (Ns T : ℝ) / N T ≤ 1 / ((j:ℝ) + 1) := by
-          rw [hc, div_sub_div _ _ hbR.ne' hnR.ne', div_le_div_iff₀ (by positivity) hj1]
-          nlinarith
-        exact lt_of_le_of_lt (max_le this (by positivity)) hj
-    have h1 : (1 : ℝ → ℝ) = fun _ => (1 : ℝ) := rfl
-    rw [h1, isLittleO_one_iff]
-    exact this
-  · intro T
-    simp only [o]
-    split_ifs with hN
-    · simp [hN]
-    · have hnR : (0 : ℝ) < N T := by exact_mod_cast Nat.pos_of_ne_zero hN
-      have : c - max (c - (Ns T : ℝ) / N T) 0 ≤ (Ns T : ℝ) / N T := by
-        linarith [le_max_left (c - (Ns T : ℝ) / N T) 0]
-      calc (c - max (c - (Ns T : ℝ) / N T) 0) * N T ≤ ((Ns T : ℝ) / N T) * N T :=
-            mul_le_mul_of_nonneg_right this hnR.le
-        _ = Ns T := by field_simp
+open Filter Asymptotics
 
 theorem OMA.solution : OMA.R_DirichletCharacter_simple_prop_one_hundred_R2.H1 := by
   intro M _ χ h
-  obtain ⟨o, ho, hle⟩ := bridge_gen (fun T => ZetaZeros.N (DirichletCharacter.LFunction χ) T (2 * T))
-    (fun T => ZetaZeros.Ns (DirichletCharacter.LFunction χ) T (2 * T)) 1 1 one_pos (by
-      intro j hj
-      obtain ⟨T₀, hT₀⟩ := h j hj
-      refine ⟨T₀, fun T hT => ?_⟩
-      have := hT₀ T hT
-      obtain ⟨k, rfl⟩ : ∃ k, j = k + 1 := ⟨j - 1, by omega⟩
-      simp only [Nat.add_sub_cancel] at this
-      simp only [mul_one, one_mul]
-      nlinarith)
-  refine ⟨o, ho, fun T _ => ?_⟩
-  have := hle T
-  simpa using this
+  set A : ℝ → ℕ := fun T => ZetaZeros.N (DirichletCharacter.LFunction χ) T (2 * T)
+  set B : ℝ → ℕ := fun T => ZetaZeros.Ns (DirichletCharacter.LFunction χ) T (2 * T)
+  refine ⟨fun T => if A T = 0 then 0 else max (1 - (B T : ℝ) / A T) 0, ?_, ?_⟩
+  · rw [show (1 : ℝ → ℝ) = fun _ => (1 : ℝ) from rfl, isLittleO_one_iff]
+    rw [Metric.tendsto_atTop]
+    intro ε hε
+    obtain ⟨j, hj⟩ := exists_nat_one_div_lt hε
+    obtain ⟨T₀, hT₀⟩ := h (j + 1) (by omega)
+    refine ⟨T₀, fun T hT => ?_⟩
+    have hjT := hT₀ T hT
+    simp only [Nat.add_sub_cancel] at hjT
+    change j * A T ≤ (j + 1) * B T at hjT
+    rw [Real.dist_eq, sub_zero]
+    split_ifs with hA
+    · simpa using hε
+    · have hApos : (0 : ℝ) < A T := by exact_mod_cast Nat.pos_of_ne_zero hA
+      have hjR : (j : ℝ) * A T ≤ (j + 1) * B T := by exact_mod_cast hjT
+      rw [abs_of_nonneg (le_max_right _ _)]
+      refine lt_of_le_of_lt (max_le ?_ ?_) hj
+      · rw [sub_le_iff_le_add, ← sub_le_iff_le_add', le_div_iff₀ hApos]
+        have h1 : (0:ℝ) < (j:ℝ) + 1 := by positivity
+        have e : (1 - 1 / ((j:ℝ) + 1)) * A T = j * A T / (j + 1) := by field_simp; ring
+        rw [e, div_le_iff₀ h1]
+        linarith
+      · positivity
+  · intro T _
+    change (1 - (if A T = 0 then 0 else max (1 - (B T : ℝ) / A T) 0)) * (A T : ℝ) ≤ B T
+    split_ifs with hA
+    · simp [hA]
+    · have hApos : (0 : ℝ) < A T := by exact_mod_cast Nat.pos_of_ne_zero hA
+      rcases le_total (1 - (B T : ℝ) / A T) 0 with h0 | h0
+      · rw [max_eq_right h0, sub_zero, one_mul]
+        have := (le_div_iff₀ hApos).mp (by linarith : (1:ℝ) ≤ B T / A T)
+        linarith
+      · rw [max_eq_left h0, sub_sub_cancel, div_mul_cancel₀ _ hApos.ne']
