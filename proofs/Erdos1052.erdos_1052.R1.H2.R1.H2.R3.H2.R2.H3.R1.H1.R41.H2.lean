@@ -1,39 +1,14 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R3_H2_R2_H3_R1_H1_R41
--- adapted from proofs/Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H1.R1.H1.R2.H2.R1.H1.R41.H2.lean by @i-kacba
-
-open OMA.R_Erdos1052_erdos_1052_R1
-open scoped BigOperators
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R3_H2_R2_H3_R1_H1_R41.H2 := by
-  intro n p hn hpS hp2 hsmall he
-  have hp := Nat.prime_of_mem_primeFactors hpS
-  have hp1 : 0 < p + 1 := by positivity
-  obtain ⟨hnpos, hsum⟩ := sum_udiv_of_isUnitaryPerfect hn
-  rw [sum_udiv_eq_prod hnpos.ne'] at hsum
-  have hpn : p + 1 ∣ 2 * n := by
-    rw [← hsum]
-    simpa [he, add_comm] using
-      (Finset.dvd_prod_of_mem (fun q => 1 + q ^ n.factorization q) hpS)
-  have htwo : 2 ∣ p + 1 := (hp.odd_of_ne_two hp2).add_one.two_dvd
-  have hset : (p + 1).primeFactors = {2} := by
-    apply Finset.Subset.antisymm
-    · intro q hq
-      apply Finset.mem_singleton.mpr
-      by_contra hq2
-      have hqp := Nat.prime_of_mem_primeFactors hq
-      have hqd := Nat.dvd_of_mem_primeFactors hq
-      have hcop := (Nat.prime_dvd_prime_iff_eq hqp Nat.prime_two).not.mpr hq2
-      have hcop' := hqp.coprime_iff_not_dvd.mpr hcop
-      have hqn := hcop'.dvd_of_dvd_mul_left (hqd.trans hpn)
-      have hqS := Nat.mem_primeFactors.mpr ⟨hqp, hqn, hnpos.ne'⟩
-      have hmin := hsmall q hqS hq2
-      have hmul := hcop'.symm.mul_dvd_of_dvd_of_dvd htwo hqd
-      have hle := Nat.le_of_dvd hp1 hmul
-      have := hp.two_le
-      omega
-    · exact Finset.singleton_subset_iff.mpr
-        (Nat.mem_primeFactors.mpr ⟨Nat.prime_two, htwo, hp1.ne'⟩)
-  refine ⟨(p + 1).factorization 2, ?_⟩
-  have hprod := prod_primeFactors_pow_self hp1.ne'
-  rw [hset, Finset.prod_singleton] at hprod
-  exact hprod.symm
+  intro n p hn hp hp2 hmin hfac
+  have hpp := Nat.prime_of_mem_primeFactors hp
+  have hd : p + 1 ∣ 2 * n := by
+    simpa [hfac, add_comm] using (Finset.dvd_prod_of_mem _ hp).trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1.prod_eq_two_mul hn).dvd
+  refine (Nat.eq_two_pow_or_exists_odd_prime_and_dvd (p + 1)).resolve_right fun ⟨r, hr, hrd, ho⟩ => ?_
+  have := hpp.eq_one_or_self_of_dvd 2
+  have := hpp.two_le
+  have := hr.two_le
+  have := Nat.odd_iff.1 ho
+  have := hmin r (Nat.mem_primeFactors.2 ⟨hr, (hr.dvd_mul.1 (hrd.trans hd)).resolve_left fun h => by have := Nat.le_of_dvd two_pos h; omega, hn.2.ne'⟩) (by omega)
+  obtain ⟨_ | _ | k, hk⟩ := hrd <;> [omega; omega; nlinarith]
