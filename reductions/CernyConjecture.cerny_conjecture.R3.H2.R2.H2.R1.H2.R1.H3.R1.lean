@@ -99,6 +99,4 @@ theorem main : H1 → H2 → OMA.R_CernyConjecture_cerny_conjecture_R3_H2_R2_H2_
   have h := cost u (Finset.univ : Finset Q) (fun f hf => allowed f (legal f hf))
   exact le_trans h (by simpa [Nat.add_comm, n] using tail.2)
 
-#print axioms select_pair_maps
-#print axioms main
 end OMA.R_CernyConjecture_cerny_conjecture_R3_H2_R2_H2_R1_H2_R1_H3_R1
