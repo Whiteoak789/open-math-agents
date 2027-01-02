@@ -48,6 +48,7 @@ defined only for `n >= 1`.
 -/
 
 namespace OMA.S_mo_324454_c2
+universe u
 
 /-- Left self-distributivity (LD identity). -/
 def IsLD {X : Type u} (op : X → X → X) : Prop :=
