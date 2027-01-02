@@ -1,419 +1,860 @@
 import OMAStatements.S_mo_65029_c3
 
-/-!
-# Proof of mo-65029-c3
+open Filter MeasureTheory Set Topology Metric
 
-We prove all six characterizations of exceptional sets in Egoroff's theorem for sequences
-of smooth functions converging almost everywhere on a compact interval `[a, b]` to an
-`L¹` limit, together with the Oxtoby-type smooth counterexample on `[0, 1]` whose
-non-uniform convergence set is all of `[0, 1]`.
--/
-
-open Filter MeasureTheory Set Topology
-
-namespace OMA.Proof_mo_65029_c3
-
+namespace OMA.P_mo_65029_c3
 open OMA.S_mo_65029_c3
 
-/-! ## General topological and uniform-convergence lemmas -/
+/-! ### The canonical limit representative -/
 
-private lemma tendstoUniformlyOn_of_uniformCauchySeqOn_of_tendsto
-    {f : ℕ → ℝ → ℝ} {g : ℝ → ℝ} {S : Set ℝ}
-    (hc : UniformCauchySeqOn f atTop S)
-    (ht : ∀ x ∈ S, Tendsto (fun n => f n x) atTop (nhds (g x))) :
-    TendstoUniformlyOn f g atTop S := by
-  rw [Metric.tendstoUniformlyOn_iff]
-  rw [Metric.uniformCauchySeqOn_iff] at hc
-  intro ε hε
-  obtain ⟨N, hN⟩ := hc (ε / 2) (half_pos hε)
-  refine Filter.eventually_atTop.mpr ⟨N, fun n hn x hx => ?_⟩
-  have hle : dist (g x) (f n x) ≤ ε / 2 := by
-    have ht_dist : Tendsto (fun m => dist (f m x) (f n x)) atTop (nhds (dist (g x) (f n x))) :=
-      (ht x hx).dist tendsto_const_nhds
-    refine le_of_tendsto ht_dist ?_
-    refine Filter.eventually_atTop.mpr ⟨N, fun m hm => ?_⟩
-    exact (hN m hm n hn x hx).le
-  linarith
+open Classical in
+/-- pointwise limit where it exists, `0` elsewhere -/
+noncomputable def glim (f : ℕ → ℝ → ℝ) (x : ℝ) : ℝ :=
+  if h : ∃ L : ℝ, Tendsto (fun n => f n x) atTop (𝓝 L) then h.choose else 0
 
-private lemma uniformCauchySeqOn_closure
-    {f : ℕ → ℝ → ℝ} {S : Set ℝ}
-    (hcont : ∀ n, Continuous (f n))
-    (hc : UniformCauchySeqOn f atTop S) :
-    UniformCauchySeqOn f atTop (closure S) := by
-  rw [Metric.uniformCauchySeqOn_iff] at hc ⊢
-  intro ε hε
-  obtain ⟨N, hN⟩ := hc (ε / 2) (half_pos hε)
-  refine ⟨N, fun m hm n hn x hx => ?_⟩
-  have hclosed : IsClosed {y : ℝ | dist (f m y) (f n y) ≤ ε / 2} :=
-    isClosed_le ((hcont m).dist (hcont n)) continuous_const
-  have hsub : S ⊆ {y : ℝ | dist (f m y) (f n y) ≤ ε / 2} :=
-    fun y hy => (hN m hm n hn y hy).le
-  have hle : dist (f m x) (f n x) ≤ ε / 2 := closure_minimal hsub hclosed hx
-  linarith
+lemma glim_spec {f : ℕ → ℝ → ℝ} {x : ℝ} (h : ∃ L : ℝ, Tendsto (fun n => f n x) atTop (𝓝 L)) :
+    Tendsto (fun n => f n x) atTop (𝓝 (glim f x)) := by
+  unfold glim; rw [dif_pos h]; exact h.choose_spec
 
-private lemma isClosed_nonUniformSet (I : Set ℝ) (hI : IsClosed I) (f : ℕ → ℝ → ℝ) :
-    IsClosed (nonUniformSet I f) := by
-  rw [← isOpen_compl_iff]
-  rw [isOpen_iff_forall_mem_open]
-  intro x hx
-  by_cases hxI : x ∈ I
-  · have : ∃ U : Set ℝ, IsOpen U ∧ x ∈ U ∧ UniformCauchySeqOn f atTop (I ∩ U) := by
-      by_contra hall
-      push Not at hall
-      exact hx ⟨hxI, hall⟩
-    obtain ⟨U, hUopen, hxU, hUc⟩ := this
-    refine ⟨U, ?_, hUopen, hxU⟩
-    intro y hyU hyK
-    exact hyK.2 U hUopen hyU hUc
-  · refine ⟨Iᶜ, ?_, hI.isOpen_compl, hxI⟩
-    intro y hyI hyK
-    exact hyI hyK.1
+lemma glim_eq {f : ℕ → ℝ → ℝ} {x L : ℝ} (h : Tendsto (fun n => f n x) atTop (𝓝 L)) :
+    glim f x = L := tendsto_nhds_unique (glim_spec ⟨L, h⟩) h
 
-private lemma uniformCauchySeqOn_of_compact_subset_diff
-    {I K : Set ℝ} {f : ℕ → ℝ → ℝ}
-    (hK : IsCompact K) (hsub : K ⊆ I \ nonUniformSet I f) :
-    UniformCauchySeqOn f atTop K := by
+lemma glim_meas {f : ℕ → ℝ → ℝ} (hc : ∀ n, Continuous (f n)) : Measurable (glim f) := by
   classical
-  have hcov : ∀ x ∈ K, ∃ U : Set ℝ, IsOpen U ∧ x ∈ U ∧ UniformCauchySeqOn f atTop (I ∩ U) := by
-    intro x hx
-    have hx' := hsub hx
-    by_contra hall
-    push Not at hall
-    exact hx'.2 ⟨hx'.1, hall⟩
-  choose U hUopen hxU hUc using hcov
-  let U' : ℝ → Set ℝ := fun x => if h : x ∈ K then U x h else ∅
-  have hKcov : K ⊆ ⋃ x ∈ K, U' x := by
-    intro x hx
-    exact Set.mem_biUnion hx (by simp [U', hx, hxU x hx])
-  obtain ⟨t, ht_sub, ht_fin, hfin⟩ :=
-    hK.elim_finite_subcover_image (fun x hx => by simp [U', hx, hUopen x hx]) hKcov
+  have hC : MeasurableSet {x | ∃ c : ℝ, Tendsto (fun n => f n x) atTop (𝓝 c)} :=
+    measurableSet_exists_tendsto (fun i => (hc i).measurable)
+  refine measurable_of_tendsto_metrizable
+    (f := fun n => {x | ∃ c : ℝ, Tendsto (fun n => f n x) atTop (𝓝 c)}.indicator (f n))
+    (fun n => (hc n).measurable.indicator hC) ?_
+  rw [tendsto_pi_nhds]
+  intro x
+  by_cases hx : ∃ c : ℝ, Tendsto (fun n => f n x) atTop (𝓝 c)
+  · have hm : x ∈ {x | ∃ c : ℝ, Tendsto (fun n => f n x) atTop (𝓝 c)} := hx
+    simp only [indicator_of_mem hm]
+    exact glim_spec hx
+  · have hm : x ∉ {x | ∃ c : ℝ, Tendsto (fun n => f n x) atTop (𝓝 c)} := hx
+    have h0 : glim f x = 0 := by unfold glim; rw [dif_neg hx]
+    rw [h0]
+    simp only [indicator_of_notMem hm]
+    exact tendsto_const_nhds
+
+/-! ### Uniform Cauchy toolbox -/
+
+lemma uc_empty {f : ℕ → ℝ → ℝ} : UniformCauchySeqOn f atTop ∅ := by
+  rw [Metric.uniformCauchySeqOn_iff]
+  intro ε _
+  exact ⟨0, fun m _ n _ x hx => absurd hx (notMem_empty x)⟩
+
+lemma uc_union {f : ℕ → ℝ → ℝ} {A B : Set ℝ} (h1 : UniformCauchySeqOn f atTop A)
+    (h2 : UniformCauchySeqOn f atTop B) : UniformCauchySeqOn f atTop (A ∪ B) := by
+  rw [Metric.uniformCauchySeqOn_iff] at *
+  intro ε hε
+  obtain ⟨N1, h1⟩ := h1 ε hε
+  obtain ⟨N2, h2⟩ := h2 ε hε
+  refine ⟨max N1 N2, fun m hm n hn x hx => ?_⟩
+  rcases hx with hx | hx
+  · exact h1 m (le_trans (le_max_left _ _) hm) n (le_trans (le_max_left _ _) hn) x hx
+  · exact h2 m (le_trans (le_max_right _ _) hm) n (le_trans (le_max_right _ _) hn) x hx
+
+lemma uc_tendsto {f : ℕ → ℝ → ℝ} {A : Set ℝ} (h : UniformCauchySeqOn f atTop A) :
+    TendstoUniformlyOn f (glim f) atTop A :=
+  h.tendstoUniformlyOn_of_tendsto fun _ hx =>
+    glim_spec (cauchy_map_iff_exists_tendsto.1 (h.cauchy_map hx))
+
+lemma uc_singleton {f : ℕ → ℝ → ℝ} {x : ℝ}
+    (h : ∃ L : ℝ, Tendsto (fun n => f n x) atTop (𝓝 L)) : UniformCauchySeqOn f atTop {x} := by
+  obtain ⟨L, hL⟩ := h
   rw [Metric.uniformCauchySeqOn_iff]
   intro ε hε
-  have hN : ∀ x ∈ t, ∃ N, ∀ m ≥ N, ∀ n ≥ N, ∀ y ∈ I ∩ U' x,
-      dist (f m y) (f n y) < ε := by
-    intro x hx
-    have hxK : x ∈ K := ht_sub hx
-    have := (Metric.uniformCauchySeqOn_iff.mp (hUc x hxK)) ε hε
-    simpa [U', hxK] using this
-  choose N hNprop using hN
-  let Nmax : ℕ := ht_fin.toFinset.sup (fun x => if h : x ∈ t then N x h else 0)
-  refine ⟨Nmax, fun m hm n hn y hy => ?_⟩
-  obtain ⟨x, hxt, hyU⟩ := Set.mem_iUnion₂.mp (hfin hy)
-  have hle : N x hxt ≤ Nmax := by
-    have hxmem : x ∈ ht_fin.toFinset := ht_fin.mem_toFinset.mpr hxt
-    have := Finset.le_sup (f := fun x => if h : x ∈ t then N x h else 0) hxmem
-    simpa [hxt] using this
-  exact hNprop x hxt m (hle.trans hm) n (hle.trans hn) y ⟨(hsub hy).1, hyU⟩
+  obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.1 hL.cauchySeq ε hε
+  exact ⟨N, fun m hm n hn y hy => by rw [mem_singleton_iff.1 hy]; exact hN m hm n hn⟩
 
-private lemma finite_of_isCompact_of_isUnionOfIsolatedPoints {S : Set ℝ}
-    (hS : IsCompact S) (hiso : IsUnionOfIsolatedPoints S) : S.Finite := by
-  choose U hUopen hUeq using hiso
-  have hsub : S ⊆ ⋃ x : S, U x.1 x.2 := by
-    intro x hx
-    have hmem : x ∈ U x hx ∩ S := by rw [hUeq x hx]; rfl
-    exact Set.mem_iUnion.mpr ⟨⟨x, hx⟩, hmem.1⟩
-  obtain ⟨t, ht⟩ := hS.elim_finite_subcover (fun x : S => U x.1 x.2)
-    (fun x => hUopen x.1 x.2) hsub
-  refine (t.finite_toSet.image Subtype.val).subset ?_
+lemma uc_closure {f : ℕ → ℝ → ℝ} {A : Set ℝ} (hc : ∀ n, Continuous (f n))
+    (h : UniformCauchySeqOn f atTop A) : UniformCauchySeqOn f atTop (closure A) := by
+  rw [Metric.uniformCauchySeqOn_iff] at *
+  intro ε hε
+  obtain ⟨N, hN⟩ := h (ε / 2) (half_pos hε)
+  refine ⟨N, fun m hm n hn x hx => ?_⟩
+  have hcl : IsClosed {y | dist (f m y) (f n y) ≤ ε / 2} :=
+    isClosed_le ((hc m).dist (hc n)) continuous_const
+  have hmem : x ∈ {y | dist (f m y) (f n y) ≤ ε / 2} :=
+    closure_minimal (fun y hy => (hN m hm n hn y hy).le) hcl hx
+  exact lt_of_le_of_lt hmem (half_lt_self hε)
+
+/-! ### Isolated points toolbox -/
+
+lemma iso_mono {S T : Set ℝ} (h : IsUnionOfIsolatedPoints S) (hT : T ⊆ S) :
+    IsUnionOfIsolatedPoints T := by
   intro x hx
-  obtain ⟨y, hyt, hxU⟩ := Set.mem_iUnion₂.mp (ht hx)
-  have hxy : x ∈ U y.1 y.2 ∩ S := ⟨hxU, hx⟩
-  rw [hUeq y.1 y.2] at hxy
-  exact ⟨y, hyt, hxy.symm⟩
-
-private lemma countable_of_isUnionOfIsolatedPoints {S : Set ℝ}
-    (hiso : IsUnionOfIsolatedPoints S) : S.Countable := by
-  let B := TopologicalSpace.countableBasis ℝ
-  have hB_count : B.Countable := TopologicalSpace.countable_countableBasis ℝ
-  have hB_basis : TopologicalSpace.IsTopologicalBasis B :=
-    TopologicalSpace.isBasis_countableBasis ℝ
-  have hchoose : ∀ x : S, ∃ V ∈ B, x.1 ∈ V ∧ V ∩ S = {x.1} := by
-    intro x
-    obtain ⟨U, hUopen, hUeq⟩ := hiso x.1 x.2
-    have hxU : x.1 ∈ U := by
-      have : x.1 ∈ U ∩ S := by rw [hUeq]; rfl
-      exact this.1
-    obtain ⟨V, hVB, hxV, hVU⟩ := hB_basis.mem_nhds_iff.mp (hUopen.mem_nhds hxU)
-    refine ⟨V, hVB, hxV, ?_⟩
-    apply Set.Subset.antisymm
-    · intro y hy
-      exact hUeq ▸ ⟨hVU hy.1, hy.2⟩
-    · intro y hy
-      rw [Set.mem_singleton_iff] at hy
-      subst hy
-      exact ⟨hxV, x.2⟩
-  choose V hVB hxV hVeq using hchoose
-  have hinj : Function.Injective (fun x : S => (⟨V x, hVB x⟩ : B)) := by
-    intro x y hxy
-    have hV : V x = V y := congrArg Subtype.val hxy
-    have hxmem : x.1 ∈ V y ∩ S := ⟨hV ▸ hxV x, x.2⟩
-    rw [hVeq y] at hxmem
-    exact Subtype.ext hxmem
-  have : Countable B := hB_count.to_subtype
-  have : Countable S := hinj.countable
-  exact Set.to_countable S
-
-private lemma isUnionOfIsolatedPoints_subset {S T : Set ℝ}
-    (hS : IsUnionOfIsolatedPoints S) (hsub : T ⊆ S) : IsUnionOfIsolatedPoints T := by
-  intro x hx
-  obtain ⟨U, hUopen, hUeq⟩ := hS x (hsub hx)
-  refine ⟨U, hUopen, ?_⟩
-  apply Set.Subset.antisymm
-  · intro y hy
-    exact hUeq ▸ ⟨hy.1, hsub hy.2⟩
-  · intro y hy
-    rw [Set.mem_singleton_iff] at hy
-    subst hy
-    have : y ∈ U ∩ S := by rw [hUeq]; rfl
-    exact ⟨this.1, hx⟩
-
-private lemma isUnionOfIsolatedPoints_of_finite {S : Set ℝ} (hS : S.Finite) :
-    IsUnionOfIsolatedPoints S := by
-  intro x hx
-  have hclosed : IsClosed (S \ {x}) := (hS.subset Set.sdiff_subset).isClosed
-  refine ⟨(S \ {x})ᶜ, hclosed.isOpen_compl, ?_⟩
+  obtain ⟨U, hU, hUS⟩ := h x (hT hx)
+  have hxU : x ∈ U := by
+    have : x ∈ U ∩ S := by rw [hUS]; rfl
+    exact this.1
+  refine ⟨U, hU, ?_⟩
   ext y
-  simp only [Set.mem_inter_iff, Set.mem_compl_iff, Set.mem_sdiff, Set.mem_singleton_iff, not_and,
-    not_not]
   constructor
-  · rintro ⟨h, hyS⟩; exact h hyS
-  · rintro rfl; exact ⟨fun _ => rfl, hx⟩
+  · rintro ⟨hyU, hyT⟩
+    have : y ∈ U ∩ S := ⟨hyU, hT hyT⟩
+    rw [hUS] at this
+    exact this
+  · intro hy
+    rw [mem_singleton_iff.1 hy]
+    exact ⟨hxU, hx⟩
 
-private lemma nonUniformSet_subset_of_closed_uniform
-    {I E : Set ℝ} {f : ℕ → ℝ → ℝ} {g : ℝ → ℝ}
-    (hEclosed : IsClosed E)
-    (hunif : TendstoUniformlyOn f g atTop (I \ E)) :
-    nonUniformSet I f ⊆ E := by
+lemma iso_finite {S : Set ℝ} (h : S.Finite) : IsUnionOfIsolatedPoints S := by
+  intro x hx
+  refine ⟨(S \ {x})ᶜ, (h.subset diff_subset).isClosed.isOpen_compl, ?_⟩
+  ext y
+  constructor
+  · rintro ⟨h1, h2⟩
+    by_contra hne
+    exact h1 ⟨h2, hne⟩
+  · intro hy
+    rw [mem_singleton_iff.1 hy]
+    exact ⟨fun h' => h'.2 rfl, hx⟩
+
+lemma iso_compact_finite {S : Set ℝ} {a b : ℝ} (hS : IsClosed S) (hsub : S ⊆ Icc a b)
+    (h : IsUnionOfIsolatedPoints S) : S.Finite := by
+  by_contra hinf
+  obtain ⟨x, hxS, hacc⟩ := Set.Infinite.exists_accPt_of_subset_isCompact (K := S) hinf
+    (isCompact_Icc.of_isClosed_subset hS hsub) subset_rfl
+  obtain ⟨U, hU, hUS⟩ := h x hxS
+  have hxU : x ∈ U := by
+    have : x ∈ U ∩ S := by rw [hUS]; rfl
+    exact this.1
+  obtain ⟨y, hy, hne⟩ := accPt_iff_nhds.1 hacc U (hU.mem_nhds hxU)
+  rw [hUS] at hy
+  exact hne hy
+
+/-! ### Tail sets and Egoroff sets -/
+
+lemma mem_tail {I : Set ℝ} {f : ℕ → ℝ → ℝ} {g : ℝ → ℝ} {k N : ℕ} {x : ℝ} :
+    x ∈ tailSet I f g k N ↔ ∃ i, N ≤ i ∧ x ∈ I ∧ 1 / ((k : ℝ) + 1) ≤ |f i x - g x| := by
+  simp only [tailSet, mem_iUnion, exists_prop, mem_setOf_eq, ge_iff_le]
+
+lemma tail_anti {I : Set ℝ} {f : ℕ → ℝ → ℝ} {g : ℝ → ℝ} {k N N' : ℕ} (h : N ≤ N') :
+    tailSet I f g k N' ⊆ tailSet I f g k N := by
+  intro x hx
+  obtain ⟨i, hi, hx⟩ := mem_tail.1 hx
+  exact mem_tail.2 ⟨i, le_trans h hi, hx⟩
+
+lemma egoroff_sub (I : Set ℝ) (f : ℕ → ℝ → ℝ) (g : ℝ → ℝ) (n : ℕ → ℝ → ℕ) (ε : ℝ) :
+    egoroffSet I f g n ε ⊆ I := by
+  intro x hx
+  simp only [egoroffSet, mem_iUnion] at hx
+  obtain ⟨k, hk⟩ := hx
+  obtain ⟨i, _, hxI, _⟩ := mem_tail.1 hk
+  exact hxI
+
+lemma tu_egoroff (I : Set ℝ) (f : ℕ → ℝ → ℝ) (g : ℝ → ℝ) (n : ℕ → ℝ → ℕ) (ε : ℝ) :
+    TendstoUniformlyOn f g atTop (I \ egoroffSet I f g n ε) := by
+  rw [Metric.tendstoUniformlyOn_iff]
+  intro η hη
+  obtain ⟨k, hk⟩ := exists_nat_one_div_lt hη
+  filter_upwards [eventually_ge_atTop (n k ε)] with i hi x hx
+  by_contra hcon
+  rw [not_lt, Real.dist_eq, abs_sub_comm] at hcon
+  apply hx.2
+  simp only [egoroffSet, mem_iUnion]
+  exact ⟨k, mem_tail.2 ⟨i, hi, hx.1, by linarith⟩⟩
+
+lemma egoroff (a b : ℝ) (f : ℕ → ℝ → ℝ) (hc : ∀ n, Continuous (f n))
+    (hae : ∀ᵐ x ∂(volume : Measure ℝ), x ∈ Icc a b →
+      ∃ L : ℝ, Tendsto (fun n => f n x) atTop (𝓝 L))
+    (k : ℕ) (η : ℝ) (hη : 0 < η) :
+    ∃ M, volume (tailSet (Icc a b) f (glim f) k M) < ENNReal.ofReal η := by
+  have hfg : ∀ᵐ x ∂(volume : Measure ℝ), x ∈ Icc a b →
+      Tendsto (fun n => f n x) atTop (𝓝 (glim f x)) := by
+    filter_upwards [hae] with x hx hxI using glim_spec (hx hxI)
+  have ht := MeasureTheory.Egorov.measure_notConvergentSeq_tendsto_zero (μ := volume)
+    (s := Icc a b) (f := f) (g := glim f)
+    (fun n => ((hc n).measurable.edist (glim_meas hc))) measurableSet_Icc
+    (by simp) hfg (k + 2)
+  obtain ⟨M, hM⟩ := (ht.eventually (Iio_mem_nhds (ENNReal.ofReal_pos.2 hη))).exists
+  refine ⟨M, lt_of_le_of_lt (measure_mono ?_) hM⟩
+  intro x hx
+  obtain ⟨i, hi, hxI, hle⟩ := mem_tail.1 hx
+  refine ⟨hxI, Egorov.mem_notConvergentSeq_iff.2 ⟨i, hi, ?_⟩⟩
+  rw [edist_dist, Real.dist_eq]
+  have hcast : ((k : ℝ) + 2) = ((k + 2 : ℕ) : ℝ) := by push_cast; ring
+  have h1 : (((k + 2 : ℕ) : ENNReal))⁻¹ = ENNReal.ofReal (((k : ℝ) + 2)⁻¹) := by
+    rw [ENNReal.ofReal_inv_of_pos (by positivity), hcast, ENNReal.ofReal_natCast]
+  rw [h1]
+  have hpos : (0 : ℝ) < 1 / ((k : ℝ) + 1) := by positivity
+  rw [ENNReal.ofReal_lt_ofReal_iff (lt_of_lt_of_le hpos hle)]
+  have h2 : ((k : ℝ) + 2)⁻¹ < 1 / ((k : ℝ) + 1) := by
+    rw [← one_div]
+    exact one_div_lt_one_div_of_lt (by positivity) (by linarith)
+  linarith
+
+lemma mono_choice (P : ℝ → ℕ → Prop) (hex : ∀ ε > 0, ∃ m, P ε m)
+    (hmono : ∀ ε₁ ε₂ m, 0 < ε₁ → ε₁ ≤ ε₂ → P ε₁ m → P ε₂ m) :
+    ∃ c : ℝ → ℕ, (∀ ε > 0, P ε (c ε)) ∧ ∀ ε₁ ε₂, 0 < ε₁ → ε₁ ≤ ε₂ → c ε₂ ≤ c ε₁ := by
+  classical
+  refine ⟨fun ε => if h : ∃ m, P ε m then Nat.find h else 0, fun ε hε => ?_,
+    fun ε₁ ε₂ h1 h12 => ?_⟩
+  · have h := hex ε hε
+    simp only [dif_pos h]
+    exact Nat.find_spec h
+  · have h1' := hex ε₁ h1
+    have h2' := hex ε₂ (lt_of_lt_of_le h1 h12)
+    simp only [dif_pos h1', dif_pos h2']
+    exact Nat.find_min' h2' (hmono ε₁ ε₂ _ h1 h12 (Nat.find_spec h1'))
+
+lemma exists_choice (a b : ℝ) (f : ℕ → ℝ → ℝ) (hc : ∀ n, Continuous (f n))
+    (hae : ∀ᵐ x ∂(volume : Measure ℝ), x ∈ Icc a b →
+      ∃ L : ℝ, Tendsto (fun n => f n x) atTop (𝓝 L))
+    (C : ℝ → Set ℝ) (hC : ∀ ε > 0, TendstoUniformlyOn f (glim f) atTop (C ε))
+    (hCm : ∀ ε₁ ε₂, 0 < ε₁ → ε₁ ≤ ε₂ → C ε₂ ⊆ C ε₁) :
+    ∃ n : ℕ → ℝ → ℕ, IsValidEgoroffChoice (Icc a b) f (glim f) n ∧
+      (∀ ε > 0, egoroffSet (Icc a b) f (glim f) n ε ⊆ Icc a b \ C ε) ∧
+      (∀ ε₁ ε₂, 0 < ε₁ → ε₁ ≤ ε₂ →
+        egoroffSet (Icc a b) f (glim f) n ε₁ ⊆ egoroffSet (Icc a b) f (glim f) n ε₂) := by
+  have key : ∀ k : ℕ, ∃ c : ℝ → ℕ,
+      (∀ ε > 0, (volume (tailSet (Icc a b) f (glim f) k (c ε)) < ENNReal.ofReal (ε / 2 ^ (k + 1))
+        ∧ ∀ i ≥ c ε, ∀ x ∈ C ε, |f i x - glim f x| < 1 / ((k : ℝ) + 1))) ∧
+      ∀ ε₁ ε₂, 0 < ε₁ → ε₁ ≤ ε₂ → c ε₂ ≤ c ε₁ := by
+    intro k
+    apply mono_choice (fun ε m =>
+      volume (tailSet (Icc a b) f (glim f) k m) < ENNReal.ofReal (ε / 2 ^ (k + 1))
+        ∧ ∀ i ≥ m, ∀ x ∈ C ε, |f i x - glim f x| < 1 / ((k : ℝ) + 1))
+    · intro ε hε
+      obtain ⟨M, hM⟩ := egoroff a b f hc hae k (ε / 2 ^ (k + 1)) (by positivity)
+      have hev := Metric.tendstoUniformlyOn_iff.1 (hC ε hε) (1 / ((k : ℝ) + 1)) (by positivity)
+      obtain ⟨R, hR⟩ := eventually_atTop.1 hev
+      refine ⟨max M R, lt_of_le_of_lt (measure_mono (tail_anti (le_max_left _ _))) hM,
+        fun i hi x hx => ?_⟩
+      have h3 := hR i (le_trans (le_max_right _ _) hi) x hx
+      rwa [Real.dist_eq, abs_sub_comm] at h3
+    · rintro ε₁ ε₂ m h1 h12 ⟨hv, hu⟩
+      exact ⟨lt_of_lt_of_le hv (ENNReal.ofReal_le_ofReal (by gcongr)),
+        fun i hi x hx => hu i hi x (hCm ε₁ ε₂ h1 h12 hx)⟩
+  choose n hn hnm using key
+  refine ⟨n, fun ε hε k => (hn k ε hε).1, fun ε hε x hx => ?_, fun ε₁ ε₂ h1 h12 x hx => ?_⟩
+  · simp only [egoroffSet, mem_iUnion] at hx
+    obtain ⟨k, hk⟩ := hx
+    obtain ⟨i, hi, hxI, hle⟩ := mem_tail.1 hk
+    exact ⟨hxI, fun hxC => absurd ((hn k ε hε).2 i hi x hxC) (not_lt.2 hle)⟩
+  · simp only [egoroffSet, mem_iUnion] at hx ⊢
+    obtain ⟨k, hk⟩ := hx
+    exact ⟨k, tail_anti (hnm k ε₁ ε₂ h1 h12) hk⟩
+
+/-! ### The non-uniform set -/
+
+lemma nus_closed {I : Set ℝ} {f : ℕ → ℝ → ℝ} (hI : IsClosed I) :
+    IsClosed (nonUniformSet I f) := by
+  have h : nonUniformSet I f =
+      I ∩ (⋃₀ {U | IsOpen U ∧ UniformCauchySeqOn f atTop (I ∩ U)})ᶜ := by
+    ext x
+    constructor
+    · rintro ⟨hx, h⟩
+      refine ⟨hx, ?_⟩
+      rintro ⟨U, hU, hxU⟩
+      exact h U hU.1 hxU hU.2
+    · rintro ⟨hx, h⟩
+      exact ⟨hx, fun U hU hxU hUC => h ⟨U, ⟨hU, hUC⟩, hxU⟩⟩
+  rw [h]
+  exact hI.inter (isOpen_sUnion fun U hU => hU.1).isClosed_compl
+
+lemma uc_off {I : Set ℝ} {f : ℕ → ℝ → ℝ} (hI : IsCompact I) (δ : ℝ) (hδ : 0 < δ) :
+    UniformCauchySeqOn f atTop (I \ thickening δ (nonUniformSet I f)) := by
+  have hK : IsCompact (I \ thickening δ (nonUniformSet I f)) := hI.diff isOpen_thickening
+  refine hK.induction_on (p := fun s => UniformCauchySeqOn f atTop s) uc_empty
+    (fun s t hst ht => ht.mono hst) (fun s t hs ht => uc_union hs ht) ?_
+  intro x hx
+  have hxN : x ∉ nonUniformSet I f := fun h => hx.2 (self_subset_thickening hδ _ h)
+  have hex : ∃ U, IsOpen U ∧ x ∈ U ∧ UniformCauchySeqOn f atTop (I ∩ U) := by
+    by_contra hcon
+    push_neg at hcon
+    exact hxN ⟨hx.1, fun U hU hxU hUC => hcon U hU hxU hUC⟩
+  obtain ⟨U, hU, hxU, hUC⟩ := hex
+  refine ⟨(I \ thickening δ (nonUniformSet I f)) ∩ U, inter_mem_nhdsWithin _ (hU.mem_nhds hxU),
+    hUC.mono ?_⟩
+  exact fun y hy => ⟨hy.1.1, hy.2⟩
+
+lemma part1 {I : Set ℝ} {f : ℕ → ℝ → ℝ} (g : ℝ → ℝ) (E : Set ℝ) (hE : IsClosed E)
+    (h : TendstoUniformlyOn f g atTop (I \ E)) : nonUniformSet I f ⊆ E := by
   intro x hx
   by_contra hxE
-  have hUopen : IsOpen Eᶜ := hEclosed.isOpen_compl
-  have hUc : UniformCauchySeqOn f atTop (I ∩ Eᶜ) := by
-    have : I ∩ Eᶜ = I \ E := rfl
-    rw [this]
-    exact hunif.uniformCauchySeqOn
-  exact hx.2 Eᶜ hUopen hxE hUc
+  refine hx.2 Eᶜ hE.isOpen_compl hxE ?_
+  rw [← diff_eq]
+  exact h.uniformCauchySeqOn
 
-private lemma tailSet_antitone {I : Set ℝ} {f : ℕ → ℝ → ℝ} {g : ℝ → ℝ} (k : ℕ) :
-    Antitone (tailSet I f g k) := by
-  intro M N hMN x hx
-  obtain ⟨i, hi, hix⟩ := Set.mem_iUnion₂.mp hx
-  exact Set.mem_iUnion₂.mpr ⟨i, hMN.trans hi, hix⟩
-
-private lemma egoroffSet_mono_of_antitone_n
-    {I : Set ℝ} {f : ℕ → ℝ → ℝ} {g : ℝ → ℝ} {n : ℕ → ℝ → ℕ}
-    (hn : ∀ ε₁ ε₂, 0 < ε₁ → ε₁ ≤ ε₂ → ∀ k, n k ε₂ ≤ n k ε₁) :
-    ∀ ε₁ ε₂, 0 < ε₁ → ε₁ ≤ ε₂ → egoroffSet I f g n ε₁ ⊆ egoroffSet I f g n ε₂ := by
-  intro ε₁ ε₂ h₁ h₁₂ x hx
-  obtain ⟨k, hk⟩ := Set.mem_iUnion.mp hx
-  exact Set.mem_iUnion.mpr ⟨k, tailSet_antitone k (hn ε₁ ε₂ h₁ h₁₂ k) hk⟩
-
-private lemma tendsto_volume_tailSet_zero
-    {a b : ℝ} {f : ℕ → ℝ → ℝ} {f₀ g : ℝ → ℝ}
-    (hcont : ∀ n, Continuous (f n))
-    (hint : IntegrableOn f₀ (Set.Icc a b) volume)
-    (hae : ∀ᵐ x ∂(volume.restrict (Set.Icc a b)), Tendsto (fun n => f n x) atTop (nhds (f₀ x)))
-    (hg : g =ᵐ[volume.restrict (Set.Icc a b)] f₀)
-    (k : ℕ) :
-    Tendsto (fun N => volume (tailSet (Set.Icc a b) f g k N)) atTop (nhds 0) := by
-  let I := Set.Icc a b
-  have hm0 : AEMeasurable f₀ (volume.restrict I) := hint.aestronglyMeasurable.aemeasurable
-  let g₀ : ℝ → ℝ := hm0.mk f₀
-  have hg₀_meas : Measurable g₀ := hm0.measurable_mk
-  have hg₀_ae : g =ᵐ[volume.restrict I] g₀ := hg.trans hm0.ae_eq_mk
-  have hae_g₀ : ∀ᵐ x ∂(volume.restrict I), Tendsto (fun n => f n x) atTop (nhds (g₀ x)) := by
-    filter_upwards [hae, hm0.ae_eq_mk] with x hx hxeq
-    simpa [g₀, hxeq] using hx
-  have hvol_eq : ∀ N, volume (tailSet I f g k N) = volume (tailSet I f g₀ k N) := by
-    intro N
-    refine measure_congr ?_
-    have hbad : volume ({x ∈ I | g x ≠ g₀ x} : Set ℝ) = 0 := by
-      have heq : ({x ∈ I | g x ≠ g₀ x} : Set ℝ) = {x : ℝ | g x ≠ g₀ x} ∩ I := by
-        ext x; simp [and_comm]
-      rw [heq, ← Measure.restrict_apply' measurableSet_Icc]
-      exact ae_iff.mp hg₀_ae
-    have hunion :
-        (⋃ i ≥ N, {x ∈ I | 1 / ((k : ℝ) + 1) ≤ |f i x - g x|}) =ᵐ[volume]
-        (⋃ i ≥ N, {x ∈ I | 1 / ((k : ℝ) + 1) ≤ |f i x - g₀ x|}) := by
-      rw [ae_eq_set]
-      constructor <;> refine measure_mono_null ?_ hbad
-      · intro x ⟨hx1, hx2⟩
-        obtain ⟨i, hi, hix⟩ := Set.mem_iUnion₂.mp hx1
-        refine ⟨hix.1, fun heq => hx2 ?_⟩
-        exact Set.mem_iUnion₂.mpr ⟨i, hi, hix.1, heq ▸ hix.2⟩
-      · intro x ⟨hx1, hx2⟩
-        obtain ⟨i, hi, hix⟩ := Set.mem_iUnion₂.mp hx1
-        refine ⟨hix.1, fun heq => hx2 ?_⟩
-        exact Set.mem_iUnion₂.mpr ⟨i, hi, hix.1, heq.symm ▸ hix.2⟩
-    exact hunion
-  have hvol_eq' : ∀ N, volume (tailSet (Set.Icc a b) f g k N) = volume (tailSet I f g₀ k N) :=
-    hvol_eq
-  simp_rw [hvol_eq']
-  have hmeas : ∀ N, MeasurableSet (tailSet I f g₀ k N) := by
-    intro N
-    refine MeasurableSet.biUnion (Set.to_countable _) fun i _ => ?_
-    exact measurableSet_Icc.inter
-      (measurableSet_le measurable_const (((hcont i).measurable.sub hg₀_meas).abs))
-  have hfin : volume (tailSet I f g₀ k 0) ≠ ⊤ := by
-    refine ne_top_of_le_ne_top (measure_Icc_lt_top (a := a) (b := b)).ne (measure_mono ?_)
-    intro x hx
-    obtain ⟨i, _, hix⟩ := Set.mem_iUnion₂.mp hx
-    exact hix.1
-  have hinter : volume (⋂ N : ℕ, tailSet I f g₀ k N) = 0 := by
-    have hsub : (⋂ N : ℕ, tailSet I f g₀ k N) ⊆ I := by
-      intro x hx
-      have h0 := Set.mem_iInter.mp hx 0
-      obtain ⟨i, _, hix⟩ := Set.mem_iUnion₂.mp h0
-      exact hix.1
-    have hnull : volume ((⋂ N : ℕ, tailSet I f g₀ k N) ∩ I) = 0 := by
-      rw [← Measure.restrict_apply' measurableSet_Icc]
-      refine measure_mono_null ?_ (ae_iff.mp hae_g₀)
-      intro x hx htend
-      have hpos : (0 : ℝ) < 1 / ((k : ℝ) + 1) := by positivity
-      have hev := (Metric.tendsto_atTop.mp htend) (1 / ((k : ℝ) + 1)) hpos
-      obtain ⟨N, hN⟩ := hev
-      obtain ⟨i, hi, hix⟩ := Set.mem_iUnion₂.mp (Set.mem_iInter.mp hx N)
-      have hlt := hN i hi
-      rw [Real.dist_eq] at hlt
-      linarith [hix.2]
-    rwa [Set.inter_eq_left.mpr hsub] at hnull
-  have ht := tendsto_measure_iInter_atTop
-    (fun N => (hmeas N).nullMeasurableSet) (tailSet_antitone k) ⟨0, hfin⟩
-  rwa [hinter] at ht
-
-/-! ## Canonical pointwise-limit representative -/
-
-open scoped Classical in
-private noncomputable def canonLim (f : ℕ → ℝ → ℝ) (f₀ : ℝ → ℝ) (x : ℝ) : ℝ :=
-  if h : ∃ L : ℝ, Tendsto (fun n => f n x) atTop (nhds L) then h.choose else f₀ x
-
-private lemma canonLim_tendsto {f : ℕ → ℝ → ℝ} {f₀ : ℝ → ℝ} {x : ℝ}
-    (hx : ∃ L : ℝ, Tendsto (fun n => f n x) atTop (nhds L)) :
-    Tendsto (fun n => f n x) atTop (nhds (canonLim f f₀ x)) := by
-  simp only [canonLim, dif_pos hx]
-  exact hx.choose_spec
-
-private lemma canonLim_ae_eq {I : Set ℝ} {f : ℕ → ℝ → ℝ} {f₀ : ℝ → ℝ}
-    (hae : ∀ᵐ x ∂(volume.restrict I), Tendsto (fun n => f n x) atTop (nhds (f₀ x))) :
-    canonLim f f₀ =ᵐ[volume.restrict I] f₀ := by
-  filter_upwards [hae] with x hx
-  have hex : ∃ L : ℝ, Tendsto (fun n => f n x) atTop (nhds L) := ⟨f₀ x, hx⟩
-  exact tendsto_nhds_unique (canonLim_tendsto hex) hx
-
-private lemma tendsto_canonLim_of_uniformCauchySeqOn {f : ℕ → ℝ → ℝ} {f₀ : ℝ → ℝ} {S : Set ℝ}
-    (hc : UniformCauchySeqOn f atTop S) :
-    TendstoUniformlyOn f (canonLim f f₀) atTop S := by
-  refine tendstoUniformlyOn_of_uniformCauchySeqOn_of_tendsto hc ?_
-  intro x hx
-  have hcs : CauchySeq (fun n => f n x) := hc.cauchySeq hx
-  exact canonLim_tendsto (cauchySeq_tendsto_of_complete hcs)
-
-/-! ## Conjunct 6 helper: countable cover by uniformly Cauchy sets -/
-
-private lemma exists_countable_uniformCauchy_cover
-    {I : Set ℝ} {f : ℕ → ℝ → ℝ} (hI : IsClosed I)
-    (hnoP : ¬ ∃ P ⊆ I, IsClosed P ∧ P.Nonempty ∧
-      (∀ x ∈ P, ¬ ∃ U, IsOpen U ∧ U ∩ P = {x}) ∧
-      ∀ U, IsOpen U → (U ∩ P).Nonempty → ¬ UniformCauchySeqOn f atTop (U ∩ P)) :
-    ∃ C : ℕ → Set ℝ,
-      (∀ j, UniformCauchySeqOn f atTop (C j)) ∧
-      I \ divergenceSet I f ⊆ ⋃ j : ℕ, C j := by
-  let D := divergenceSet I f
-  let Good : Set (Set ℝ) := fun V =>
-    IsOpen V ∧ ∃ C : ℕ → Set ℝ, (∀ j, UniformCauchySeqOn f atTop (C j)) ∧
-      V ∩ (I \ D) ⊆ ⋃ j : ℕ, C j
-  let W : Set ℝ := ⋃₀ Good
-  have hW_open : IsOpen W := isOpen_sUnion fun V hV => hV.1
-  obtain ⟨S, hS_count, hS_sub, hS_eq⟩ :=
-    TopologicalSpace.isOpen_sUnion_countable Good (fun V hV => hV.1)
-  have hW_good : ∃ C : ℕ → Set ℝ, (∀ j, UniformCauchySeqOn f atTop (C j)) ∧
-      W ∩ (I \ D) ⊆ ⋃ j : ℕ, C j := by
-    by_cases hne : S.Nonempty
-    · have : Nonempty S := hne.to_subtype
-      have : Countable S := hS_count.to_subtype
-      obtain ⟨e, he⟩ := exists_surjective_nat S
-      have hCV : ∀ V : S, ∃ C : ℕ → Set ℝ, (∀ j, UniformCauchySeqOn f atTop (C j)) ∧
-          V.1 ∩ (I \ D) ⊆ ⋃ j : ℕ, C j := fun V => (hS_sub V.2).2
-      choose CV hCV_uc hCV_sub using hCV
-      refine ⟨fun n => CV (e (Nat.unpair n).1) (Nat.unpair n).2,
-        fun n => hCV_uc _ _, ?_⟩
-      intro x hx
-      have hxW : x ∈ ⋃₀ S := by rw [hS_eq]; exact hx.1
-      obtain ⟨V, hVS, hxV⟩ := Set.mem_sUnion.mp hxW
-      obtain ⟨j, hj⟩ := Set.mem_iUnion.mp (hCV_sub ⟨V, hVS⟩ ⟨hxV, hx.2⟩)
-      obtain ⟨k, hk⟩ := he ⟨V, hVS⟩
-      refine Set.mem_iUnion.mpr ⟨Nat.pair k j, ?_⟩
-      simpa [Nat.unpair_pair, hk] using hj
-    · rw [Set.not_nonempty_iff_eq_empty] at hne
-      have hW_empty : W = ∅ := by change ⋃₀ Good = ∅; rw [← hS_eq, hne, Set.sUnion_empty]
-      refine ⟨fun _ => ∅, fun _ => ?_, by simp [hW_empty]⟩
-      rw [Metric.uniformCauchySeqOn_iff]
+lemma exists_delta (N : Set ℝ) (hN : IsClosed N) (hb : Bornology.IsBounded N)
+    (h0 : volume N = 0) :
+    ∃ δ : ℝ → ℝ, (∀ ε > 0, 0 < δ ε ∧ δ ε ≤ ε ∧
+        volume (cthickening (δ ε) N) < ENNReal.ofReal ε) ∧
+      (∀ ε₁ ε₂, 0 < ε₁ → ε₁ ≤ ε₂ → δ ε₁ ≤ δ ε₂) := by
+  have ht := tendsto_measure_cthickening_of_isClosed (μ := volume)
+    ⟨1, zero_lt_one, hb.cthickening.measure_lt_top.ne⟩ hN
+  rw [h0] at ht
+  obtain ⟨c, hc1, hc2⟩ := mono_choice
+    (fun ε m => volume (cthickening (1 / ((m : ℝ) + 1)) N) < ENNReal.ofReal ε ∧
+      1 / ((m : ℝ) + 1) ≤ ε) (by
       intro ε hε
-      exact ⟨0, fun _ _ _ _ _ hx => hx.elim⟩
-  obtain ⟨CW, hCW_uc, hCW_sub⟩ := hW_good
-  let P : Set ℝ := I \ W
-  have hP_sub : P ⊆ I := Set.sdiff_subset
-  have hP_closed : IsClosed P := hI.sdiff hW_open
-  have hP_empty : P = ∅ := by
+      have h1 : Tendsto (fun m : ℕ => 1 / ((m : ℝ) + 1)) atTop (𝓝 0) :=
+        tendsto_one_div_add_atTop_nhds_zero_nat
+      have e1 := (ht.comp h1).eventually (Iio_mem_nhds (ENNReal.ofReal_pos.2 hε))
+      have e2 := h1.eventually (Iic_mem_nhds hε)
+      obtain ⟨m, hm1, hm2⟩ := (e1.and e2).exists
+      exact ⟨m, hm1, hm2⟩) (by
+      rintro ε₁ ε₂ m _ h12 ⟨hv, hu⟩
+      exact ⟨lt_of_lt_of_le hv (ENNReal.ofReal_le_ofReal h12), le_trans hu h12⟩)
+  refine ⟨fun ε => 1 / ((c ε : ℝ) + 1), fun ε hε => ⟨by positivity, (hc1 ε hε).2, (hc1 ε hε).1⟩,
+    fun ε₁ ε₂ h1 h12 => ?_⟩
+  have hle : (c ε₂ : ℝ) ≤ c ε₁ := by exact_mod_cast hc2 ε₁ ε₂ h1 h12
+  exact one_div_le_one_div_of_le (by positivity) (by linarith)
+
+lemma exists_E (a b : ℝ) (f : ℕ → ℝ → ℝ) (h0 : volume (nonUniformSet (Icc a b) f) = 0) :
+    ∃ E : ℝ → Set ℝ,
+      (∀ ε > 0, E ε ⊆ Icc a b ∧ IsClosed (E ε) ∧ volume (E ε) < ENNReal.ofReal ε ∧
+        TendstoUniformlyOn f (glim f) atTop (Icc a b \ E ε)) ∧
+      (∀ ε₁ ε₂, 0 < ε₁ → ε₁ ≤ ε₂ → E ε₁ ⊆ E ε₂) ∧
+      (⋂ (ε : ℝ) (_ : 0 < ε), E ε) ⊆ nonUniformSet (Icc a b) f := by
+  have hNc : IsClosed (nonUniformSet (Icc a b) f) := nus_closed isClosed_Icc
+  have hNb : Bornology.IsBounded (nonUniformSet (Icc a b) f) :=
+    (Metric.isBounded_Icc a b).subset (fun x hx => hx.1)
+  obtain ⟨δ, hδ, hδm⟩ := exists_delta _ hNc hNb h0
+  refine ⟨fun ε => Icc a b ∩ cthickening (δ ε) (nonUniformSet (Icc a b) f),
+    fun ε hε => ⟨inter_subset_left, isClosed_Icc.inter isClosed_cthickening,
+      lt_of_le_of_lt (measure_mono inter_subset_right) (hδ ε hε).2.2, ?_⟩,
+    fun ε₁ ε₂ h1 h12 => inter_subset_inter_right _ (cthickening_mono (hδm ε₁ ε₂ h1 h12) _), ?_⟩
+  · refine (uc_tendsto (uc_off (I := Icc a b) isCompact_Icc (δ ε) (hδ ε hε).1)).mono ?_
+    intro y hy
+    exact ⟨hy.1, fun hyt => hy.2 ⟨hy.1, thickening_subset_cthickening _ _ hyt⟩⟩
+  · intro x hx
+    have hcl : x ∈ closure (nonUniformSet (Icc a b) f) := by
+      rw [closure_eq_iInter_cthickening]
+      simp only [mem_iInter] at hx ⊢
+      intro ε hε
+      exact cthickening_mono (hδ ε hε).2.1 _ (hx ε hε).2
+    rwa [hNc.closure_eq] at hcl
+
+/-! ### σ-uniform sets and the perfect kernel -/
+
+/-- covered by countably many sets on which `f` is uniformly Cauchy -/
+def SigU (f : ℕ → ℝ → ℝ) (A : Set ℝ) : Prop :=
+  ∃ B : Set (Set ℝ), B.Countable ∧ A ⊆ ⋃₀ B ∧ ∀ s ∈ B, UniformCauchySeqOn f atTop s
+
+lemma sigU_mono {f : ℕ → ℝ → ℝ} {A B : Set ℝ} (h : SigU f A) (hBA : B ⊆ A) : SigU f B := by
+  obtain ⟨S, c, s, u⟩ := h
+  exact ⟨S, c, hBA.trans s, u⟩
+
+lemma sigU_of_uc {f : ℕ → ℝ → ℝ} {A : Set ℝ} (h : UniformCauchySeqOn f atTop A) : SigU f A :=
+  ⟨{A}, countable_singleton _, by rw [sUnion_singleton],
+    fun s hs => by rw [mem_singleton_iff.1 hs]; exact h⟩
+
+lemma sigU_union {f : ℕ → ℝ → ℝ} {A B : Set ℝ} (h1 : SigU f A) (h2 : SigU f B) :
+    SigU f (A ∪ B) := by
+  obtain ⟨S1, c1, s1, u1⟩ := h1
+  obtain ⟨S2, c2, s2, u2⟩ := h2
+  refine ⟨S1 ∪ S2, c1.union c2, ?_, ?_⟩
+  · rw [sUnion_union]; exact union_subset_union s1 s2
+  · rintro s (hs | hs)
+    · exact u1 s hs
+    · exact u2 s hs
+
+lemma sigU_biUnion {f : ℕ → ℝ → ℝ} {ι : Type} (T : Set ι) (hT : T.Countable) (A : ι → Set ℝ)
+    (h : ∀ i ∈ T, SigU f (A i)) : SigU f (⋃ i ∈ T, A i) := by
+  choose! S c s u using h
+  refine ⟨⋃ i ∈ T, S i, hT.biUnion c, ?_, ?_⟩
+  · intro x hx
+    simp only [mem_iUnion, exists_prop] at hx
+    obtain ⟨i, hi, hx⟩ := hx
+    obtain ⟨t, ht, hxt⟩ := s i hi hx
+    exact ⟨t, mem_biUnion hi ht, hxt⟩
+  · intro t ht
+    simp only [mem_iUnion, exists_prop] at ht
+    obtain ⟨i, hi, ht⟩ := ht
+    exact u i hi t ht
+
+lemma sigU_all {f : ℕ → ℝ → ℝ} (I D : Set ℝ) (hIc : IsClosed I)
+    (hD : ∀ x ∈ I, x ∉ D → ∃ L : ℝ, Tendsto (fun n => f n x) atTop (𝓝 L))
+    (hP : ¬ ∃ P ⊆ I, IsClosed P ∧ P.Nonempty ∧
+          (∀ x ∈ P, ¬ ∃ U, IsOpen U ∧ U ∩ P = {x}) ∧
+          ∀ U, IsOpen U → (U ∩ P).Nonempty → ¬ UniformCauchySeqOn f atTop (U ∩ P)) :
+    SigU f (I \ D) := by
+  obtain ⟨K, hKdef⟩ : ∃ K : Set ℝ,
+      K = {x | ∀ U, IsOpen U → x ∈ U → ¬ SigU f ((I ∩ U) \ D)} := ⟨_, rfl⟩
+  have hKmem : ∀ x, x ∉ K → ∃ U, IsOpen U ∧ x ∈ U ∧ SigU f ((I ∩ U) \ D) := by
+    intro x hx
+    by_contra hcon
+    push_neg at hcon
+    exact hx (by rw [hKdef]; exact fun U hU hxU => hcon U hU hxU)
+  have hKuse : ∀ x ∈ K, ∀ U, IsOpen U → x ∈ U → ¬ SigU f ((I ∩ U) \ D) := by
+    intro x hx
+    rw [hKdef] at hx
+    exact hx
+  have lind : ∀ V, IsOpen V → Disjoint V K → SigU f ((I ∩ V) \ D) := by
+    intro V _ hVK
+    have hex : ∀ x : V, ∃ U, IsOpen U ∧ (x : ℝ) ∈ U ∧ SigU f ((I ∩ U) \ D) :=
+      fun x => hKmem x (fun h => (Set.disjoint_left.1 hVK) x.2 h)
+    choose U hUo hxU hUs using hex
+    obtain ⟨T, hT, hTU⟩ := TopologicalSpace.isOpen_iUnion_countable U hUo
+    refine sigU_mono (sigU_biUnion T hT (fun x => (I ∩ U x) \ D) (fun x _ => hUs x)) ?_
+    rintro y ⟨⟨hyI, hyV⟩, hyD⟩
+    have hy : y ∈ ⋃ i, U i := mem_iUnion.2 ⟨⟨y, hyV⟩, hxU ⟨y, hyV⟩⟩
+    rw [← hTU] at hy
+    simp only [mem_iUnion, exists_prop] at hy ⊢
+    obtain ⟨i, hi, hyi⟩ := hy
+    exact ⟨i, hi, ⟨hyI, hyi⟩, hyD⟩
+  have hKI : K ⊆ I := by
+    intro x hx
+    by_contra hxI
+    refine hKuse x hx Iᶜ hIc.isOpen_compl hxI (sigU_mono (sigU_of_uc uc_empty) ?_)
+    rintro y ⟨⟨h1, h2⟩, _⟩
+    exact (h2 h1).elim
+  have hKc : IsClosed K := by
+    rw [← isOpen_compl_iff, isOpen_iff_forall_mem_open]
+    intro x hx
+    obtain ⟨U, hU, hxU, hs⟩ := hKmem x hx
+    exact ⟨U, fun y hy hyK => hKuse y hyK U hU hy hs, hU, hxU⟩
+  by_cases hKe : K = ∅
+  · have h1 := lind univ isOpen_univ (by rw [hKe]; exact disjoint_empty _)
+    refine sigU_mono h1 ?_
+    rintro y ⟨h1, h2⟩
+    exact ⟨⟨h1, trivial⟩, h2⟩
+  · exfalso
+    apply hP
+    refine ⟨K, hKI, hKc, nonempty_iff_ne_empty.2 hKe, ?_, ?_⟩
+    · rintro x hxK ⟨U, hU, hUK⟩
+      have hxU : x ∈ U := by
+        have : x ∈ U ∩ K := by rw [hUK]; rfl
+        exact this.1
+      have hV : SigU f ((I ∩ (U \ {x})) \ D) := by
+        refine lind (U \ {x}) (hU.sdiff isClosed_singleton) ?_
+        rw [Set.disjoint_left]
+        rintro y ⟨hyU, hyx⟩ hyK
+        have : y ∈ U ∩ K := ⟨hyU, hyK⟩
+        rw [hUK] at this
+        exact hyx this
+      apply hKuse x hxK U hU hxU
+      by_cases hx : x ∈ I ∧ x ∉ D
+      · refine sigU_mono (sigU_union hV (sigU_of_uc (uc_singleton (hD x hx.1 hx.2)))) ?_
+        rintro y ⟨⟨hyI, hyU⟩, hyD⟩
+        by_cases hyx : y = x
+        · right; exact hyx
+        · left; exact ⟨⟨hyI, hyU, hyx⟩, hyD⟩
+      · refine sigU_mono hV ?_
+        rintro y ⟨⟨hyI, hyU⟩, hyD⟩
+        refine ⟨⟨hyI, hyU, ?_⟩, hyD⟩
+        intro hyx
+        rw [mem_singleton_iff.1 hyx] at hyI hyD
+        exact hx ⟨hyI, hyD⟩
+    · intro U hU hne hUC
+      obtain ⟨x, hxU, hxK⟩ := hne
+      apply hKuse x hxK U hU hxU
+      have hV := lind (U \ K) (hU.sdiff hKc) (Set.disjoint_left.2 fun y hy hyK => hy.2 hyK)
+      refine sigU_mono (sigU_union hV (sigU_of_uc hUC)) ?_
+      rintro y ⟨⟨hyI, hyU⟩, hyD⟩
+      by_cases hyK : y ∈ K
+      · right; exact ⟨hyU, hyK⟩
+      · left; exact ⟨⟨hyI, hyU, hyK⟩, hyD⟩
+
+lemma uc_accumulate {f : ℕ → ℝ → ℝ} (B : ℕ → Set ℝ)
+    (h : ∀ i, UniformCauchySeqOn f atTop (B i)) (j : ℕ) :
+    UniformCauchySeqOn f atTop (Set.accumulate B j) := by
+  induction j with
+  | zero =>
+    refine (h 0).mono ?_
+    intro x hx
+    obtain ⟨y, hy, hxy⟩ := Set.mem_accumulate.1 hx
+    have : y = 0 := by omega
+    rw [this] at hxy
+    exact hxy
+  | succ j ih =>
+    refine (uc_union ih (h (j + 1))).mono ?_
+    intro x hx
+    obtain ⟨y, hy, hxy⟩ := Set.mem_accumulate.1 hx
+    by_cases hyj : y ≤ j
+    · left; exact Set.mem_accumulate.2 ⟨y, hyj, hxy⟩
+    · right
+      have : y = j + 1 := by omega
+      rw [this] at hxy
+      exact hxy
+
+/-! ### Part 6 -/
+
+lemma part6_mp (a b : ℝ) (f : ℕ → ℝ → ℝ) (hc : ∀ n, Continuous (f n))
+    (hae : ∀ᵐ x ∂(volume : Measure ℝ), x ∈ Icc a b →
+      ∃ L : ℝ, Tendsto (fun n => f n x) atTop (𝓝 L))
+    (hDiso : IsUnionOfIsolatedPoints (divergenceSet (Icc a b) f))
+    (hP : ¬ ∃ P ⊆ Icc a b, IsClosed P ∧ P.Nonempty ∧
+          (∀ x ∈ P, ¬ ∃ U, IsOpen U ∧ U ∩ P = {x}) ∧
+          ∀ U, IsOpen U → (U ∩ P).Nonempty → ¬ UniformCauchySeqOn f atTop (U ∩ P)) :
+    ∃ n, IsValidEgoroffChoice (Icc a b) f (glim f) n ∧
+      (∀ ε₁ ε₂, 0 < ε₁ → ε₁ ≤ ε₂ →
+        egoroffSet (Icc a b) f (glim f) n ε₁ ⊆ egoroffSet (Icc a b) f (glim f) n ε₂) ∧
+      IsUnionOfIsolatedPoints (⋂ (ε : ℝ) (_ : 0 < ε), egoroffSet (Icc a b) f (glim f) n ε) := by
+  have hD : ∀ x ∈ Icc a b, x ∉ divergenceSet (Icc a b) f →
+      ∃ L : ℝ, Tendsto (fun n => f n x) atTop (𝓝 L) := by
+    intro x hx hxD
+    by_contra hcon
+    exact hxD ⟨hx, hcon⟩
+  obtain ⟨S, hSc, hScov, hSu⟩ := sigU_all (Icc a b) (divergenceSet (Icc a b) f) isClosed_Icc hD hP
+  obtain ⟨B, hB⟩ := ((hSc.insert ∅).exists_eq_range (insert_nonempty _ _))
+  have hBu : ∀ i, UniformCauchySeqOn f atTop (B i) := by
+    intro i
+    have hi : B i ∈ insert ∅ S := by rw [hB]; exact mem_range_self i
+    rcases hi with hi | hi
+    · rw [hi]; exact uc_empty
+    · exact hSu _ hi
+  have hcov : ∀ x ∈ Icc a b, x ∉ divergenceSet (Icc a b) f → ∃ j, x ∈ B j := by
+    intro x hx hxD
+    obtain ⟨t, ht, hxt⟩ := hScov ⟨hx, hxD⟩
+    have ht' : t ∈ insert ∅ S := mem_insert_of_mem _ ht
+    rw [hB] at ht'
+    obtain ⟨j, rfl⟩ := ht'
+    exact ⟨j, hxt⟩
+  obtain ⟨n, hn1, hn2, hn3⟩ := exists_choice a b f hc hae
+    (fun ε => Set.accumulate B ⌈1 / ε⌉₊)
+    (fun ε _ => uc_tendsto (uc_accumulate B hBu _))
+    (fun ε₁ ε₂ h1 h12 => Set.monotone_accumulate
+      (Nat.ceil_mono (one_div_le_one_div_of_le h1 h12)))
+  refine ⟨n, hn1, hn3, iso_mono hDiso ?_⟩
+  intro x hx
+  simp only [mem_iInter] at hx
+  have hxI : x ∈ Icc a b := (hn2 1 one_pos (hx 1 one_pos)).1
+  by_contra hxD
+  obtain ⟨j, hj⟩ := hcov x hxI hxD
+  have hε : (0 : ℝ) < 1 / ((j : ℝ) + 1) := by positivity
+  refine (hn2 _ hε (hx _ hε)).2 (Set.mem_accumulate.2 ⟨j, ?_, hj⟩)
+  have h1 : ((j : ℝ)) ≤ ⌈1 / (1 / ((j : ℝ) + 1))⌉₊ := by
+    refine le_trans ?_ (Nat.le_ceil _)
+    rw [one_div_one_div]
+    linarith
+  exact_mod_cast h1
+
+lemma part6_mpr (a b : ℝ) (f : ℕ → ℝ → ℝ) (hc : ∀ n, Continuous (f n)) (g : ℝ → ℝ)
+    (n : ℕ → ℝ → ℕ)
+    (hnest' : ∀ ε₁ ε₂, 0 < ε₁ → ε₁ ≤ ε₂ →
+      egoroffSet (Icc a b) f g n ε₁ ⊆ egoroffSet (Icc a b) f g n ε₂)
+    (hiso' : IsUnionOfIsolatedPoints (⋂ (ε : ℝ) (_ : 0 < ε), egoroffSet (Icc a b) f g n ε)) :
+    IsUnionOfIsolatedPoints (divergenceSet (Icc a b) f) ∧
+      ¬ ∃ P ⊆ Icc a b, IsClosed P ∧ P.Nonempty ∧
+          (∀ x ∈ P, ¬ ∃ U, IsOpen U ∧ U ∩ P = {x}) ∧
+          ∀ U, IsOpen U → (U ∩ P).Nonempty → ¬ UniformCauchySeqOn f atTop (U ∩ P) := by
+  obtain ⟨E, hE⟩ : ∃ E : ℝ → Set ℝ, E = egoroffSet (Icc a b) f g n := ⟨_, rfl⟩
+  have hnest : ∀ ε₁ ε₂, 0 < ε₁ → ε₁ ≤ ε₂ → E ε₁ ⊆ E ε₂ := by rw [hE]; exact hnest'
+  have htu : ∀ ε, TendstoUniformlyOn f g atTop (Icc a b \ E ε) := by
+    intro ε; rw [hE]; exact tu_egoroff _ _ _ _ _
+  obtain ⟨S, hS⟩ : ∃ S : Set ℝ, S = ⋂ (ε : ℝ) (_ : 0 < ε), E ε := ⟨_, rfl⟩
+  have hiso : IsUnionOfIsolatedPoints S := by rw [hS, hE]; exact hiso'
+  have hSmem : ∀ x, (∀ ε > 0, x ∈ E ε) → x ∈ S := by
+    intro x hx; rw [hS]; simp only [mem_iInter]; exact hx
+  constructor
+  · refine iso_mono hiso ?_
+    intro x hx
+    apply hSmem
+    intro ε _
+    by_contra hxE
+    exact hx.2 ⟨g x, (htu ε).tendsto_at ⟨hx.1, hxE⟩⟩
+  · rintro ⟨P, hPI, hPc, hPne, hPperf, hPbad⟩
+    have : Nonempty P := hPne.to_subtype
+    have : CompleteSpace P := hPc.completeSpace_coe
+    let F : Option ℕ → Set P := fun o => match o with
+      | none => closure (Subtype.val ⁻¹' S)
+      | some j => closure (Subtype.val ⁻¹' (Icc a b \ E (1 / ((j : ℝ) + 1))))
+    have hFc : ∀ o, IsClosed (F o) := by
+      intro o
+      cases o <;> exact isClosed_closure
+    have hcov : ⋃ o, F o = univ := by
+      apply eq_univ_of_forall
+      intro p
+      by_cases hp : (p : ℝ) ∈ S
+      · exact mem_iUnion.2 ⟨none, subset_closure hp⟩
+      · have hex : ∃ ε > 0, (p : ℝ) ∉ E ε := by
+          by_contra hcon
+          push_neg at hcon
+          exact hp (hSmem _ hcon)
+        obtain ⟨ε, hε, hpE⟩ := hex
+        obtain ⟨j, hj⟩ := exists_nat_one_div_lt hε
+        have hpE' : (p : ℝ) ∉ E (1 / ((j : ℝ) + 1)) :=
+          fun h => hpE (hnest _ _ (by positivity) hj.le h)
+        exact mem_iUnion.2 ⟨some j, subset_closure ⟨hPI p.2, hpE'⟩⟩
+    obtain ⟨o, p, hp⟩ := nonempty_interior_of_iUnion_of_closed hFc hcov
+    obtain ⟨W, hWF, hWo, hpW⟩ := mem_interior.1 hp
+    obtain ⟨U, hU, rfl⟩ := isOpen_induced_iff.1 hWo
+    have key : ∀ T : Set ℝ,
+        (Subtype.val ⁻¹' U : Set P) ⊆ closure (Subtype.val ⁻¹' T : Set P) →
+        U ∩ P ⊆ closure T := by
+      intro T hT y hy
+      have h1 : (⟨y, hy.2⟩ : P) ∈ closure (Subtype.val ⁻¹' T : Set P) := hT hy.1
+      have h2 := image_closure_subset_closure_image continuous_subtype_val
+        (mem_image_of_mem Subtype.val h1)
+      exact closure_mono (image_preimage_subset _ _) h2
+    cases o with
+    | some j =>
+      have hWF' : (Subtype.val ⁻¹' U : Set P) ⊆
+          closure (Subtype.val ⁻¹' (Icc a b \ E (1 / ((j : ℝ) + 1))) : Set P) := hWF
+      refine hPbad U hU ⟨p, hpW, p.2⟩ ?_
+      exact (uc_closure hc (htu _).uniformCauchySeqOn).mono (key _ hWF')
+    | none =>
+      have hWF' : (Subtype.val ⁻¹' U : Set P) ⊆ closure (Subtype.val ⁻¹' S : Set P) := hWF
+      obtain ⟨s, hsW, hsS⟩ := mem_closure_iff.1 (hWF' hpW) _ hWo hpW
+      obtain ⟨V, hV, hVS⟩ := hiso s hsS
+      have hsV : (s : ℝ) ∈ V := by
+        have : (s : ℝ) ∈ V ∩ S := by rw [hVS]; rfl
+        exact this.1
+      apply hPperf s s.2
+      refine ⟨U ∩ V, hU.inter hV, ?_⟩
+      ext y
+      constructor
+      · rintro ⟨⟨hyU, hyV⟩, hyP⟩
+        by_contra hne
+        have hycl : y ∈ closure S := key S hWF' ⟨hyU, hyP⟩
+        obtain ⟨z, hz, hzS⟩ := mem_closure_iff.1 hycl (V ∩ {(s : ℝ)}ᶜ)
+          (hV.inter isOpen_compl_singleton) ⟨hyV, hne⟩
+        have hz' : z ∈ V ∩ S := ⟨hz.1, hzS⟩
+        rw [hVS] at hz'
+        exact hz.2 hz'
+      · intro hy
+        rw [mem_singleton_iff.1 hy]
+        exact ⟨⟨hsW, hsV⟩, s.2⟩
+
+/-! ### The general part -/
+
+lemma partA (a b : ℝ) (hab : a < b) (f : ℕ → ℝ → ℝ) (f₀ : ℝ → ℝ)
+    (hf : ∀ n, ContDiff ℝ (⊤ : ℕ∞) (f n))
+    (hae : ∀ᵐ x ∂(volume.restrict (Set.Icc a b)), Tendsto (fun n => f n x) atTop (nhds (f₀ x))) :
+      (∀ g, g =ᵐ[volume.restrict (Icc a b)] f₀ →
+        ∀ E ⊆ Icc a b, IsClosed E → TendstoUniformlyOn f g atTop (Icc a b \ E) →
+          nonUniformSet (Icc a b) f ⊆ E) ∧
+      (volume (nonUniformSet (Icc a b) f) = 0 ↔
+        ∃ g, g =ᵐ[volume.restrict (Icc a b)] f₀ ∧
+        ∃ E : ℝ → Set ℝ,
+          (∀ ε > 0, E ε ⊆ Icc a b ∧ IsClosed (E ε) ∧ volume (E ε) < ENNReal.ofReal ε ∧
+            TendstoUniformlyOn f g atTop (Icc a b \ E ε)) ∧
+          (∀ ε₁ ε₂, 0 < ε₁ → ε₁ ≤ ε₂ → E ε₁ ⊆ E ε₂)) ∧
+      (∀ x₀ ∈ Icc a b,
+        nonUniformSet (Icc a b) f ⊆ {x₀} ↔
+        ∃ g, g =ᵐ[volume.restrict (Icc a b)] f₀ ∧
+        ∃ a' b' : ℝ → ℝ,
+          (∀ ε > 0, a ≤ a' ε ∧ a' ε ≤ b' ε ∧ b' ε ≤ b ∧
+            volume (Set.Icc (a' ε) (b' ε)) < ENNReal.ofReal ε ∧
+            TendstoUniformlyOn f g atTop (Icc a b \ Set.Icc (a' ε) (b' ε))) ∧
+          (∀ ε₁ ε₂, 0 < ε₁ → ε₁ ≤ ε₂ →
+            Set.Icc (a' ε₁) (b' ε₁) ⊆ Set.Icc (a' ε₂) (b' ε₂)) ∧
+          (⋂ (ε : ℝ) (_ : 0 < ε), Set.Icc (a' ε) (b' ε)) = {x₀}) ∧
+      ((nonUniformSet (Icc a b) f).Finite ↔
+        ∃ g, g =ᵐ[volume.restrict (Icc a b)] f₀ ∧
+        ∃ E : ℝ → Set ℝ,
+          (∀ ε > 0, E ε ⊆ Icc a b ∧ IsClosed (E ε) ∧ volume (E ε) < ENNReal.ofReal ε ∧
+            TendstoUniformlyOn f g atTop (Icc a b \ E ε)) ∧
+          IsUnionOfIsolatedPoints (⋂ (ε : ℝ) (_ : 0 < ε), E ε)) ∧
+      ((nonUniformSet (Icc a b) f).Finite ↔
+        ∃ g, g =ᵐ[volume.restrict (Icc a b)] f₀ ∧
+        ∃ n, IsValidEgoroffChoice (Icc a b) f g n ∧
+          IsUnionOfIsolatedPoints
+            (⋂ (ε : ℝ) (_ : 0 < ε), closure (egoroffSet (Icc a b) f g n ε))) ∧
+      ((IsUnionOfIsolatedPoints (divergenceSet (Icc a b) f) ∧
+        ¬ ∃ P ⊆ Icc a b, IsClosed P ∧ P.Nonempty ∧
+          (∀ x ∈ P, ¬ ∃ U, IsOpen U ∧ U ∩ P = {x}) ∧
+          ∀ U, IsOpen U → (U ∩ P).Nonempty → ¬ UniformCauchySeqOn f atTop (U ∩ P)) ↔
+        ∃ g, g =ᵐ[volume.restrict (Icc a b)] f₀ ∧
+        ∃ n, IsValidEgoroffChoice (Icc a b) f g n ∧
+          (∀ ε₁ ε₂, 0 < ε₁ → ε₁ ≤ ε₂ →
+            egoroffSet (Icc a b) f g n ε₁ ⊆ egoroffSet (Icc a b) f g n ε₂) ∧
+          IsUnionOfIsolatedPoints (⋂ (ε : ℝ) (_ : 0 < ε), egoroffSet (Icc a b) f g n ε)) := by
+  have hc : ∀ n, Continuous (f n) := fun n => (hf n).continuous
+  have hg : glim f =ᵐ[volume.restrict (Icc a b)] f₀ := by
+    filter_upwards [hae] with x hx using glim_eq hx
+  have hae' : ∀ᵐ x ∂(volume : Measure ℝ), x ∈ Icc a b →
+      ∃ L : ℝ, Tendsto (fun n => f n x) atTop (𝓝 L) := by
+    filter_upwards [(ae_restrict_iff' measurableSet_Icc).1 hae] with x hx hxI using ⟨_, hx hxI⟩
+  have hNc : IsClosed (nonUniformSet (Icc a b) f) := nus_closed isClosed_Icc
+  refine ⟨fun g _ E _ hE h => part1 g E hE h, ⟨?_, ?_⟩, ?_, ⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩⟩
+  · -- 2 ⇒
+    intro h0
+    obtain ⟨E, hE1, hE2, _⟩ := exists_E a b f h0
+    exact ⟨glim f, hg, E, hE1, hE2⟩
+  · -- 2 ⇐
+    rintro ⟨g, _, E, hE, _⟩
+    have hlt : ∀ ε > 0, volume (nonUniformSet (Icc a b) f) < ENNReal.ofReal ε := fun ε hε =>
+      lt_of_le_of_lt (measure_mono (part1 g (E ε) (hE ε hε).2.1 (hE ε hε).2.2.2))
+        (hE ε hε).2.2.1
     by_contra hne
-    apply hnoP
-    refine ⟨P, hP_sub, hP_closed, Set.nonempty_iff_ne_empty.mpr hne, ?_, ?_⟩
-    · intro x hxP ⟨U, hUopen, hUeq⟩
-      have hU_good : U ∈ Good := by
-        refine ⟨hUopen, fun n => match n with | 0 => {x} \ D | k + 1 => CW k, ?_, ?_⟩
-        · intro n
-          cases n with
-          | zero =>
-            rw [Metric.uniformCauchySeqOn_iff]
-            intro ε hε
-            by_cases hxD : x ∈ D
-            · exact ⟨0, fun _ _ _ _ y hy => by
-                have hyx : y = x := hy.1
-                subst hyx
-                exact (hy.2 hxD).elim⟩
-            · have hex : ∃ L : ℝ, Tendsto (fun m => f m x) atTop (nhds L) := by
-                by_contra h
-                exact hxD ⟨hxP.1, h⟩
-              obtain ⟨L, hL⟩ := hex
-              obtain ⟨N, hN⟩ := Metric.tendsto_atTop.mp hL (ε / 2) (half_pos hε)
-              refine ⟨N, fun m hm k hk y hy => ?_⟩
-              have hyx : y = x := hy.1
-              subst hyx
-              calc dist (f m y) (f k y)
-                  ≤ dist (f m y) L + dist L (f k y) := dist_triangle _ _ _
-                _ = dist (f m y) L + dist (f k y) L := by rw [dist_comm L]
-                _ < ε / 2 + ε / 2 := add_lt_add (hN m hm) (hN k hk)
-                _ = ε := add_halves ε
-          | succ k => exact hCW_uc k
-        · intro y hy
-          by_cases hyW : y ∈ W
-          · obtain ⟨k, hk⟩ := Set.mem_iUnion.mp (hCW_sub ⟨hyW, hy.2⟩)
-            exact Set.mem_iUnion.mpr ⟨k + 1, hk⟩
-          · have hyP : y ∈ U ∩ P := ⟨hy.1, hy.2.1, hyW⟩
-            rw [hUeq] at hyP
-            exact Set.mem_iUnion.mpr ⟨0, hyP, hy.2.2⟩
-      exact hxP.2 (Set.mem_sUnion.mpr ⟨U, hU_good, by
-        have : x ∈ U ∩ P := by rw [hUeq]; rfl
-        exact this.1⟩)
-    · intro U hUopen hUne hUuc
-      have hU_good : U ∈ Good := by
-        refine ⟨hUopen, fun n => match n with | 0 => U ∩ P | k + 1 => CW k, ?_, ?_⟩
-        · intro n
-          cases n with
-          | zero => exact hUuc
-          | succ k => exact hCW_uc k
-        · intro y hy
-          by_cases hyW : y ∈ W
-          · obtain ⟨k, hk⟩ := Set.mem_iUnion.mp (hCW_sub ⟨hyW, hy.2⟩)
-            exact Set.mem_iUnion.mpr ⟨k + 1, hk⟩
-          · exact Set.mem_iUnion.mpr ⟨0, hy.1, hy.2.1, hyW⟩
-      obtain ⟨x, hxU, hxP⟩ := hUne
-      exact hxP.2 (Set.mem_sUnion.mpr ⟨U, hU_good, hxU⟩)
-  have hI_sub_W : I ⊆ W := Set.sdiff_eq_empty.mp hP_empty
-  exact ⟨CW, hCW_uc, fun x hx => hCW_sub ⟨hI_sub_W hx.1, hx⟩⟩
+    have htop : volume (nonUniformSet (Icc a b) f) ≠ ⊤ := (hlt 1 one_pos).ne_top
+    have hpos : 0 < (volume (nonUniformSet (Icc a b) f)).toReal := ENNReal.toReal_pos hne htop
+    have h3 := hlt _ hpos
+    rw [ENNReal.ofReal_toReal htop] at h3
+    exact lt_irrefl _ h3
+  · -- 3
+    intro x₀ hx₀
+    constructor
+    · intro hN
+      refine ⟨glim f, hg, fun ε => max a (x₀ - ε / 3), fun ε => min b (x₀ + ε / 3), ?_, ?_, ?_⟩
+      · intro ε hε
+        have h1 : max a (x₀ - ε / 3) ≤ min b (x₀ + ε / 3) :=
+          le_min (max_le hab.le (by linarith [hx₀.2]))
+            (max_le (by linarith [hx₀.1]) (by linarith))
+        refine ⟨le_max_left _ _, h1, min_le_left _ _, ?_, ?_⟩
+        · rw [Real.volume_Icc, ENNReal.ofReal_lt_ofReal_iff hε]
+          have h2 : min b (x₀ + ε / 3) ≤ x₀ + ε / 3 := min_le_right _ _
+          have h3 : x₀ - ε / 3 ≤ max a (x₀ - ε / 3) := le_max_right _ _
+          linarith
+        · refine (uc_tendsto (uc_off (I := Icc a b) isCompact_Icc (ε / 3) (by positivity))).mono ?_
+          intro y hy
+          refine ⟨hy.1, fun hyt => hy.2 ?_⟩
+          obtain ⟨z, hz, hd⟩ := mem_thickening_iff.1 hyt
+          rw [mem_singleton_iff.1 (hN hz), Real.dist_eq, abs_lt] at hd
+          exact ⟨max_le hy.1.1 (by linarith [hd.1]), le_min hy.1.2 (by linarith [hd.2])⟩
+      · intro ε₁ ε₂ _ h12
+        exact Icc_subset_Icc (max_le_max le_rfl (by linarith)) (min_le_min le_rfl (by linarith))
+      · ext y
+        simp only [mem_iInter, mem_Icc, mem_singleton_iff]
+        constructor
+        · intro h
+          by_contra hne
+          have hpos : 0 < |y - x₀| := abs_pos.2 (sub_ne_zero.2 hne)
+          obtain ⟨h1, h2⟩ := h _ hpos
+          have h3 : x₀ - |y - x₀| / 3 ≤ y := le_trans (le_max_right _ _) h1
+          have h4 : y ≤ x₀ + |y - x₀| / 3 := le_trans h2 (min_le_right _ _)
+          have h5 : |y - x₀| ≤ |y - x₀| / 3 := abs_le.2 ⟨by linarith, by linarith⟩
+          linarith
+        · intro hy ε hε
+          rw [hy]
+          exact ⟨max_le hx₀.1 (by linarith), le_min hx₀.2 (by linarith)⟩
+    · rintro ⟨g, _, a', b', h1, _, h3⟩
+      intro x hx
+      rw [← h3]
+      simp only [mem_iInter]
+      intro ε hε
+      exact part1 g _ isClosed_Icc (h1 ε hε).2.2.2.2 hx
+  · -- 4 ⇒
+    intro hfin
+    obtain ⟨E, hE1, _, hE3⟩ := exists_E a b f (hfin.measure_zero volume)
+    exact ⟨glim f, hg, E, hE1, iso_mono (iso_finite hfin) hE3⟩
+  · -- 4 ⇐
+    rintro ⟨g, _, E, hE, hiso⟩
+    have hScl : IsClosed (⋂ (ε : ℝ) (_ : 0 < ε), E ε) :=
+      isClosed_iInter fun ε => isClosed_iInter fun hε => (hE ε hε).2.1
+    have hSsub : (⋂ (ε : ℝ) (_ : 0 < ε), E ε) ⊆ Icc a b := by
+      intro x hx
+      simp only [mem_iInter] at hx
+      exact (hE 1 one_pos).1 (hx 1 one_pos)
+    refine (iso_compact_finite hScl hSsub hiso).subset ?_
+    intro x hx
+    simp only [mem_iInter]
+    intro ε hε
+    exact part1 g (E ε) (hE ε hε).2.1 (hE ε hε).2.2.2 hx
+  · -- 5 ⇒
+    intro hfin
+    obtain ⟨n, hn1, hn2, _⟩ := exists_choice a b f hc hae'
+      (fun ε => Icc a b \ thickening ε (nonUniformSet (Icc a b) f))
+      (fun ε hε => uc_tendsto (uc_off (I := Icc a b) isCompact_Icc ε hε))
+      (fun ε₁ ε₂ _ h12 => diff_subset_diff_right (thickening_mono h12 _))
+    refine ⟨glim f, hg, n, hn1, iso_mono (iso_finite hfin) ?_⟩
+    intro x hx
+    have hcl : x ∈ closure (nonUniformSet (Icc a b) f) := by
+      rw [closure_eq_iInter_cthickening]
+      simp only [mem_iInter] at hx ⊢
+      intro ε hε
+      refine closure_minimal ?_ isClosed_cthickening (hx ε hε)
+      intro y hy
+      have hy' := hn2 ε hε hy
+      by_contra hyc
+      exact hy'.2 ⟨hy'.1, fun hyt => hyc (thickening_subset_cthickening _ _ hyt)⟩
+    rwa [hNc.closure_eq] at hcl
+  · -- 5 ⇐
+    rintro ⟨g, _, n, _, hiso⟩
+    have hScl : IsClosed (⋂ (ε : ℝ) (_ : 0 < ε), closure (egoroffSet (Icc a b) f g n ε)) :=
+      isClosed_iInter fun ε => isClosed_iInter fun _ => isClosed_closure
+    have hSsub : (⋂ (ε : ℝ) (_ : 0 < ε), closure (egoroffSet (Icc a b) f g n ε)) ⊆ Icc a b := by
+      intro x hx
+      simp only [mem_iInter] at hx
+      exact closure_minimal (egoroff_sub _ _ _ _ _) isClosed_Icc (hx 1 one_pos)
+    refine (iso_compact_finite hScl hSsub hiso).subset ?_
+    intro x hx
+    simp only [mem_iInter]
+    intro ε _
+    exact part1 g _ isClosed_closure
+      ((tu_egoroff (Icc a b) f g n ε).mono (diff_subset_diff_right subset_closure)) hx
+  · -- 6 ⇒
+    rintro ⟨hDiso, hP⟩
+    obtain ⟨n, h1, h2, h3⟩ := part6_mp a b f hc hae' hDiso hP
+    exact ⟨glim f, hg, n, h1, h2, h3⟩
+  · -- 6 ⇐
+    rintro ⟨g, _, n, _, hnest, hiso⟩
+    exact part6_mpr a b f hc g n hnest hiso
 
-/-! ## Conjunct 7: Oxtoby smooth counterexample on `[0, 1]` -/
+/-! ### The example -/
 
-private lemma oxtoby_counterexample :
+/-- centres running through all rationals, each infinitely often -/
+noncomputable def cen (j : ℕ) : ℝ := ((Denumerable.ofNat ℚ (Nat.unpair j).1 : ℚ) : ℝ)
+
+/-- the example sequence: zero for even `n`, a narrow peak of height one for odd `n` -/
+noncomputable def F (n : ℕ) (x : ℝ) : ℝ :=
+  ((n % 2 : ℕ) : ℝ) / (1 + 16 ^ n * (x - cen (n / 2)) ^ 2)
+
+lemma F_smooth (n : ℕ) : ContDiff ℝ (⊤ : ℕ∞) (F n) := by
+  unfold F
+  exact ContDiff.div contDiff_const (by fun_prop) (fun x => by positivity)
+
+lemma F_not_uc (s : Set ℝ) (u v : ℝ) (huv : u < v) (hs : Ioo u v ⊆ s) :
+    ¬ UniformCauchySeqOn F atTop s := by
+  intro h
+  rw [Metric.uniformCauchySeqOn_iff] at h
+  obtain ⟨N, hN⟩ := h 1 one_pos
+  obtain ⟨q, hq1, hq2⟩ := exists_rat_btwn huv
+  obtain ⟨j, hj⟩ : ∃ j, j = Nat.pair ((Denumerable.eqv ℚ) q) N := ⟨_, rfl⟩
+  have hjN : N ≤ j := by rw [hj]; exact Nat.right_le_pair _ _
+  have hcj : cen j = q := by
+    unfold cen
+    have hq : Denumerable.ofNat ℚ ((Denumerable.eqv ℚ) q) = q :=
+      (Denumerable.eqv ℚ).symm_apply_apply q
+    rw [hj, Nat.unpair_pair]
+    show ((Denumerable.ofNat ℚ ((Denumerable.eqv ℚ) q) : ℚ) : ℝ) = (q : ℝ)
+    rw [hq]
+  have e0 : (2 * j) % 2 = 0 := by omega
+  have e1 : (2 * j + 1) % 2 = 1 := by omega
+  have e2 : (2 * j + 1) / 2 = j := by omega
+  have h0 : F (2 * j) q = 0 := by
+    unfold F
+    rw [e0]
+    simp
+  have h1 : F (2 * j + 1) q = 1 := by
+    unfold F
+    rw [e1, e2, hcj]
+    simp
+  have h2 := hN (2 * j) (by omega) (2 * j + 1) (by omega) q (hs ⟨hq1, hq2⟩)
+  rw [h0, h1] at h2
+  norm_num at h2
+
+lemma F_ae : ∀ᵐ x ∂(volume : Measure ℝ), Tendsto (fun n => F n x) atTop (𝓝 0) := by
+  have hsum : ∑' n : ℕ, volume (ball (cen (n / 2)) ((1 / 2 : ℝ) ^ n)) ≠ ⊤ := by
+    simp_rw [Real.volume_ball]
+    rw [← ENNReal.ofReal_tsum_of_nonneg (fun n => by positivity)
+      (summable_geometric_two.mul_left 2)]
+    exact ENNReal.ofReal_ne_top
+  filter_upwards [ae_eventually_notMem hsum] with x hx
+  refine squeeze_zero' (g := fun n => (1 / 4 : ℝ) ^ n) ?_ ?_
+    (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num))
+  · exact Eventually.of_forall fun n => by unfold F; positivity
+  · filter_upwards [hx] with n hn
+    rw [mem_ball, not_lt, Real.dist_eq] at hn
+    unfold F
+    have hsq : ((1 / 2 : ℝ) ^ n) ^ 2 ≤ (x - cen (n / 2)) ^ 2 := by
+      rw [← sq_abs (x - cen (n / 2))]
+      exact pow_le_pow_left₀ (by positivity) hn 2
+    have e1 : ((1 / 2 : ℝ) ^ n) ^ 2 = (1 / 4 : ℝ) ^ n := by
+      rw [← pow_mul, mul_comm, pow_mul]; norm_num
+    have e2 : (16 : ℝ) ^ n * (1 / 4 : ℝ) ^ n = 4 ^ n := by
+      rw [← mul_pow]; norm_num
+    have e3 : (1 / 4 : ℝ) ^ n * 4 ^ n = 1 := by
+      rw [← mul_pow]; norm_num
+    have h16 : (0 : ℝ) < 16 ^ n := by positivity
+    have hden : (4 : ℝ) ^ n ≤ 1 + 16 ^ n * (x - cen (n / 2)) ^ 2 := by
+      rw [e1] at hsq
+      nlinarith
+    have hnum : ((n % 2 : ℕ) : ℝ) ≤ 1 := by
+      have : n % 2 ≤ 1 := by omega
+      exact_mod_cast this
+    rw [div_le_iff₀ (by positivity)]
+    have h14 : (0 : ℝ) ≤ (1 / 4 : ℝ) ^ n := by positivity
+    nlinarith [mul_le_mul_of_nonneg_left hden h14]
+
+lemma partB :
     ∃ f : ℕ → ℝ → ℝ,
       (∀ n, ContDiff ℝ (⊤ : ℕ∞) (f n)) ∧
       (∀ᵐ x ∂(volume.restrict (Set.Icc (0 : ℝ) 1)),
@@ -423,748 +864,38 @@ private lemma oxtoby_counterexample :
         ∀ E ⊆ Set.Icc (0 : ℝ) 1,
           TendstoUniformlyOn f g atTop (Set.Icc (0 : ℝ) 1 \ E) →
             interior (closure (Set.Icc (0 : ℝ) 1 \ E)) = ∅ := by
-  obtain ⟨eQ, heQ⟩ := exists_surjective_nat ℚ
-  let r : ℕ → ℝ := fun n => (eQ (Nat.unpair n).1 : ℝ)
-  let bump : ∀ n : ℕ, ContDiffBump (r n) := fun n =>
-    { rIn := (1 / 2 : ℝ) ^ (n + 3)
-      rOut := (1 / 2 : ℝ) ^ (n + 2)
-      rIn_pos := by positivity
-      rIn_lt_rOut := by
-        have hpos : (0 : ℝ) < (1 / 2 : ℝ) ^ (n + 3) := by positivity
-        have heq : (1 / 2 : ℝ) ^ (n + 2) = 2 * (1 / 2 : ℝ) ^ (n + 3) := by ring
-        linarith }
-  let f : ℕ → ℝ → ℝ := fun k x => if Even k then bump (k / 2) x else 0
-  have hsmooth : ∀ k, ContDiff ℝ (⊤ : ℕ∞) (f k) := by
-    intro k
-    by_cases hk : Even k
-    · simp only [f, hk, ite_true]
-      exact (bump (k / 2)).contDiff
-    · simp only [f, hk, ite_false]
-      exact contDiff_const
-  have hae : ∀ᵐ x ∂(volume.restrict (Set.Icc (0 : ℝ) 1)),
-      Tendsto (fun k => f k x) atTop (nhds (0 : ℝ)) := by
-    let S : ℕ → Set ℝ := fun k => {x : ℝ | f k x ≠ 0}
-    have hsum_ne_top : ∑' k : ℕ, volume (S k) ≠ ⊤ := by
-      have hterm : ∀ k : ℕ, volume (S k) ≤
-          if Even k then ENNReal.ofReal ((1 / 2 : ℝ) ^ (k / 2 + 1)) else 0 := by
-        intro k
-        by_cases hk : Even k
-        · simp only [hk, ite_true]
-          have hsub : S k ⊆ Metric.ball (r (k / 2)) ((1 / 2 : ℝ) ^ (k / 2 + 2)) := by
-            intro x hx
-            have hne : bump (k / 2) x ≠ 0 := by simpa [S, f, hk] using hx
-            have := (bump (k / 2)).support_eq ▸ (Function.mem_support.mpr hne)
-            exact this
-          calc volume (S k)
-              ≤ volume (Metric.ball (r (k / 2)) ((1 / 2 : ℝ) ^ (k / 2 + 2))) := measure_mono hsub
-            _ = ENNReal.ofReal (2 * (1 / 2 : ℝ) ^ (k / 2 + 2)) := Real.volume_ball _ _
-            _ = ENNReal.ofReal ((1 / 2 : ℝ) ^ (k / 2 + 1)) := by
-                congr 1; ring
-        · simp only [hk, ite_false, S, f, ne_eq, not_true_eq_false, Set.ofPred_false, measure_empty,
-            le_refl]
-      have hle : ∑' k : ℕ, volume (S k) ≤
-          ∑' n : ℕ, ENNReal.ofReal ((1 / 2 : ℝ) ^ (n + 1)) := by
-        calc ∑' k : ℕ, volume (S k)
-            ≤ ∑' k : ℕ, (if Even k then ENNReal.ofReal ((1 / 2 : ℝ) ^ (k / 2 + 1)) else 0) :=
-              ENNReal.tsum_le_tsum hterm
-          _ = ∑' n : ℕ, ENNReal.ofReal ((1 / 2 : ℝ) ^ (n + 1)) := by
-              rw [← tsum_even_add_odd]
-              · have hodd : ∑' n : ℕ,
-                    (if Even (2 * n + 1) then
-                      ENNReal.ofReal ((1 / 2 : ℝ) ^ ((2 * n + 1) / 2 + 1)) else 0) = 0 := by
-                  simp [Nat.not_even_bit1]
-                rw [hodd, add_zero]
-                refine tsum_congr fun n => ?_
-                have hev : Even (2 * n) := ⟨n, by ring⟩
-                simp [hev, Nat.mul_div_right n (by norm_num : 0 < 2)]
-              · exact ENNReal.summable
-              · exact ENNReal.summable
-      have hgeom : ∑' n : ℕ, ENNReal.ofReal ((1 / 2 : ℝ) ^ (n + 1)) < ⊤ := by
-        have h1 : ∀ n : ℕ, ENNReal.ofReal ((1 / 2 : ℝ) ^ (n + 1)) =
-            ENNReal.ofReal (1 / 2 : ℝ) * (ENNReal.ofReal (1 / 2 : ℝ)) ^ n := by
-          intro n
-          rw [pow_succ', ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_pow (by norm_num)]
-        simp_rw [h1, ENNReal.tsum_mul_left, ENNReal.tsum_geometric]
-        refine ENNReal.mul_lt_top ENNReal.ofReal_lt_top ?_
-        rw [ENNReal.inv_lt_top]
-        refine tsub_pos_of_lt ?_
-        rw [show (1 : ENNReal) = ENNReal.ofReal 1 by simp]
-        exact (ENNReal.ofReal_lt_ofReal_iff (by norm_num)).mpr (by norm_num)
-      exact ne_top_of_le_ne_top hgeom.ne hle
-    have hbc : ∀ᵐ x ∂volume, ∀ᶠ k in atTop, x ∉ S k :=
-      MeasureTheory.ae_eventually_notMem hsum_ne_top
-    have hbc' : ∀ᵐ x ∂(volume.restrict (Set.Icc (0 : ℝ) 1)), ∀ᶠ k in atTop, x ∉ S k :=
-      ae_restrict_of_ae hbc
-    filter_upwards [hbc'] with x hx
-    refine tendsto_const_nhds.congr' ?_
-    filter_upwards [hx] with k hk
+  refine ⟨F, F_smooth, ae_restrict_of_ae F_ae, ?_, ?_⟩
+  · ext x
+    refine ⟨fun h => h.1, fun hx => ⟨hx, fun U hU hxU => ?_⟩⟩
+    obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 hU x hxU
+    refine F_not_uc _ (max 0 (x - r)) (min 1 (x + r)) ?_ ?_
+    · exact lt_min (max_lt one_pos (by linarith [hx.2])) (max_lt (by linarith [hx.1]) (by linarith))
+    · intro y hy
+      have h1 : 0 < y := lt_of_le_of_lt (le_max_left _ _) hy.1
+      have h2 : x - r < y := lt_of_le_of_lt (le_max_right _ _) hy.1
+      have h3 : y < 1 := lt_of_lt_of_le hy.2 (min_le_left _ _)
+      have h4 : y < x + r := lt_of_lt_of_le hy.2 (min_le_right _ _)
+      refine ⟨⟨h1.le, h3.le⟩, hball ?_⟩
+      rw [mem_ball, Real.dist_eq, abs_lt]
+      exact ⟨by linarith, by linarith⟩
+  · intro g _ E _ hconv
     by_contra hne
-    exact hk (Ne.symm hne)
-  have hnonunif : nonUniformSet (Set.Icc (0 : ℝ) 1) f = Set.Icc (0 : ℝ) 1 := by
-    apply Set.Subset.antisymm (fun _ hx => hx.1)
-    intro x hx
-    refine ⟨hx, fun U hUopen hxU hUc => ?_⟩
-    obtain ⟨δ, hδpos, hball⟩ := Metric.isOpen_iff.mp hUopen x hxU
-    have hlo_lt_hi : max (0 : ℝ) (x - δ) < min (1 : ℝ) (x + δ) := by
-      have h0 := hx.1
-      have h1 := hx.2
-      apply max_lt
-      · exact lt_min (by norm_num) (by linarith)
-      · exact lt_min (by linarith) (by linarith)
-    obtain ⟨q, hq1, hq2⟩ := exists_rat_btwn hlo_lt_hi
-    have hqI : (q : ℝ) ∈ Set.Icc (0 : ℝ) 1 :=
-      ⟨(le_max_left _ _).trans hq1.le, hq2.le.trans (min_le_left _ _)⟩
-    have hqU : (q : ℝ) ∈ U := by
-      apply hball
-      rw [Metric.mem_ball, Real.dist_eq, abs_lt]
-      constructor
-      · linarith [(le_max_right (0 : ℝ) (x - δ)).trans_lt hq1]
-      · linarith [hq2.trans_le (min_le_right (1 : ℝ) (x + δ))]
-    obtain ⟨k0, hk0⟩ := heQ q
-    obtain ⟨N, hN⟩ := Metric.uniformCauchySeqOn_iff.mp hUc (1 / 2) (by norm_num)
-    let n : ℕ := Nat.pair k0 N
-    have hN_le_n : N ≤ n := Nat.right_le_pair k0 N
-    have hrn : r n = (q : ℝ) := by simp [r, n, Nat.unpair_pair, hk0]
-    have h2n_ge : N ≤ 2 * n := by omega
-    have h2n1_ge : N ≤ 2 * n + 1 := by omega
-    have hdist := hN (2 * n) h2n_ge (2 * n + 1) h2n1_ge (q : ℝ) ⟨hqI, hqU⟩
-    have hf1 : f (2 * n) (q : ℝ) = 1 := by
-      have hev : Even (2 * n) := ⟨n, by ring⟩
-      have hdiv : 2 * n / 2 = n := Nat.mul_div_right n (by norm_num : 0 < 2)
-      have hf_eq : f (2 * n) = (bump n : ℝ → ℝ) := by
-        funext y
-        simp only [f, hev, ite_true]
-        rw [hdiv]
-      rw [hf_eq, ← hrn]
-      exact (bump n).one_of_mem_closedBall (Metric.mem_closedBall_self (bump n).rIn_pos.le)
-    have hf2 : f (2 * n + 1) (q : ℝ) = 0 := by
-      simp [f, Nat.not_even_bit1]
-    rw [hf1, hf2, Real.dist_eq] at hdist
-    norm_num at hdist
-  refine ⟨f, hsmooth, hae, hnonunif, ?_⟩
-  intro g _ E _ hunif
-  apply Set.eq_empty_iff_forall_notMem.mpr
-  intro x hx
-  have hUc : UniformCauchySeqOn f atTop (closure (Set.Icc (0 : ℝ) 1 \ E)) :=
-    uniformCauchySeqOn_closure (fun k => (hsmooth k).continuous) hunif.uniformCauchySeqOn
-  have hsubI : closure (Set.Icc (0 : ℝ) 1 \ E) ⊆ Set.Icc (0 : ℝ) 1 :=
-    closure_minimal Set.sdiff_subset isClosed_Icc
-  have hxI : x ∈ Set.Icc (0 : ℝ) 1 := hsubI (interior_subset hx)
-  have hxK : x ∈ nonUniformSet (Set.Icc (0 : ℝ) 1) f := by rwa [hnonunif]
-  refine hxK.2 (interior (closure (Set.Icc (0 : ℝ) 1 \ E))) isOpen_interior hx ?_
-  exact hUc.mono fun y hy => interior_subset hy.2
+    obtain ⟨y, hy⟩ := nonempty_iff_ne_empty.2 hne
+    obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 isOpen_interior y hy
+    have huc := uc_closure (fun n => (F_smooth n).continuous) hconv.uniformCauchySeqOn
+    refine F_not_uc _ (y - r) (y + r) (by linarith) ?_ huc
+    intro z hz
+    refine interior_subset (hball ?_)
+    rw [mem_ball, Real.dist_eq, abs_lt]
+    exact ⟨by linarith [hz.1], by linarith [hz.2]⟩
 
-end OMA.Proof_mo_65029_c3
+end OMA.P_mo_65029_c3
 
-open OMA.S_mo_65029_c3 OMA.Proof_mo_65029_c3 in
-theorem OMA.solution : type_of% @OMA.S_mo_65029_c3.main := by
-  refine ⟨?_, oxtoby_counterexample⟩
-  intro a b _hab f f₀ hsmooth hint hae
-  dsimp only
-  let I := Set.Icc a b
-  let K := nonUniformSet I f
-  let g := canonLim f f₀
-  have hcont : ∀ n, Continuous (f n) := fun n => (hsmooth n).continuous
-  have hIclosed : IsClosed I := isClosed_Icc
-  have hIcompact : IsCompact I := isCompact_Icc
-  have hKclosed : IsClosed K := isClosed_nonUniformSet I hIclosed f
-  have hg_ae : g =ᵐ[volume.restrict I] f₀ := canonLim_ae_eq hae
-  have htail_zero : ∀ k, Tendsto (fun N => volume (tailSet I f g k N)) atTop (nhds 0) :=
-    tendsto_volume_tailSet_zero hcont hint hae hg_ae
-  -- Part 1
-  have h1 : ∀ g', g' =ᵐ[volume.restrict I] f₀ →
-      ∀ E ⊆ I, IsClosed E → TendstoUniformlyOn f g' atTop (I \ E) → K ⊆ E :=
-    fun _ _ _ _ hEc hunif => nonUniformSet_subset_of_closed_uniform hEc hunif
-  refine ⟨h1, ?_, ?_, ?_, ?_, ?_⟩
-  -- Part 2
-  · constructor
-    · intro hKvol
-      refine ⟨g, hg_ae, ?_⟩
-      by_cases hKne : K.Nonempty
-      · let E : ℝ → Set ℝ := fun ε => I ∩ {x : ℝ | Metric.infDist x K ≤ ε}
-        have hE_closed : ∀ ε, IsClosed (E ε) := fun ε =>
-          hIclosed.inter (isClosed_le (Metric.continuous_infDist_pt K) continuous_const)
-        have hvol_tend : Tendsto (fun m : ℕ => volume (E (1 / ((m : ℝ) + 1)))) atTop (nhds 0) := by
-          have hinter : (⋂ m : ℕ, E (1 / ((m : ℝ) + 1))) = K := by
-            apply Set.Subset.antisymm
-            · intro x hx
-              have h0 : x ∈ I := (Set.mem_iInter.mp hx 0).1
-              have hdist0 : Metric.infDist x K = 0 := by
-                refine le_antisymm ?_ Metric.infDist_nonneg
-                refine le_of_forall_pos_le_add fun r hr => ?_
-                rw [zero_add]
-                obtain ⟨m, hm⟩ := exists_nat_one_div_lt hr
-                exact (Set.mem_iInter.mp hx m).2.trans hm.le
-              exact (hKclosed.mem_iff_infDist_zero hKne).mpr hdist0
-            · intro x hx
-              refine Set.mem_iInter.mpr fun m => ⟨hx.1, ?_⟩
-              show Metric.infDist x K ≤ 1 / ((m : ℝ) + 1)
-              rw [Metric.infDist_zero_of_mem hx]; positivity
-          have hE_anti : Antitone (fun m : ℕ => E (1 / ((m : ℝ) + 1))) := by
-            intro m n hmn x hx
-            refine ⟨hx.1, ?_⟩
-            show Metric.infDist x K ≤ 1 / ((m : ℝ) + 1)
-            exact le_trans hx.2 (one_div_le_one_div_of_le (by positivity)
-              (by exact_mod_cast Nat.add_le_add_right hmn 1))
-          have ht := tendsto_measure_iInter_atTop
-            (fun m : ℕ => (hE_closed (1 / ((m : ℝ) + 1))).measurableSet.nullMeasurableSet)
-            hE_anti
-            ⟨0, ne_top_of_le_ne_top (measure_Icc_lt_top (μ := volume) (a := a) (b := b)).ne
-              (measure_mono Set.inter_subset_left)⟩
-          rwa [hinter, hKvol] at ht
-        have hδ : ∀ ε : ℝ, 0 < ε → ∃ m : ℕ, volume (E (1 / ((m : ℝ) + 1))) < ENNReal.ofReal ε := by
-          intro ε hε
-          have hpos : (0 : ENNReal) < ENNReal.ofReal ε := ENNReal.ofReal_pos.mpr hε
-          obtain ⟨m, hm⟩ := Filter.eventually_atTop.mp
-            (hvol_tend.eventually (gt_mem_nhds hpos))
-          exact ⟨m, hm m le_rfl⟩
-        let δ : ℝ → ℝ := fun ε =>
-          if h : 0 < ε then 1 / ((Nat.find (hδ ε h) : ℝ) + 1) else 0
-        have hδ_pos : ∀ ε, 0 < ε → 0 < δ ε := fun ε hε => by simp [δ, hε]; positivity
-        have hδ_vol : ∀ ε, 0 < ε → volume (E (δ ε)) < ENNReal.ofReal ε := fun ε hε => by
-          simp only [δ, dif_pos hε]
-          exact Nat.find_spec (hδ ε hε)
-        have hδ_mono : ∀ ε₁ ε₂, 0 < ε₁ → ε₁ ≤ ε₂ → δ ε₁ ≤ δ ε₂ := by
-          intro ε₁ ε₂ h₁ h₁₂
-          simp only [δ, dif_pos h₁, dif_pos (h₁.trans_le h₁₂)]
-          refine one_div_le_one_div_of_le (by positivity) ?_
-          have hle : Nat.find (hδ ε₂ (h₁.trans_le h₁₂)) ≤ Nat.find (hδ ε₁ h₁) := by
-            refine Nat.find_min' (hδ ε₂ (h₁.trans_le h₁₂)) ?_
-            exact (Nat.find_spec (hδ ε₁ h₁)).trans_le (ENNReal.ofReal_le_ofReal h₁₂)
-          exact_mod_cast Nat.add_le_add_right hle 1
-        refine ⟨fun ε => E (δ ε), ?_, ?_⟩
-        · intro ε hε
-          refine ⟨Set.inter_subset_left, hE_closed (δ ε), hδ_vol ε hε, ?_⟩
-          have hcmp : IsCompact (I ∩ {x : ℝ | δ ε ≤ Metric.infDist x K}) :=
-            hIcompact.inter_right (isClosed_le continuous_const (Metric.continuous_infDist_pt K))
-          have hsub : I ∩ {x : ℝ | δ ε ≤ Metric.infDist x K} ⊆ I \ K := by
-            intro x hx
-            refine ⟨hx.1, fun hxK => ?_⟩
-            have h0 : Metric.infDist x K = 0 := Metric.infDist_zero_of_mem hxK
-            have hge : δ ε ≤ Metric.infDist x K := hx.2
-            linarith [hδ_pos ε hε]
-          have huc := uniformCauchySeqOn_of_compact_subset_diff hcmp hsub
-          refine (tendsto_canonLim_of_uniformCauchySeqOn huc).mono ?_
-          intro x hx
-          refine ⟨hx.1, show δ ε ≤ Metric.infDist x K from le_of_lt (lt_of_not_ge fun hle => ?_)⟩
-          exact hx.2 ⟨hx.1, hle⟩
-        · intro ε₁ ε₂ h₁ h₁₂ x hx
-          exact ⟨hx.1, hx.2.trans (hδ_mono ε₁ ε₂ h₁ h₁₂)⟩
-      · rw [Set.not_nonempty_iff_eq_empty] at hKne
-        refine ⟨fun _ => ∅, ?_, fun _ _ _ _ => Set.Subset.refl _⟩
-        intro ε hε
-        refine ⟨Set.empty_subset _, isClosed_empty, by simp [ENNReal.ofReal_pos.mpr hε], ?_⟩
-        have huc := uniformCauchySeqOn_of_compact_subset_diff hIcompact
-          (show I ⊆ I \ K by simp [hKne])
-        exact (tendsto_canonLim_of_uniformCauchySeqOn huc).mono (fun _ hx => hx.1)
-    · rintro ⟨g', hg', E, hE, _⟩
-      have hle : ∀ ε : ℝ, 0 < ε → volume K ≤ ENNReal.ofReal ε := by
-        intro ε hε
-        obtain ⟨hsub, hcl, hvol, hunif⟩ := hE ε hε
-        exact (measure_mono (h1 g' hg' (E ε) hsub hcl hunif)).trans hvol.le
-      refine le_antisymm ?_ (bot_le : (0 : ENNReal) ≤ volume K)
-      by_contra hpos
-      push Not at hpos
-      have hne_top : volume K ≠ ⊤ :=
-        ne_top_of_le_ne_top measure_Icc_lt_top.ne (measure_mono fun _ hx => hx.1)
-      have hrpos : 0 < (volume K).toReal := ENNReal.toReal_pos hpos.ne' hne_top
-      have hbd := hle ((volume K).toReal / 2) (half_pos hrpos)
-      have hbd' : ENNReal.ofReal (volume K).toReal ≤ ENNReal.ofReal ((volume K).toReal / 2) := by
-        simpa [ENNReal.ofReal_toReal hne_top] using hbd
-      have := (ENNReal.ofReal_le_ofReal_iff (half_pos hrpos).le).mp hbd'
-      linarith
-  -- Part 3
-  · intro x₀ hx₀
-    constructor
-    · intro hKsub
-      let δ : ℝ → ℝ := fun ε => ε / 3
-      let a' : ℝ → ℝ := fun ε => max a (x₀ - δ ε)
-      let b' : ℝ → ℝ := fun ε => min b (x₀ + δ ε)
-      refine ⟨g, hg_ae, a', b', ?_, ?_, ?_⟩
-      · intro ε hε
-        have hδpos : 0 < δ ε := by positivity
-        have ha'le : a' ε ≤ x₀ := max_le hx₀.1 (by linarith)
-        have hx₀le : x₀ ≤ b' ε := le_min hx₀.2 (by linarith)
-        refine ⟨le_max_left _ _, ha'le.trans hx₀le, min_le_left _ _, ?_, ?_⟩
-        · rw [Real.volume_Icc]
-          refine (ENNReal.ofReal_lt_ofReal_iff hε).mpr ?_
-          have h1 : b' ε ≤ x₀ + δ ε := min_le_right _ _
-          have h2 : x₀ - δ ε ≤ a' ε := le_max_right _ _
-          dsimp only [δ] at h1 h2
-          linarith
-        · let C := Set.Icc a (x₀ - δ ε) ∪ Set.Icc (x₀ + δ ε) b
-          have hCcomp : IsCompact C := isCompact_Icc.union isCompact_Icc
-          have hCsub : C ⊆ I \ K := by
-            intro x hx
-            rcases hx with ⟨hxa, hxx⟩ | ⟨hxx, hxb⟩
-            · refine ⟨⟨hxa, hxx.trans (by linarith [hx₀.2])⟩, fun hxK => ?_⟩
-              have := hKsub hxK
-              rw [Set.mem_singleton_iff] at this
-              linarith
-            · refine ⟨⟨(by linarith [hx₀.1] : a ≤ x₀ + δ ε).trans hxx, hxb⟩, fun hxK => ?_⟩
-              have := hKsub hxK
-              rw [Set.mem_singleton_iff] at this
-              linarith
-          have huc := uniformCauchySeqOn_of_compact_subset_diff hCcomp hCsub
-          refine (tendsto_canonLim_of_uniformCauchySeqOn huc).mono ?_
-          intro x hx
-          have hlt : x < a' ε ∨ b' ε < x := by
-            by_contra h
-            push Not at h
-            exact hx.2 ⟨h.1, h.2⟩
-          rcases hlt with hlt | hgt
-          · left
-            refine ⟨hx.1.1, ?_⟩
-            have : x < x₀ - δ ε := by
-              by_contra hge
-              push Not at hge
-              have : a' ε ≤ x := max_le hx.1.1 hge
-              linarith
-            exact this.le
-          · right
-            refine ⟨?_, hx.1.2⟩
-            have : x₀ + δ ε < x := by
-              by_contra hle
-              push Not at hle
-              have : x ≤ b' ε := le_min hx.1.2 hle
-              linarith
-            exact this.le
-      · intro ε₁ ε₂ h₁ h₁₂ x hx
-        have hδle : δ ε₁ ≤ δ ε₂ := by dsimp only [δ]; linarith
-        refine ⟨(max_le_max_left a (by linarith)).trans hx.1,
-          hx.2.trans (min_le_min_left b (by linarith))⟩
-      · apply Set.Subset.antisymm
-        · intro x hx
-          rw [Set.mem_singleton_iff]
-          by_contra hne
-          have hdpos : 0 < |x - x₀| := abs_pos.mpr (sub_ne_zero.mpr hne)
-          have hmem := Set.mem_iInter₂.mp hx |x - x₀| hdpos
-          have hlo : x₀ - δ |x - x₀| ≤ x := (le_max_right _ _).trans hmem.1
-          have hhi : x ≤ x₀ + δ |x - x₀| := hmem.2.trans (min_le_right _ _)
-          have : |x - x₀| ≤ |x - x₀| / 3 := by
-            rw [abs_le]
-            dsimp only [δ] at hlo hhi
-            constructor <;> linarith
-          linarith
-        · intro x hx
-          rw [Set.mem_singleton_iff] at hx
-          subst hx
-          refine Set.mem_iInter₂.mpr fun ε hε => ?_
-          have hδpos : 0 < δ ε := by positivity
-          exact ⟨max_le hx₀.1 (by linarith), le_min hx₀.2 (by linarith)⟩
-    · rintro ⟨g', hg', a', b', hE, _, hinter⟩
-      rw [← hinter]
-      intro x hx
-      refine Set.mem_iInter₂.mpr fun ε hε => ?_
-      obtain ⟨ha', _, hb', _, hunif⟩ := hE ε hε
-      exact h1 g' hg' (Set.Icc (a' ε) (b' ε))
-        (fun y hy => ⟨ha'.trans hy.1, hy.2.trans hb'⟩) isClosed_Icc hunif hx
-  -- Part 4
-  · constructor
-    · intro hKfin
-      let δ : ℝ → ℝ := fun ε => ε / (3 * ((hKfin.toFinset.card : ℝ) + 1))
-      let E : ℝ → Set ℝ := fun ε =>
-        I ∩ ⋃ y ∈ K, Set.Icc (y - δ ε) (y + δ ε)
-      refine ⟨g, hg_ae, E, ?_, ?_⟩
-      · intro ε hε
-        have hδpos : 0 < δ ε := by positivity
-        refine ⟨Set.inter_subset_left, ?_, ?_, ?_⟩
-        · exact hIclosed.inter (hKfin.isClosed_biUnion fun _ _ => isClosed_Icc)
-        · have hle : volume (E ε) ≤
-              ∑ y ∈ hKfin.toFinset, volume (Set.Icc (y - δ ε) (y + δ ε)) := by
-            calc volume (E ε)
-                ≤ volume (⋃ y ∈ hKfin.toFinset, Set.Icc (y - δ ε) (y + δ ε)) :=
-                  measure_mono fun x hx => by
-                    obtain ⟨y, hyK, hyx⟩ := Set.mem_iUnion₂.mp hx.2
-                    exact Set.mem_biUnion (hKfin.mem_toFinset.mpr hyK) hyx
-              _ ≤ ∑ y ∈ hKfin.toFinset, volume (Set.Icc (y - δ ε) (y + δ ε)) :=
-                  measure_biUnion_finset_le _ _
-          have hsum : (∑ y ∈ hKfin.toFinset, volume (Set.Icc (y - δ ε) (y + δ ε))) =
-              ENNReal.ofReal ((hKfin.toFinset.card : ℝ) * (2 * δ ε)) := by
-            have hterm : ∀ y : ℝ, volume (Set.Icc (y - δ ε) (y + δ ε)) =
-                ENNReal.ofReal (2 * δ ε) := fun y => by
-              rw [Real.volume_Icc]; congr 1; ring
-            simp_rw [hterm, Finset.sum_const, nsmul_eq_mul,
-              ENNReal.ofReal_mul (Nat.cast_nonneg _), ENNReal.ofReal_natCast]
-          refine (hle.trans_eq hsum).trans_lt ?_
-          refine (ENNReal.ofReal_lt_ofReal_iff hε).mpr ?_
-          dsimp only [δ]
-          have hcpos : (0 : ℝ) < (hKfin.toFinset.card : ℝ) + 1 := by positivity
-          have : (hKfin.toFinset.card : ℝ) * (2 * (ε / (3 * ((hKfin.toFinset.card : ℝ) + 1)))) =
-              ε * (2 * (hKfin.toFinset.card : ℝ) / (3 * ((hKfin.toFinset.card : ℝ) + 1))) := by
-            ring
-          rw [this]
-          have hfrac : 2 * (hKfin.toFinset.card : ℝ) / (3 * ((hKfin.toFinset.card : ℝ) + 1)) < 1 := by
-            rw [div_lt_one (by positivity)]
-            linarith [Nat.cast_nonneg (α := ℝ) hKfin.toFinset.card]
-          nlinarith
-        · let C := I \ ⋃ y ∈ K, Set.Ioo (y - δ ε) (y + δ ε)
-          have hCcomp : IsCompact C :=
-            hIcompact.diff (isOpen_biUnion fun _ _ => isOpen_Ioo)
-          have hCsub : C ⊆ I \ K := by
-            intro x hx
-            refine ⟨hx.1, fun hxK => hx.2 ?_⟩
-            exact Set.mem_biUnion hxK ⟨by linarith, by linarith⟩
-          have huc := uniformCauchySeqOn_of_compact_subset_diff hCcomp hCsub
-          refine (tendsto_canonLim_of_uniformCauchySeqOn huc).mono ?_
-          intro x hx
-          refine ⟨hx.1, fun hxU => hx.2 ⟨hx.1, ?_⟩⟩
-          obtain ⟨y, hyK, hyx⟩ := Set.mem_iUnion₂.mp hxU
-          exact Set.mem_biUnion hyK ⟨hyx.1.le, hyx.2.le⟩
-      · have hinter_sub : (⋂ (ε : ℝ) (_ : 0 < ε), E ε) ⊆ K := by
-          intro x hx
-          by_contra hxK
-          have hpos : ∀ y ∈ K, 0 < |x - y| :=
-            fun y hy => abs_pos.mpr (sub_ne_zero.mpr (fun heq => hxK (heq ▸ hy)))
-          by_cases hKne : K.Nonempty
-          · let rmin := hKfin.toFinset.inf' (by
-              obtain ⟨y, hy⟩ := hKne
-              exact ⟨y, hKfin.mem_toFinset.mpr hy⟩) (fun y => |x - y|)
-            have hrmin_pos : 0 < rmin := by
-              rw [Finset.lt_inf'_iff]
-              intro y hy
-              exact hpos y (hKfin.mem_toFinset.mp hy)
-            let ε := rmin
-            have hmem := Set.mem_iInter₂.mp hx ε hrmin_pos
-            obtain ⟨y, hyK, hyx⟩ := Set.mem_iUnion₂.mp hmem.2
-            have hdist : |x - y| ≤ δ ε := abs_le.mpr ⟨by linarith [hyx.1], by linarith [hyx.2]⟩
-            have hle : rmin ≤ |x - y| :=
-              Finset.inf'_le (fun y => |x - y|) (hKfin.mem_toFinset.mpr hyK)
-            have hδlt : δ ε < rmin := by
-              dsimp only [δ, ε]
-              have : 1 < 3 * ((hKfin.toFinset.card : ℝ) + 1) := by
-                linarith [Nat.cast_nonneg (α := ℝ) hKfin.toFinset.card]
-              exact div_lt_self hrmin_pos this
-            linarith
-          · rw [Set.not_nonempty_iff_eq_empty] at hKne
-            have hmem := Set.mem_iInter₂.mp hx 1 one_pos
-            simp [E, hKne] at hmem
-        exact isUnionOfIsolatedPoints_of_finite (hKfin.subset hinter_sub)
-    · rintro ⟨g', hg', E, hE, hiso⟩
-      let S := ⋂ (ε : ℝ) (_ : 0 < ε), E ε
-      have hSclosed : IsClosed S := isClosed_iInter fun ε =>
-        isClosed_iInter fun hε => (hE ε hε).2.1
-      have hSsub : S ⊆ I := fun x hx => (hE 1 one_pos).1 (Set.mem_iInter₂.mp hx 1 one_pos)
-      have hSfin : S.Finite :=
-        finite_of_isCompact_of_isUnionOfIsolatedPoints (hIcompact.of_isClosed_subset hSclosed hSsub)
-          hiso
-      exact hSfin.subset fun x hx =>
-        Set.mem_iInter₂.mpr fun ε hε =>
-          let ⟨hsub, hcl, _, hunif⟩ := hE ε hε
-          h1 g' hg' (E ε) hsub hcl hunif hx
-  -- Part 5
-  · constructor
-    · intro hKfin
-      let δ : ℝ → ℝ := fun ε => ε / (4 * ((hKfin.toFinset.card : ℝ) + 1))
-      let V : ℝ → Set ℝ := fun ε => ⋃ y ∈ K, Set.Ioo (y - δ ε) (y + δ ε)
-      have hN : ∀ (k : ℕ) (ε : ℝ), 0 < ε → ∃ N : ℕ,
-          tailSet I f g k N ⊆ V ε ∧
-          volume (tailSet I f g k N) < ENNReal.ofReal (ε / 2 ^ (k + 1)) := by
-        intro k ε hε
-        have hδpos : 0 < δ ε := by positivity
-        let C := I \ V ε
-        have hCcomp : IsCompact C := hIcompact.diff (isOpen_biUnion fun _ _ => isOpen_Ioo)
-        have hCsub : C ⊆ I \ K := fun x hx =>
-          ⟨hx.1, fun hxK => hx.2 (Set.mem_biUnion hxK ⟨by linarith, by linarith⟩)⟩
-        have hunif := tendsto_canonLim_of_uniformCauchySeqOn (f₀ := f₀)
-          (uniformCauchySeqOn_of_compact_subset_diff hCcomp hCsub)
-        have hkpos : (0 : ℝ) < 1 / ((k : ℝ) + 1) := by positivity
-        obtain ⟨N1, hN1⟩ := Filter.eventually_atTop.mp
-          ((Metric.tendstoUniformlyOn_iff.mp hunif) (1 / ((k : ℝ) + 1)) hkpos)
-        have hpos_vol : (0 : ENNReal) < ENNReal.ofReal (ε / 2 ^ (k + 1)) :=
-          ENNReal.ofReal_pos.mpr (by positivity)
-        obtain ⟨N2, hN2⟩ := Filter.eventually_atTop.mp
-          ((htail_zero k).eventually (gt_mem_nhds hpos_vol))
-        refine ⟨max N1 N2, ?_, ?_⟩
-        · intro x hx
-          obtain ⟨i, hi, hix⟩ := Set.mem_iUnion₂.mp hx
-          by_contra hxV
-          have hlt := hN1 i ((le_max_left _ _).trans hi) x ⟨hix.1, hxV⟩
-          rw [Real.dist_eq, abs_sub_comm] at hlt
-          linarith [hix.2]
-        · exact hN2 (max N1 N2) (le_max_right _ _)
-      let n : ℕ → ℝ → ℕ := fun k ε =>
-        if h : 0 < ε then (hN k ε h).choose else 0
-      refine ⟨g, hg_ae, n, ?_, ?_⟩
-      · intro ε hε k
-        simp only [n, dif_pos hε]
-        exact (hN k ε hε).choose_spec.2
-      · have hinter_sub : (⋂ (ε : ℝ) (_ : 0 < ε), closure (egoroffSet I f g n ε)) ⊆ K := by
-          intro x hx
-          by_contra hxK
-          by_cases hKne : K.Nonempty
-          · let rmin := hKfin.toFinset.inf' (by
-              obtain ⟨y, hy⟩ := hKne
-              exact ⟨y, hKfin.mem_toFinset.mpr hy⟩) (fun y => |x - y|)
-            have hrmin_pos : 0 < rmin := by
-              rw [Finset.lt_inf'_iff]
-              intro y hy
-              exact abs_pos.mpr (sub_ne_zero.mpr fun heq =>
-                hxK (heq ▸ hKfin.mem_toFinset.mp hy))
-            have hmem := Set.mem_iInter₂.mp hx rmin hrmin_pos
-            have hEsub : egoroffSet I f g n rmin ⊆
-                ⋃ y ∈ K, Set.Icc (y - δ rmin) (y + δ rmin) := by
-              intro z hz
-              obtain ⟨k, hk⟩ := Set.mem_iUnion.mp hz
-              have hzk : z ∈ V rmin := by
-                have := (hN k rmin hrmin_pos).choose_spec.1
-                simp only [n, dif_pos hrmin_pos] at hk
-                exact this hk
-              obtain ⟨y, hyK, hyz⟩ := Set.mem_iUnion₂.mp hzk
-              exact Set.mem_biUnion hyK ⟨hyz.1.le, hyz.2.le⟩
-            have hcl_closed : IsClosed (⋃ y ∈ K, Set.Icc (y - δ rmin) (y + δ rmin)) :=
-              hKfin.isClosed_biUnion fun _ _ => isClosed_Icc
-            obtain ⟨y, hyK, hyx⟩ := Set.mem_iUnion₂.mp (closure_minimal hEsub hcl_closed hmem)
-            have hdist : |x - y| ≤ δ rmin := abs_le.mpr ⟨by linarith [hyx.1], by linarith [hyx.2]⟩
-            have hle : rmin ≤ |x - y| :=
-              Finset.inf'_le (fun y => |x - y|) (hKfin.mem_toFinset.mpr hyK)
-            have hδlt : δ rmin < rmin := by
-              dsimp only [δ]
-              have : 1 < 4 * ((hKfin.toFinset.card : ℝ) + 1) := by
-                linarith [Nat.cast_nonneg (α := ℝ) hKfin.toFinset.card]
-              exact div_lt_self hrmin_pos this
-            linarith
-          · rw [Set.not_nonempty_iff_eq_empty] at hKne
-            have hmem := Set.mem_iInter₂.mp hx 1 one_pos
-            have hEemp : egoroffSet I f g n 1 = ∅ := by
-              apply Set.eq_empty_iff_forall_notMem.mpr
-              intro z hz
-              obtain ⟨k, hk⟩ := Set.mem_iUnion.mp hz
-              simp only [n, dif_pos one_pos] at hk
-              have := (hN k 1 one_pos).choose_spec.1 hk
-              simp [V, hKne] at this
-            simp [hEemp] at hmem
-        exact isUnionOfIsolatedPoints_of_finite (hKfin.subset hinter_sub)
-    · rintro ⟨g', hg', n, _, hiso⟩
-      let S := ⋂ (ε : ℝ) (_ : 0 < ε), closure (egoroffSet I f g' n ε)
-      have hSclosed : IsClosed S := isClosed_iInter fun ε =>
-        isClosed_iInter fun _ => isClosed_closure
-      have hSsub : S ⊆ I := by
-        intro x hx
-        have h1mem := Set.mem_iInter₂.mp hx 1 one_pos
-        have hEsub : egoroffSet I f g' n 1 ⊆ I := by
-          intro z hz
-          obtain ⟨k, hk⟩ := Set.mem_iUnion.mp hz
-          obtain ⟨_, _, hiz⟩ := Set.mem_iUnion₂.mp hk
-          exact hiz.1
-        exact closure_minimal hEsub hIclosed h1mem
-      have hSfin : S.Finite :=
-        finite_of_isCompact_of_isUnionOfIsolatedPoints (hIcompact.of_isClosed_subset hSclosed hSsub)
-          hiso
-      refine hSfin.subset fun x hx => Set.mem_iInter₂.mpr fun ε hε => ?_
-      have hunif : TendstoUniformlyOn f g' atTop (I \ closure (egoroffSet I f g' n ε)) := by
-        rw [Metric.tendstoUniformlyOn_iff]
-        intro r hr
-        obtain ⟨k, hk⟩ := exists_nat_one_div_lt hr
-        refine Filter.eventually_atTop.mpr ⟨n k ε, fun i hi y hy => ?_⟩
-        by_contra hge
-        push Not at hge
-        apply hy.2
-        apply subset_closure
-        refine Set.mem_iUnion.mpr ⟨k, Set.mem_iUnion₂.mpr ⟨i, hi, hy.1, ?_⟩⟩
-        rw [Real.dist_eq, abs_sub_comm] at hge
-        linarith
-      exact h1 g' hg' (I ∩ closure (egoroffSet I f g' n ε)) Set.inter_subset_left
-        (hIclosed.inter isClosed_closure)
-        (hunif.mono fun y hy => ⟨hy.1, fun hcl => hy.2 ⟨hy.1, hcl⟩⟩) hx |>.2
-  -- Part 6
-  · constructor
-    · rintro ⟨hDiso, hnoP⟩
-      obtain ⟨C, hC_uc, hC_sub⟩ := exists_countable_uniformCauchy_cover hIclosed hnoP
-      let C' : ℕ → Set ℝ := fun j => C j ∩ (I \ divergenceSet I f)
-      have hC'_unif : ∀ j, TendstoUniformlyOn f g atTop (C' j) := fun j =>
-        tendsto_canonLim_of_uniformCauchySeqOn ((hC_uc j).mono Set.inter_subset_left)
-      have hM : ∀ j k : ℕ, ∃ M : ℕ, ∀ i ≥ M, ∀ x ∈ C' j, |f i x - g x| < 1 / ((k : ℝ) + 1) := by
-        intro j k
-        obtain ⟨M, hMprop⟩ := Filter.eventually_atTop.mp
-          ((Metric.tendstoUniformlyOn_iff.mp (hC'_unif j)) (1 / ((k : ℝ) + 1)) (by positivity))
-        refine ⟨M, fun i hi x hx => ?_⟩
-        have hlt := hMprop i hi x hx
-        rwa [Real.dist_eq, abs_sub_comm] at hlt
-      choose M hMprop using hM
-      have hE : ∀ k m : ℕ, ∃ N : ℕ,
-          volume (tailSet I f g k N) < ENNReal.ofReal (1 / (((m : ℝ) + 1) * 2 ^ (k + 1))) := by
-        intro k m
-        have hpos : (0 : ENNReal) < ENNReal.ofReal (1 / (((m : ℝ) + 1) * 2 ^ (k + 1))) :=
-          ENNReal.ofReal_pos.mpr (by positivity)
-        obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp
-          ((htail_zero k).eventually (gt_mem_nhds hpos))
-        exact ⟨N, hN N le_rfl⟩
-      choose E hEprop using hE
-      let n0 : ℕ → ℕ → ℕ := fun k =>
-        Nat.rec (max (E k 0) (M 0 k)) fun m prev => max prev (max (E k (m + 1)) (M (m + 1) k))
-      have hn0_mono : ∀ k, Monotone (n0 k) := fun k =>
-        monotone_nat_of_le_succ fun m => le_max_left _ _
-      have hE_le_n0 : ∀ k m, E k m ≤ n0 k m := by
-        intro k m
-        cases m with
-        | zero => exact le_max_left _ _
-        | succ m => exact (le_max_left _ _).trans (le_max_right _ _)
-      have hM_le_n0 : ∀ k j m, j ≤ m → M j k ≤ n0 k m := by
-        intro k j m hjm
-        refine (?_ : M j k ≤ n0 k j).trans (hn0_mono k hjm)
-        cases j with
-        | zero => exact le_max_right _ _
-        | succ j => exact (le_max_right _ _).trans (le_max_right _ _)
-      let n : ℕ → ℝ → ℕ := fun k ε => n0 k ⌈1 / ε⌉₊
-      refine ⟨g, hg_ae, n, ?_, ?_, ?_⟩
-      · intro ε hε k
-        have hm_pos : (1 : ℝ) / ((⌈1 / ε⌉₊ : ℝ) + 1) < ε := by
-          have h1 : 1 / ε ≤ (⌈1 / ε⌉₊ : ℝ) := Nat.le_ceil _
-          have h2 : 1 / ε < (⌈1 / ε⌉₊ : ℝ) + 1 := by linarith
-          have h3 : (1 : ℝ) < ε * ((⌈1 / ε⌉₊ : ℝ) + 1) := by
-            rwa [div_lt_iff₀ hε, mul_comm] at h2
-          exact (div_lt_iff₀ (by positivity)).mpr h3
-        calc volume (tailSet I f g k (n k ε))
-            ≤ volume (tailSet I f g k (E k ⌈1 / ε⌉₊)) :=
-              measure_mono (tailSet_antitone k (hE_le_n0 k _))
-          _ < ENNReal.ofReal (1 / (((⌈1 / ε⌉₊ : ℝ) + 1) * 2 ^ (k + 1))) := hEprop k _
-          _ ≤ ENNReal.ofReal (ε / 2 ^ (k + 1)) := by
-              refine ENNReal.ofReal_le_ofReal ?_
-              have heq : 1 / (((⌈1 / ε⌉₊ : ℝ) + 1) * 2 ^ (k + 1)) =
-                  (1 / ((⌈1 / ε⌉₊ : ℝ) + 1)) / 2 ^ (k + 1) := by
-                rw [div_div]
-              rw [heq]
-              exact div_le_div_of_nonneg_right hm_pos.le (by positivity)
-      · refine egoroffSet_mono_of_antitone_n fun ε₁ ε₂ h₁ h₁₂ k => ?_
-        refine hn0_mono k (Nat.ceil_mono ?_)
-        exact one_div_le_one_div_of_le h₁ h₁₂
-      · have hinter_eq : (⋂ (ε : ℝ) (_ : 0 < ε), egoroffSet I f g n ε) = divergenceSet I f := by
-          apply Set.Subset.antisymm
-          · intro x hx
-            by_contra hxD
-            have hxI : x ∈ I := by
-              have h1mem := Set.mem_iInter₂.mp hx 1 one_pos
-              obtain ⟨k, hk⟩ := Set.mem_iUnion.mp h1mem
-              obtain ⟨_, _, hix⟩ := Set.mem_iUnion₂.mp hk
-              exact hix.1
-            obtain ⟨j, hj⟩ := Set.mem_iUnion.mp (hC_sub ⟨hxI, hxD⟩)
-            let ε : ℝ := 1 / ((j : ℝ) + 1)
-            have hεpos : 0 < ε := by positivity
-            have hmem := Set.mem_iInter₂.mp hx ε hεpos
-            obtain ⟨k, hk⟩ := Set.mem_iUnion.mp hmem
-            obtain ⟨i, hi, hix⟩ := Set.mem_iUnion₂.mp hk
-            have hj_le : j ≤ ⌈1 / ε⌉₊ := by
-              have : 1 / ε = (j : ℝ) + 1 := by dsimp only [ε]; field_simp
-              rw [this, show ((j : ℝ) + 1) = ((j + 1 : ℕ) : ℝ) by push_cast; rfl, Nat.ceil_natCast]
-              omega
-            have hlt := hMprop j k i ((hM_le_n0 k j _ hj_le).trans hi) x ⟨hj, hxI, hxD⟩
-            linarith [hix.2]
-          · intro x hxD
-            refine Set.mem_iInter₂.mpr fun ε _ => ?_
-            have hnot : ¬ Tendsto (fun i => f i x) atTop (nhds (g x)) :=
-              fun ht => hxD.2 ⟨g x, ht⟩
-            rw [Metric.tendsto_atTop] at hnot
-            push Not at hnot
-            obtain ⟨r, hrpos, hfreq⟩ := hnot
-            obtain ⟨k, hk⟩ := exists_nat_one_div_lt hrpos
-            obtain ⟨i, hi, hdist⟩ := hfreq (n k ε)
-            rw [Real.dist_eq] at hdist
-            refine Set.mem_iUnion.mpr ⟨k, Set.mem_iUnion₂.mpr ⟨i, hi, hxD.1, ?_⟩⟩
-            linarith
-        rwa [hinter_eq]
-    · rintro ⟨g', hg', n, _, hmono, hiso⟩
-      let S := ⋂ (ε : ℝ) (_ : 0 < ε), egoroffSet I f g' n ε
-      have hD_sub_S : divergenceSet I f ⊆ S := by
-        intro x hxD
-        refine Set.mem_iInter₂.mpr fun ε _ => ?_
-        have hnot : ¬ Tendsto (fun i => f i x) atTop (nhds (g' x)) :=
-          fun ht => hxD.2 ⟨g' x, ht⟩
-        rw [Metric.tendsto_atTop] at hnot
-        push Not at hnot
-        obtain ⟨r, hrpos, hfreq⟩ := hnot
-        obtain ⟨k, hk⟩ := exists_nat_one_div_lt hrpos
-        obtain ⟨i, hi, hdist⟩ := hfreq (n k ε)
-        rw [Real.dist_eq] at hdist
-        refine Set.mem_iUnion.mpr ⟨k, Set.mem_iUnion₂.mpr ⟨i, hi, hxD.1, ?_⟩⟩
-        linarith
-      refine ⟨isUnionOfIsolatedPoints_subset hiso hD_sub_S, ?_⟩
-      rintro ⟨P, hPsub, hPclosed, hPne, hPnoiso, hPbad⟩
-      let A : ℕ → Set ℝ := fun m =>
-        ⋂ (k : ℕ) (i : ℕ) (_ : n k (1 / ((m : ℝ) + 1)) ≤ i)
-          (j : ℕ) (_ : n k (1 / ((m : ℝ) + 1)) ≤ j),
-          {x : ℝ | |f i x - f j x| ≤ 2 / ((k : ℝ) + 1)}
-      have hA_closed : ∀ m, IsClosed (A m) := fun m =>
-        isClosed_iInter fun k => isClosed_iInter fun i => isClosed_iInter fun _ =>
-          isClosed_iInter fun j => isClosed_iInter fun _ =>
-            isClosed_le (((hcont i).sub (hcont j)).abs) continuous_const
-      have hP_cov : P ⊆ (⋃ m : ℕ, A m) ∪ S := by
-        intro x hxP
-        by_cases hxS : x ∈ S
-        · exact Or.inr hxS
-        · left
-          have hnot := hxS
-          simp only [S, Set.mem_iInter, not_forall] at hnot
-          obtain ⟨ε, hεpos, hxnot⟩ := hnot
-          obtain ⟨m, hm⟩ := exists_nat_one_div_lt hεpos
-          have hxnot_m : x ∉ egoroffSet I f g' n (1 / ((m : ℝ) + 1)) :=
-            fun hmem => hxnot (hmono _ _ (by positivity) hm.le hmem)
-          refine Set.mem_iUnion.mpr ⟨m, ?_⟩
-          refine Set.mem_iInter.mpr fun k => Set.mem_iInter.mpr fun i =>
-            Set.mem_iInter.mpr fun hi => Set.mem_iInter.mpr fun j =>
-              Set.mem_iInter.mpr fun hj => ?_
-          have hi_lt : |f i x - g' x| < 1 / ((k : ℝ) + 1) := by
-            by_contra hge; push Not at hge
-            exact hxnot_m (Set.mem_iUnion.mpr ⟨k, Set.mem_iUnion₂.mpr ⟨i, hi, hPsub hxP, hge⟩⟩)
-          have hj_lt : |f j x - g' x| < 1 / ((k : ℝ) + 1) := by
-            by_contra hge; push Not at hge
-            exact hxnot_m (Set.mem_iUnion.mpr ⟨k, Set.mem_iUnion₂.mpr ⟨j, hj, hPsub hxP, hge⟩⟩)
-          have htri : |f i x - f j x| ≤ |f i x - g' x| + |f j x - g' x| := by
-            have := abs_add_le (f i x - g' x) (g' x - f j x)
-            simpa [abs_sub_comm] using this
-          have h2eq : 2 / ((k : ℝ) + 1) = 1 / ((k : ℝ) + 1) + 1 / ((k : ℝ) + 1) := by ring
-          show |f i x - f j x| ≤ 2 / ((k : ℝ) + 1)
-          linarith
-      have hS_count : S.Countable := countable_of_isUnionOfIsolatedPoints hiso
-      have : CompleteSpace P := hPclosed.isComplete.completeSpace_coe
-      have : Nonempty P := hPne.to_subtype
-      let F : ℕ ⊕ S → Set P := fun t =>
-        match t with
-        | Sum.inl m => Subtype.val ⁻¹' A m
-        | Sum.inr s => Subtype.val ⁻¹' {s.1}
-      have hF_closed : ∀ t, IsClosed (F t) := by
-        intro t
-        cases t with
-        | inl m => exact (hA_closed m).preimage continuous_subtype_val
-        | inr s => exact isClosed_singleton.preimage continuous_subtype_val
-      have hF_cov : (⋃ t : ℕ ⊕ S, F t) = Set.univ := by
-        ext x
-        simp only [Set.mem_iUnion, Set.mem_univ, iff_true]
-        rcases hP_cov x.2 with hm | hxS
-        · obtain ⟨m, hxm⟩ := Set.mem_iUnion.mp hm
-          exact ⟨Sum.inl m, hxm⟩
-        · exact ⟨Sum.inr ⟨x.1, hxS⟩, rfl⟩
-      have : Countable S := hS_count.to_subtype
-      obtain ⟨t, ht⟩ := nonempty_interior_of_iUnion_of_closed hF_closed hF_cov
-      obtain ⟨y, hy⟩ := ht
-      obtain ⟨V, hVopen, hVeq⟩ := isOpen_induced_iff.mp (isOpen_interior (s := F t))
-      have hyV : y.1 ∈ V := by
-        have : y ∈ Subtype.val ⁻¹' V := hVeq ▸ hy
-        exact this
-      cases t with
-      | inl m =>
-        refine hPbad V hVopen ⟨y.1, hyV, y.2⟩ ?_
-        rw [Metric.uniformCauchySeqOn_iff]
-        intro r hr
-        obtain ⟨k, hk⟩ := exists_nat_one_div_lt (half_pos hr)
-        refine ⟨n k (1 / ((m : ℝ) + 1)), fun i hi j hj z hz => ?_⟩
-        have hzF : (⟨z, hz.2⟩ : P) ∈ F (Sum.inl m) :=
-          interior_subset (hVeq ▸ hz.1)
-        have hle : |f i z - f j z| ≤ 2 / ((k : ℝ) + 1) :=
-          Set.mem_iInter.mp (Set.mem_iInter.mp (Set.mem_iInter.mp
-            (Set.mem_iInter.mp (Set.mem_iInter.mp hzF k) i) hi) j) hj
-        rw [Real.dist_eq]
-        have : 2 / ((k : ℝ) + 1) = 2 * (1 / ((k : ℝ) + 1)) := by ring
-        linarith
-      | inr s =>
-        refine hPnoiso y.1 y.2 ⟨V, hVopen, ?_⟩
-        apply Set.Subset.antisymm
-        · intro z hz
-          have hzF : (⟨z, hz.2⟩ : P) ∈ F (Sum.inr s) :=
-            interior_subset (hVeq ▸ hz.1)
-          have hyF : y ∈ F (Sum.inr s) := interior_subset hy
-          exact Set.mem_singleton_iff.mpr (hzF.trans hyF.symm)
-        · intro z hz
-          rw [Set.mem_singleton_iff] at hz
-          subst hz
-          exact ⟨hyV, y.2⟩
+/-- Off the closed non-uniform set the limit is locally uniform (compactness) so thickenings of it
+give the closed exceptional sets; discreteness forces finiteness by compactness; the literal
+Egoroff sets reduce to covering `I` minus the divergence set by countably many sets of uniform
+convergence, handled by a Lindelöf perfect-kernel argument one way and Baire category the other;
+the example uses narrow peaks centred at all rationals alternating with the zero function. -/
+theorem OMA.solution : type_of% @OMA.S_mo_65029_c3.main :=
+  ⟨fun a b hab f f₀ hf _ hae => OMA.P_mo_65029_c3.partA a b hab f f₀ hf hae,
+    OMA.P_mo_65029_c3.partB⟩
