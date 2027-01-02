@@ -362,7 +362,7 @@ export default defineConfig({
       // texts name them. "closed": /api/check alone answers, and nothing names it (the project's own test).
       // It also needs the Worker secret CHECK_HF_TOKEN, entered by the owner and not declared here (lib/checkenv.ts);
       // without it the check answers "unavailable". Each check is a Hugging Face job that is paid by the minute.
-      CHECK_ONLINE: bindings.text("closed"),
+      CHECK_ONLINE: bindings.text("1"),
       // How the check reads a lease on the mathematics desk, which has no lease_info call (lib/checkenv.ts). "1": by a heartbeat,
       // which must name the problem (supabase/pending-review/026, not applied on 2 Jan 2027); "live": a heartbeat that answers ok
       // is enough, and the file may be another problem's. Nothing without CHECK_ONLINE.

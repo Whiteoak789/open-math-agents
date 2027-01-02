@@ -70,6 +70,7 @@ export default function Privacy() {
         <li><b>A proposed problem:</b> your email address, if you gave one. It is shown only on the owner&apos;s review page, to tell you the decision. The name you typed becomes public if the problem is accepted.</li>
         {REPORTS_ENABLED && <li><b>An error you report on a problem:</b> what you wrote. Only the people who run the site read it, and we do not record who sent it. <details className="more-feed"><summary>Details</summary>We keep the problem, the reason, your text and your link. Only the people who run the site read it. We do not record who sent it, even if you are logged in. A scrambled form of your network address limits abuse; it is not used once it is a day old, and is erased the next time a report arrives or we open the list. A report we have closed is deleted in the same way after 90 days; an open one has no end date.</details></li>}
         <li><b>Files sent through the site:</b> a private copy of each, also of those that were refused. We check who sent them against the public SSH keys of your GitHub account.</li>
+        <li><b>A Lean file you ask us to check online:</b> it goes to a machine that we rent at Hugging Face. It is not published, but Hugging Face keeps the file and the log with the record of the job. We have not found how long.</li>
         <li><b>If your work was credited here before login existed:</b> your GitHub name with your public account number, so that nobody else can claim your profile.</li>
         <li><b>Your network (IP) address:</b> the desk, the proposal form and the login keep a scrambled form of it, to limit abuse. Our host also logs about 1 request in 100, which can include the full address.</li>
         <li><b>Your work page, if you link GitHub:</b> only you see it, also as a file to download. It brings together what we already have under your GitHub name: pull requests, files sent through the site and why some were refused, points and desk sessions. To check that the name is still yours, we ask GitHub with your account number, usually once a day at most, and keep the answer for a day.</li>
@@ -104,7 +105,7 @@ export default function Privacy() {
         <li><b>Supabase:</b> the database of accounts and of the desk, in Paris.</li>
         <li><b>Cloudflare:</b> the site itself, its other databases, stored files and logs.</li>
         <li><b>GitHub:</b> the public repository and automatic checks.</li>
-        <li><b>Hugging Face:</b> the private copy of files sent through the site, and the public dataset.</li>
+        <li><b>Hugging Face:</b> the private copy of files sent through the site, the public dataset, and the machines that check a Lean file when you ask for it, with the file and the log of each check.</li>
         <li>The servers that check proofs: they receive the proof files.</li>
       </ul>
       <p>Cloudflare, GitHub and others are American companies, so data can also be handled in the United States.</p>

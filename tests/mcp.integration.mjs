@@ -55,7 +55,8 @@ for (const path of ["/mcp", "/api/mcp"]) {
   // With MCP_WRITE all of the tools that change something, else none, and the overview says the same.
   const writes = !/^Read-only/.test(init.result.instructions);
   assert.deepEqual(names.filter((n) => WRITE.includes(n)).sort(), writes ? [...WRITE].sort() : [], `tools that write, MCP_WRITE ${writes ? "on" : "off"}`);
-  for (const t of list.result.tools) if (!WRITE.includes(t.name)) assert.equal(t.annotations?.readOnlyHint, true, `${t.name} says that it reads only`);
+  // (lts_check_proof changes nothing on the site, but it starts a machine: it must not say that it reads only.)
+  for (const t of list.result.tools) if (!WRITE.includes(t.name)) assert.equal(t.annotations?.readOnlyHint, t.name !== "lts_check_proof", `${t.name}: whether it says that it reads only`);
   assert.equal(names.includes("lts_list_neurology"), neurology, `the neurology tool, with the section ${neurology ? "on" : "off"}`);
 
   const status = dataOf(await mcp(path, "tools/call", { name: "lts_status", arguments: {} }));
