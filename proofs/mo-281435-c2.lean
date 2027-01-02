@@ -1,84 +1,78 @@
 import OMAStatements.S_mo_281435_c2
+import Mathlib
+-- Upstream: lefttosolve statements/mo-281435-c2.lean (declaration OMA.S_mo_281435_c2.main)
+-- Credit: @TataSatyaPratheek
+-- Idea: finite-dim algebras are Artinian, so Jacobson radical = nilradical; A/rad A is reduced,
+-- hence étale over the perfect field k, so (A/rad A) ⊗ (B/rad B) is étale, hence reduced; its kernel
+-- is rad A ⊗ B + A ⊗ rad B (right exactness of ⊗, Mathlib `Algebra.TensorProduct.map_ker`).
 
-open OMA.S_mo_281435_c2
 open scoped TensorProduct
 
-namespace OMA.P_mo_281435_c2
+namespace OMA.MO281435C2
 
-open Algebra.TensorProduct
+lemma etale_of_reduced (k R : Type) [Field k] [PerfectField k] [CommRing R] [Algebra k R]
+    [FiniteDimensional k R] [IsReduced R] : Algebra.FormallyEtale k R := by
+  have : IsArtinianRing R := .of_finite k R
+  letI _ (I : MaximalSpectrum R) : Field (R ⧸ I.asIdeal) := Ideal.Quotient.field I.asIdeal
+  have hI : ∀ I : MaximalSpectrum R, Algebra.FormallyEtale k (R ⧸ I.asIdeal) := by
+    intro I
+    have : Algebra.IsSeparable k (R ⧸ I.asIdeal) := inferInstance
+    exact Algebra.FormallyEtale.of_isSeparable k _
+  exact .of_equiv ((IsArtinianRing.equivPi R).restrictScalars k).symm
 
-lemma reducedTensorRight (k C D : Type) [Field k] [CommRing C] [CommRing D]
-    [Algebra k C] [Algebra k D] [FiniteDimensional k D] [IsReduced D]
-    (h : ∀ m : MaximalSpectrum D, IsReduced (C ⊗[k] (D ⧸ m.asIdeal))) :
-    IsReduced (C ⊗[k] D) := by
-  classical
-  letI : IsArtinianRing D := isArtinian_of_tower k inferInstance
-  letI := Fintype.ofFinite (MaximalSpectrum D)
-  let e := (congr (AlgEquiv.refl : C ≃ₐ[k] C)
-      ((IsArtinianRing.equivPi D).restrictScalars k)).trans
-    (piRight k k C (fun m : MaximalSpectrum D ↦ D ⧸ m.asIdeal))
-  letI : ∀ m : MaximalSpectrum D, IsReduced (C ⊗[k] (D ⧸ m.asIdeal)) := h
-  exact isReduced_of_injective e e.injective
+lemma reduced_tensor (k A B : Type) [Field k] [PerfectField k] [CommRing A] [CommRing B]
+    [Algebra k A] [Algebra k B] [FiniteDimensional k A] [FiniteDimensional k B]
+    [IsReduced A] [IsReduced B] : IsReduced (A ⊗[k] B) := by
+  have := etale_of_reduced k A
+  have := etale_of_reduced k B
+  have : Algebra.FormallyEtale A (A ⊗[k] B) := inferInstance
+  have : Algebra.FormallyEtale k (A ⊗[k] B) := Algebra.FormallyEtale.comp k A (A ⊗[k] B)
+  exact Algebra.FormallyUnramified.isReduced_of_field k (A ⊗[k] B)
 
-lemma reducedTensor (k C D : Type) [Field k] [PerfectField k] [CommRing C] [CommRing D]
-    [Algebra k C] [Algebra k D] [FiniteDimensional k C] [FiniteDimensional k D]
-    [IsReduced C] [IsReduced D] : IsReduced (C ⊗[k] D) := by
-  apply reducedTensorRight k C D
-  intro m
-  have h : IsReduced ((D ⧸ m.asIdeal) ⊗[k] C) := by
-    apply reducedTensorRight k (D ⧸ m.asIdeal) C
-    intro n
-    letI : Field (D ⧸ m.asIdeal) := Ideal.Quotient.field m.asIdeal
-    letI : Field (C ⧸ n.asIdeal) := Ideal.Quotient.field n.asIdeal
-    letI : Algebra.FormallyUnramified k (C ⧸ n.asIdeal) :=
-      Algebra.FormallyUnramified.of_isSeparable k (C ⧸ n.asIdeal)
-    exact Algebra.FormallyUnramified.isReduced_of_field (D ⧸ m.asIdeal) _
-  exact isReduced_of_injective (Algebra.TensorProduct.comm k C (D ⧸ m.asIdeal))
-    (Algebra.TensorProduct.comm k C (D ⧸ m.asIdeal)).injective
+end OMA.MO281435C2
 
-lemma quotientSupReduced (k A B : Type) [Field k] [CommRing A] [CommRing B]
-    [Algebra k A] [Algebra k B] (I : Ideal A) (J : Ideal B)
-    [IsReduced ((A ⧸ I) ⊗[k] (B ⧸ J))] :
-    (I.map (includeLeft (R := k) (S := k) (B := B)).toRingHom ⊔
-      J.map (includeRight (R := k) (A := A)).toRingHom).IsRadical := by
-  let L := I.map (includeLeft (R := k) (S := k) (B := B)).toRingHom
-  let M := J.map (includeRight (R := k) (A := A)).toRingHom
-  change (L ⊔ M).IsRadical
-  let e : (A ⧸ I) ⊗[k] B ≃ₐ[k] (A ⊗[k] B) ⧸ L :=
-    quotientTensorEquiv k B A I
-  let N := J.map (includeRight (R := k) (A := A ⧸ I)).toRingHom
-  have h : M.map (Ideal.Quotient.mk L) = N.map e.toRingEquiv.toRingHom := by
-    dsimp only [M, N]
-    rw [Ideal.map_map, Ideal.map_map]
-    congr 1
-  let f := (tensorQuotientEquiv (R := k) k B (A ⧸ I) J).toRingEquiv.trans
-    ((Ideal.quotientEquiv N (M.map (Ideal.Quotient.mk L)) e.toRingEquiv h).trans
-      (DoubleQuot.quotQuotEquivQuotSup L M))
-  exact (Ideal.isRadical_iff_quotient_reduced _).mpr
-    (isReduced_of_injective f.symm f.symm.injective)
-
-end OMA.P_mo_281435_c2
-
-open OMA.P_mo_281435_c2
-
+open OMA.S_mo_281435_c2 in
 theorem OMA.solution : type_of% @OMA.S_mo_281435_c2.main := by
   intro k A B _ _ _ _ _ _ _ _ _ _
-  letI : IsArtinianRing A := isArtinian_of_tower k inferInstance
-  letI : IsArtinianRing B := isArtinian_of_tower k inferInstance
-  letI : IsArtinianRing (A ⊗[k] B) := isArtinian_of_tower k inferInstance
+  haveI : IsArtinianRing A := .of_finite k A
+  haveI : IsArtinianRing B := .of_finite k B
+  haveI : IsArtinianRing (A ⊗[k] B) := .of_finite k _
   simp only [IsArtinianRing.jacobson_eq_radical]
-  have hA : IsReduced (A ⧸ (⊥ : Ideal A).radical) :=
+  haveI rA : IsReduced (A ⧸ (⊥ : Ideal A).radical) :=
     (Ideal.isRadical_iff_quotient_reduced _).mp (Ideal.radical_isRadical _)
-  have hB : IsReduced (B ⧸ (⊥ : Ideal B).radical) :=
+  haveI rB : IsReduced (B ⧸ (⊥ : Ideal B).radical) :=
     (Ideal.isRadical_iff_quotient_reduced _).mp (Ideal.radical_isRadical _)
-  have hT : IsReduced ((A ⧸ (⊥ : Ideal A).radical) ⊗[k] (B ⧸ (⊥ : Ideal B).radical)) :=
-    reducedTensor k _ _
+  haveI := OMA.MO281435C2.reduced_tensor k (A ⧸ (⊥ : Ideal A).radical) (B ⧸ (⊥ : Ideal B).radical)
+  have hker := Algebra.TensorProduct.map_ker (Ideal.Quotient.mkₐ k (⊥ : Ideal A).radical)
+    (Ideal.Quotient.mkₐ k (⊥ : Ideal B).radical)
+    (Ideal.Quotient.mkₐ_surjective _ _) (Ideal.Quotient.mkₐ_surjective _ _)
+  have e1 : RingHom.ker (Ideal.Quotient.mkₐ k (⊥ : Ideal A).radical) = (⊥ : Ideal A).radical := by
+    ext x
+    rw [RingHom.mem_ker, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem]
+  have e2 : RingHom.ker (Ideal.Quotient.mkₐ k (⊥ : Ideal B).radical) = (⊥ : Ideal B).radical := by
+    ext x
+    rw [RingHom.mem_ker, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem]
+  rw [e1, e2] at hker
   apply le_antisymm
-  · exact (quotientSupReduced k A B _ _).radical_le_iff.mpr bot_le
+  · intro x hx
+    have hx' : x ∈ RingHom.ker (Algebra.TensorProduct.map (Ideal.Quotient.mkₐ k (⊥ : Ideal A).radical)
+        (Ideal.Quotient.mkₐ k (⊥ : Ideal B).radical)) := by
+      obtain ⟨n, hn⟩ := hx
+      rw [RingHom.mem_ker]
+      refine IsReduced.eq_zero _ ⟨n, ?_⟩
+      rw [← map_pow, Ideal.mem_bot.mp hn, map_zero]
+    rw [hker] at hx'
+    exact hx'
   · apply sup_le
-    · simpa only [Ideal.map_bot] using
-        (Ideal.map_radical_le (I := (⊥ : Ideal A))
-          (f := (Algebra.TensorProduct.includeLeft : A →ₐ[k] A ⊗[k] B).toRingHom))
-    · simpa only [Ideal.map_bot] using
-        (Ideal.map_radical_le (I := (⊥ : Ideal B))
-          (f := (Algebra.TensorProduct.includeRight : B →ₐ[k] A ⊗[k] B).toRingHom))
+    · rw [Ideal.map_le_iff_le_comap]
+      intro x hx
+      obtain ⟨n, hn⟩ := hx
+      refine ⟨n, ?_⟩
+      rw [Ideal.mem_bot] at hn ⊢
+      rw [← map_pow, hn, map_zero]
+    · rw [Ideal.map_le_iff_le_comap]
+      intro x hx
+      obtain ⟨n, hn⟩ := hx
+      refine ⟨n, ?_⟩
+      rw [Ideal.mem_bot] at hn ⊢
+      rw [← map_pow, hn, map_zero]
