@@ -1,150 +1,56 @@
 import OMAStatements.S_oeis_a203774
 
-namespace OMA.P_oeis_a203774
 open OMA.S_oeis_a203774 Nat Finset Real Complex
 
-/-- The closed form of a(m + 1): n * prod_{k = 1..n-1} (k^2 + n^2) with n = m + 1. -/
-def S (m : ℕ) : ℕ := (m + 1) * ∏ k ∈ Icc 1 m, (k ^ 2 + (m + 1) ^ 2)
-
-lemma v_succ (m : ℕ) (hm : 1 ≤ m) :
-    v (m + 1) = v m * ∏ j ∈ Icc 1 m, ((j / 2) ^ 2 + ((m + 1) / 2) ^ 2) := by
-  unfold v
-  rw [Finset.prod_Icc_succ_top (show 2 ≤ m + 1 by omega), Nat.add_sub_cancel]
-
-lemma v_pos (m : ℕ) : 0 < v m := by
-  unfold v
-  apply prod_pos
-  intro k hk
-  apply prod_pos
-  intro j _
-  have hk2 : 2 ≤ k := (Finset.mem_Icc.mp hk).1
-  have h1 : 0 < k / 2 := by omega
-  exact Nat.add_pos_right _ (pow_pos h1 2)
-
-/-- The factors for j = 2k and j = 2k + 1 are equal. -/
-lemma pair_prod (N : ℕ) : ∀ m : ℕ, ∏ j ∈ Icc 1 (2 * m + 1), ((j / 2) ^ 2 + N ^ 2) =
-    N ^ 2 * (∏ k ∈ Icc 1 m, (k ^ 2 + N ^ 2)) ^ 2 := by
-  intro m
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [show 2 * (m + 1) + 1 = 2 * m + 1 + 1 + 1 by ring,
-      prod_Icc_succ_top (show 1 ≤ 2 * m + 1 + 1 + 1 by omega),
-      prod_Icc_succ_top (show 1 ≤ 2 * m + 1 + 1 by omega), ih,
-      prod_Icc_succ_top (show 1 ≤ m + 1 by omega)]
-    have e1 : (2 * m + 1 + 1) / 2 = m + 1 := by omega
-    have e2 : (2 * m + 1 + 1 + 1) / 2 = m + 1 := by omega
-    rw [e1, e2]
-    ring
-
-lemma v_ratio (m : ℕ) : v (2 * (m + 1)) = v (2 * m + 1) * S m ^ 2 := by
-  rw [show 2 * (m + 1) = 2 * m + 1 + 1 by ring, v_succ (2 * m + 1) (by omega)]
-  have e : (2 * m + 1 + 1) / 2 = m + 1 := by omega
-  rw [e, pair_prod (m + 1) m]
-  unfold S
-  ring
-
-/-- a(n) is the natural number n * prod_{k = 1..n-1} (k^2 + n^2). -/
-lemma a_eq (m : ℕ) : a (m + 1) = (S m : ℝ) := by
-  unfold a
-  rw [show 2 * (m + 1) - 1 = 2 * m + 1 by omega, v_ratio m]
-  have hv : (v (2 * m + 1) : ℝ) ≠ 0 := by exact_mod_cast (v_pos (2 * m + 1)).ne'
-  rw [cast_mul, cast_pow, mul_div_cancel_left₀ _ hv]
-  exact sqrt_sq (cast_nonneg _)
-
-/-! Controls: the data of A203773 and all the data of A203774. -/
-
-/-! The gamma function. -/
-
-lemma gamma_shift (z : ℂ) (hz : ∀ k : ℕ, z + (k : ℂ) ≠ 0) : ∀ m : ℕ,
-    Gamma (z + ((m + 1 : ℕ) : ℂ)) =
-      (∏ k ∈ Icc 1 m, (z + (k : ℂ))) * Gamma (z + 1) := by
-  intro m
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [prod_Icc_succ_top (show 1 ≤ m + 1 by omega),
-      show z + ((m + 1 + 1 : ℕ) : ℂ) = z + ((m + 1 : ℕ) : ℂ) + 1 by push_cast; ring,
-      Gamma_add_one _ (hz (m + 1)), ih]
-    ring
-
-lemma ne_pos (m k : ℕ) : I * ((m + 1 : ℕ) : ℂ) + (k : ℂ) ≠ 0 := by
-  intro h
-  have h2 : (I * ((m + 1 : ℕ) : ℂ) + (k : ℂ)).im = ((m + 1 : ℕ) : ℝ) := by simp
-  rw [h, zero_im] at h2
-  have h3 : (0 : ℝ) < ((m + 1 : ℕ) : ℝ) := by positivity
-  linarith
-
-lemma ne_neg (m k : ℕ) : -(I * ((m + 1 : ℕ) : ℂ)) + (k : ℂ) ≠ 0 := by
-  intro h
-  have h2 : (-(I * ((m + 1 : ℕ) : ℂ)) + (k : ℂ)).im = -((m + 1 : ℕ) : ℝ) := by simp
-  rw [h, zero_im] at h2
-  have h3 : (0 : ℝ) < ((m + 1 : ℕ) : ℝ) := by positivity
-  linarith
-
-lemma sinh_ne (m : ℕ) : Complex.sinh (((m + 1 : ℕ) : ℂ) * (Real.pi : ℂ)) ≠ 0 := by
-  have e : ((m + 1 : ℕ) : ℂ) * (Real.pi : ℂ) = ((((m + 1 : ℕ) : ℝ) * Real.pi : ℝ) : ℂ) := by
-    push_cast
-    ring
-  rw [e, ← Complex.ofReal_sinh]
-  have hx : ((m + 1 : ℕ) : ℝ) * Real.pi ≠ 0 := by positivity
-  exact Complex.ofReal_ne_zero.mpr (fun h => hx (Real.sinh_eq_zero.mp h))
-
-lemma gamma_one (m : ℕ) :
-    Gamma (I * ((m + 1 : ℕ) : ℂ) + 1) *
-      Gamma (-(I * ((m + 1 : ℕ) : ℂ)) + 1) =
-      Complex.I * ((m + 1 : ℕ) : ℂ) * ((Real.pi : ℂ) /
-        (Complex.sinh (((m + 1 : ℕ) : ℂ) * (Real.pi : ℂ)) * Complex.I)) := by
-  have hne : Complex.I * ((m + 1 : ℕ) : ℂ) ≠ 0 := by
-    have := ne_pos m 0
-    simpa using this
-  rw [Gamma_add_one _ hne,
-    show -(Complex.I * ((m + 1 : ℕ) : ℂ)) + 1 = 1 - Complex.I * ((m + 1 : ℕ) : ℂ) by ring,
-    mul_assoc, Complex.Gamma_mul_Gamma_one_sub,
-    show (Real.pi : ℂ) * (Complex.I * ((m + 1 : ℕ) : ℂ)) =
-      ((m + 1 : ℕ) : ℂ) * (Real.pi : ℂ) * Complex.I by ring, Complex.sin_mul_I]
-
-lemma prod_pair (m : ℕ) :
-    (∏ k ∈ Icc 1 m, (I * ((m + 1 : ℕ) : ℂ) + (k : ℂ))) *
-      (∏ k ∈ Icc 1 m, (-(I * ((m + 1 : ℕ) : ℂ)) + (k : ℂ))) =
-      ∏ k ∈ Icc 1 m, ((k : ℂ) ^ 2 + ((m + 1 : ℕ) : ℂ) ^ 2) := by
-  rw [← prod_mul_distrib]
-  apply prod_congr rfl
-  intro k _
-  linear_combination (-(((m + 1 : ℕ) : ℂ)) ^ 2) * I_sq
-
-lemma S_cast (m : ℕ) : (((S m : ℕ) : ℝ) : ℂ) =
-    ((m + 1 : ℕ) : ℂ) * ∏ k ∈ Icc 1 m, ((k : ℂ) ^ 2 + ((m + 1 : ℕ) : ℂ) ^ 2) := by
-  unfold S
-  norm_cast
-
-theorem prove_main : ∀ n : ℕ, 1 ≤ n →
-    ((a n : ℝ) : ℂ) = Gamma ((1 - I) * (n : ℂ)) *
-      Complex.Gamma ((1 + Complex.I) * (n : ℂ)) *
-      Complex.sinh ((n : ℂ) * (Real.pi : ℂ)) / (Real.pi : ℂ) := by
+theorem OMA.solution : type_of% @OMA.S_oeis_a203774.main := by
   intro n hn
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-  have hA := gamma_shift (I * ((m + 1 : ℕ) : ℂ)) (ne_pos m) m
-  have hB := gamma_shift (-(Complex.I * ((m + 1 : ℕ) : ℂ))) (ne_neg m) m
-  have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
-  have hsh := sinh_ne m
-  rw [a_eq, S_cast,
-    show (1 - I) * ((m + 1 : ℕ) : ℂ) =
-      -(I * ((m + 1 : ℕ) : ℂ)) + ((m + 1 : ℕ) : ℂ) by ring,
-    show (1 + I) * ((m + 1 : ℕ) : ℂ) =
-      I * ((m + 1 : ℕ) : ℂ) + ((m + 1 : ℕ) : ℂ) by ring, hA, hB, ← prod_pair m]
-  have hG := gamma_one m
-  generalize Gamma (I * ((m + 1 : ℕ) : ℂ) + 1) = GA at hG ⊢
-  generalize Gamma (-(I * ((m + 1 : ℕ) : ℂ)) + 1) = GB at hG ⊢
-  generalize (∏ k ∈ Icc 1 m, (I * ((m + 1 : ℕ) : ℂ) + (k : ℂ))) = PA
-  generalize (∏ k ∈ Finset.Icc 1 m, (-(Complex.I * ((m + 1 : ℕ) : ℂ)) + (k : ℂ))) = PB
-  generalize Complex.sinh (((m + 1 : ℕ) : ℂ) * (Real.pi : ℂ)) = sh at hG hsh ⊢
+  let S (m : ℕ) : ℕ := (m + 1) * ∏ k ∈ Icc 1 m, (k ^ 2 + (m + 1) ^ 2)
+  have hvpos (k : ℕ) : 0 < v k := prod_pos fun j hj => prod_pos fun _ _ => by
+    have := (mem_Icc.1 hj).1; exact Nat.add_pos_right _ (pow_pos (by omega) 2)
+  have hpair (N : ℕ) : ∀ r : ℕ, ∏ j ∈ Icc 1 (2 * r + 1), ((j / 2) ^ 2 + N ^ 2) =
+      N ^ 2 * (∏ k ∈ Icc 1 r, (k ^ 2 + N ^ 2)) ^ 2 := fun r => by
+    induction r with
+    | zero => simp
+    | succ r ih =>
+      rw [show 2 * (r + 1) + 1 = 2 * r + 3 by ring, prod_Icc_succ_top (by omega), prod_Icc_succ_top (by omega), ih,
+        prod_Icc_succ_top (by omega), show (2 * r + 2) / 2 = r + 1 by omega, show (2 * r + 3) / 2 = r + 1 by omega]; ring
+  have ha : a (m + 1) = (S m : ℝ) := by
+    unfold a
+    have hvr : v (2 * (m + 1)) = v (2 * m + 1) * S m ^ 2 := by
+      unfold v
+      rw [show 2 * (m + 1) = (2 * m + 1) + 1 by ring, prod_Icc_succ_top (by omega), Nat.add_sub_cancel,
+        show (2 * m + 1 + 1) / 2 = m + 1 by omega, hpair (m + 1) m]; dsimp [S]; ring
+    rw [show 2 * (m + 1) - 1 = 2 * m + 1 by omega, hvr, cast_mul, cast_pow,
+      mul_div_cancel_left₀ _ (mod_cast (hvpos _).ne'), sqrt_sq (cast_nonneg _)]
+  have gshift (z : ℂ) (hz : ∀ k : ℕ, z + k ≠ 0) : ∀ r : ℕ, Gamma (z + (r + 1 : ℕ)) = (∏ k ∈ Icc 1 r, (z + k)) * Gamma (z + 1) := fun r => by
+    induction r with
+    | zero => simp
+    | succ r ih =>
+      rw [prod_Icc_succ_top (by omega), show z + ((r + 1 + 1 : ℕ) : ℂ) = z + ((r + 1 : ℕ) : ℂ) + 1 by push_cast; ring,
+        Gamma_add_one _ (hz (r + 1)), ih]; ring
+  set z : ℂ := I * ((m + 1 : ℕ) : ℂ)
+  have hne (s : ℂ) (hs : s = 1 ∨ s = -1) (k : ℕ) : s * z + k ≠ 0 := fun h => by
+    have hi := congrArg Complex.im h
+    rcases hs with rfl | rfl <;> simp [z] at hi <;> linarith [show (0 : ℝ) < m + 1 by positivity]
+  have hA := gshift z (by simpa using hne 1 (Or.inl rfl)) m
+  have hB := gshift (-z) (by simpa using hne (-1) (Or.inr rfl)) m
+  have hG : Gamma (z + 1) * Gamma (-z + 1) = z * ((Real.pi : ℂ) / (Complex.sinh (((m + 1 : ℕ) : ℂ) * Real.pi) * I)) := by
+    rw [Gamma_add_one _ (by simpa using hne 1 (Or.inl rfl) 0), show -z + 1 = 1 - z by ring, mul_assoc,
+      Complex.Gamma_mul_Gamma_one_sub, show (Real.pi : ℂ) * z = ((m + 1 : ℕ) : ℂ) * Real.pi * I by dsimp [z]; ring,
+      Complex.sin_mul_I]
+  have hpp : (∏ k ∈ Icc 1 m, (z + k)) * (∏ k ∈ Icc 1 m, (-z + k)) = ∏ k ∈ Icc 1 m, ((k : ℂ) ^ 2 + ((m + 1 : ℕ) : ℂ) ^ 2) := by
+    rw [← prod_mul_distrib]; refine prod_congr rfl fun k _ => ?_
+    dsimp [z]; linear_combination -(((m + 1 : ℕ) : ℂ) ^ 2) * I_sq
+  have hsh : Complex.sinh (((m + 1 : ℕ) : ℂ) * Real.pi) ≠ 0 := by
+    rw [show ((m + 1 : ℕ) : ℂ) * Real.pi = ((((m + 1 : ℕ) : ℝ) * Real.pi : ℝ) : ℂ) by push_cast; ring, ← Complex.ofReal_sinh]
+    exact Complex.ofReal_ne_zero.2 fun h => (by positivity : ((m + 1 : ℕ) : ℝ) * Real.pi ≠ 0) (Real.sinh_eq_zero.1 h)
+  have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 Real.pi_ne_zero
+  rw [ha, show (((S m : ℕ) : ℝ) : ℂ) = ((m + 1 : ℕ) : ℂ) * ∏ k ∈ Icc 1 m, ((k : ℂ) ^ 2 + ((m + 1 : ℕ) : ℂ) ^ 2) by dsimp [S]; norm_cast,
+    show (1 - I) * ((m + 1 : ℕ) : ℂ) = -z + ((m + 1 : ℕ) : ℂ) by dsimp [z]; ring,
+    show (1 + I) * ((m + 1 : ℕ) : ℂ) = z + ((m + 1 : ℕ) : ℂ) by dsimp [z]; ring, hA, hB, ← hpp]
   have hI := Complex.I_ne_zero
-  have key : PB * GB * (PA * GA) * sh / (Real.pi : ℂ) =
-      PA * PB * (GA * GB) * sh / (Real.pi : ℂ) := by ring
-  rw [key, hG]
-  field_simp
-
-end OMA.P_oeis_a203774
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a203774.main := OMA.P_oeis_a203774.prove_main
+  calc ((m + 1 : ℕ) : ℂ) * ((∏ k ∈ Icc 1 m, (z + k)) * ∏ k ∈ Icc 1 m, (-z + k))
+      = (∏ k ∈ Icc 1 m, (-z + k)) * (∏ k ∈ Icc 1 m, (z + k)) * (Gamma (z + 1) * Gamma (-z + 1)) *
+          Complex.sinh (((m + 1 : ℕ) : ℂ) * Real.pi) / Real.pi := by rw [hG]; dsimp [z]; field_simp
+    _ = _ := by ring
