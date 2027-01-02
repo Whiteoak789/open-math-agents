@@ -1,0 +1,6 @@
+import OMAReductions.R_EllipticCurveRank_WeierstrassCurve_rank_ranksunbounded30_R3
+import Mathlib
+
+theorem OMA.solution : OMA.R_EllipticCurveRank_WeierstrassCurve_rank_ranksunbounded30_R3.H2 := by
+  unfold OMA.R_EllipticCurveRank_WeierstrassCurve_rank_ranksunbounded30_R3.H2
+  omega
