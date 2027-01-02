@@ -8,286 +8,90 @@ Ported from OpenAI math, commit 3344da59991ed94f9ba711217b29c1d760badfa6.
 The source modules are Basic, ColorCount, Rounding and Transfer in
 lean/OAI/Combinatorics/Sunflower. Changes inline the dependency modules, retain
 the coloring and embedding arguments and pin the resulting statement to H2.
+Then condensed into one direct proof: words listing members of F are double counted against
+colorings, and the words of a best coloring are checked to be sunflower-free in place.
 Licensed under the Apache License, Version 2.0, reproduced below.
 -/
 
-/- # Sunflowers in set families and in word families -/
-
-namespace OAI
-namespace Combinatorics
-namespace Sunflower
-
-variable {ι I α β : Type*}
-
-/-- Every entry of the tuple has the same value. This includes the empty tuple. -/
-def IsConstant (f : ι → β) : Prop :=
-  ∀ i j, f i = f j
-
-/-- One coordinate of a sunflower has either a common symbol or pairwise distinct symbols. -/
-def Admissible (f : ι → β) : Prop :=
-  IsConstant f ∨ Function.Injective f
-
-/-- Each coordinate of the tuple of words is admissible. -/
-def WordAdmissible (w : ι → I → β) : Prop :=
-  ∀ c, Admissible (fun i => w i c)
-
-/-- Every admissible ordered tuple of words in the family repeats one word. -/
-def WordFree (r : ℕ) (W : Finset (I → β)) : Prop :=
-  ∀ w : Fin r → I → β, (∀ i, w i ∈ W) → WordAdmissible w → IsConstant w
-
-theorem WordAdmissible.isConstant_of_repeat {w : ι → I → β} (h : WordAdmissible w)
-    {i j : ι} (hne : i ≠ j) (hw : w i = w j) : IsConstant w := by
-  intro a b
-  funext c
-  rcases h c with hc | hc
-  · exact hc a b
-  · exact (hne (hc (congrFun hw c))).elim
-
-theorem WordAdmissible.injective_of_not_isConstant {w : ι → I → β}
-    (h : WordAdmissible w) (hn : ¬ IsConstant w) : Function.Injective w := by
-  intro i j heq
-  by_contra hne
-  exact hn (h.isConstant_of_repeat hne heq)
-
-/-- A family contains a subfamily of size `r` whose distinct members intersect in one
-fixed core. The core can be empty. -/
-def HasSunflower [DecidableEq α] (r : ℕ) (F : Finset (Finset α)) : Prop :=
-  ∃ G ⊆ F, G.card = r ∧ ∃ K : Finset α, ∀ A ∈ G, ∀ B ∈ G, A ≠ B → A ∩ B = K
-
-theorem hasSunflower_of_indexed [DecidableEq α] {r : ℕ} {F : Finset (Finset α)}
-    {w : Fin r → Finset α} (hmem : ∀ i, w i ∈ F) (hinj : Function.Injective w)
-    {K : Finset α} (hcore : ∀ i j, i ≠ j → w i ∩ w j = K) : HasSunflower r F := by
-  let e : Fin r ↪ Finset α := ⟨w, hinj⟩
-  refine ⟨Finset.univ.map e, ?_, by simp, K, ?_⟩
-  · intro A hA
-    obtain ⟨i, _, rfl⟩ := Finset.mem_map.mp hA
-    exact hmem i
-  · intro A hA B hB hne
-    obtain ⟨i, _, rfl⟩ := Finset.mem_map.mp hA
-    obtain ⟨j, _, rfl⟩ := Finset.mem_map.mp hB
-    exact hcore i j (fun heq => hne (congrArg e heq))
-
-end Sunflower
-end Combinatorics
-end OAI
-
-/- # Counting rainbow members of uniform set families -/
-
-open Finset
-
-namespace OAI
-namespace Combinatorics
-namespace Sunflower
-
-private noncomputable def extendColor {α : Type*} {k : ℕ} (hk : 0 < k)
-    (U : Finset α) (f : U → Fin k) (x : α) : Fin k := by
-  classical
-  exact if h : x ∈ U then f ⟨x, h⟩ else ⟨0, hk⟩
-
-/-- Fixing a bijection on a member of the family leaves all colors on its complement free. -/
-private theorem card_good_colors {α : Type*} [DecidableEq α] {k : ℕ} (hk : 0 < k)
-    (A U : Finset α) (hAU : A ⊆ U) (hA : A.card = k) :
-    k.factorial * k ^ U.card ≤
-      (univ.filter (fun f : U → Fin k =>
-        Function.Bijective (fun x : A => extendColor hk U f x))).card * k ^ k := by
-  classical
-  let Good := fun f : U → Fin k => Function.Bijective (fun x : A => extendColor hk U f x)
-  let join : (A ≃ Fin k) × ((U \ A : Finset α) → Fin k) → (U → Fin k) :=
-    fun p u => if h : u.val ∈ A then p.1 ⟨u, h⟩
-      else p.2 ⟨u, mem_sdiff.mpr ⟨u.property, h⟩⟩
-  have hjoin (p) : Good (join p) := by
-    change Function.Bijective (fun x : A => extendColor hk U (join p) x)
-    convert p.1.bijective using 1
-    funext x
-    simp [extendColor, join, x.property, hAU x.property]
-  have hinj : Function.Injective join := by
-    intro p q h
-    apply Prod.ext
-    · apply Equiv.ext
-      intro x
-      have he := congrFun h (⟨x, hAU x.property⟩ : U)
-      simpa [join, x.property] using he
-    · funext x
-      obtain ⟨hxU, hxA⟩ := mem_sdiff.mp x.property
-      have he := congrFun h (⟨x, hxU⟩ : U)
-      simpa [join, hxA] using he
-  have hcount := Fintype.card_le_of_injective
-    (fun p => (⟨join p, hjoin p⟩ : {f // Good f})) (fun _ _ h => hinj (congrArg Subtype.val h))
-  have e : A ≃ Fin k := Fintype.equivFinOfCardEq (by simpa using hA)
-  rw [Fintype.card_prod, Fintype.card_equiv e, Fintype.card_fun] at hcount
-  simp only [Fintype.card_coe, hA, Fintype.card_fin] at hcount
-  rw [Fintype.card_of_subtype (univ.filter Good) (by simp)] at hcount
-  have hsum : (U \ A).card + k = U.card := hA ▸ card_sdiff_add_card_eq_card hAU
-  calc
-    k.factorial * k ^ U.card =
-        (k.factorial * k ^ (U \ A).card) * k ^ k := by rw [← hsum, pow_add, mul_assoc]
-    _ ≤ _ := Nat.mul_le_mul_right _ hcount
-
-/-- Some coloring retains at least the fraction `k! / k^k` of a finite uniform family. -/
-theorem exists_rainbow_subfamily {α : Type*} {k : ℕ} (hk : 0 < k)
-    (F : Finset (Finset α)) (hF : ∀ A ∈ F, A.card = k) :
-    ∃ (c : α → Fin k) (G : Finset (Finset α)), G ⊆ F ∧
-      (∀ A ∈ G, Function.Bijective (fun x : A => c x)) ∧
-      F.card * k.factorial ≤ G.card * k ^ k := by
-  classical
-  let U : Finset α := F.biUnion id
-  let Good := fun (c : U → Fin k) (A : Finset α) =>
-    Function.Bijective (fun x : A => extendColor hk U c x)
-  let _ : Nonempty (Fin k) := ⟨⟨0, hk⟩⟩
-  obtain ⟨c, _, hc⟩ := (univ : Finset (U → Fin k)).exists_max_image
-    (fun c => (F.filter (Good c)).card) univ_nonempty
-  refine ⟨extendColor hk U c, F.filter (Good c), filter_subset _ _, ?_, ?_⟩
-  · exact fun _ hA => (mem_filter.mp hA).2
-  · have hcount (A) (hA : A ∈ F) := card_good_colors hk A U
-        (subset_biUnion_of_mem id hA) (hF A hA)
-    have hswap :
-        ∑ A ∈ F, (univ.filter (fun c => Good c A)).card =
-          ∑ f : U → Fin k, (F.filter (Good f)).card := by
-      simp only [card_filter]
-      rw [sum_comm]
-    have allColors : Fintype.card (U → Fin k) = k ^ U.card := by
-      simp only [Fintype.card_fun, Fintype.card_fin, Fintype.card_coe]
-    have htotal :
-        F.card * (k.factorial * k ^ U.card) ≤
-          (k ^ U.card * (F.filter (Good c)).card) * k ^ k := calc
-      _ = ∑ _A ∈ F, k.factorial * k ^ U.card := by simp
-      _ ≤ ∑ A ∈ F, (univ.filter (fun c => Good c A)).card * k ^ k :=
-        sum_le_sum hcount
-      _ = (∑ f : U → Fin k, (F.filter (Good f)).card) * k ^ k := by rw [← sum_mul, hswap]
-      _ ≤ (∑ _f : U → Fin k, (F.filter (Good c)).card) * k ^ k :=
-        Nat.mul_le_mul_right _ (sum_le_sum hc)
-      _ = _ := by simp [allColors]
-    refine Nat.le_of_mul_le_mul_left ?_ (show 0 < k ^ U.card from Nat.pow_pos hk)
-    · simpa only [mul_left_comm, mul_assoc, mul_comm] using htotal
-
-end Sunflower
-end Combinatorics
-end OAI
-
-/- # Exponential bounds for coloring and word comparisons -/
-
-namespace OAI
-namespace Combinatorics
-namespace Sunflower
-
-/-- A uniformly random coloring with `k` colors is rainbow on a fixed `k`-set
-with probability at least `3⁻ᵏ`. -/
-theorem pow_self_le_three_pow_mul_factorial (k : ℕ) :
-    k ^ k ≤ 3 ^ k * k.factorial := by
-  have hk : 0 < (k.factorial : ℝ) := by exact_mod_cast k.factorial_pos
-  have hExp : Real.exp k ≤ (3 : ℝ) ^ k := by
-    calc
-      Real.exp k = (Real.exp 1) ^ k := by simp
-      _ ≤ 3 ^ k := pow_le_pow_left₀ (Real.exp_pos _).le Real.exp_one_lt_three.le _
-  have h := (div_le_iff₀ hk).mp ((Real.pow_div_factorial_le_exp k (Nat.cast_nonneg k) k).trans hExp)
-  exact_mod_cast h
-
-end Sunflower
-end Combinatorics
-end OAI
-
-/- # Transferring word bounds to uniform set families -/
-
-namespace OAI
-namespace Combinatorics
-namespace Sunflower
-
-/-- Ordering each rainbow member by color gives a word. A finite alphabet suffices
-even when the ground type is infinite. -/
-private theorem rainbow_encoding {α : Type*} [DecidableEq α] {k : ℕ}
-    (G : Finset (Finset α)) (c : α → Fin k)
-    (hc : ∀ A ∈ G, Function.Bijective (fun x : A => c x)) :
-    ∃ (n : ℕ) (encode : G → Fin k → Fin n) (decode : Fin n → α),
-      Function.Injective decode ∧
-      ∀ (A : G) (x : α), x ∈ (A : Finset α) ↔ decode (encode A (c x)) = x := by
-  classical
-  let U := G.biUnion id
-  let e (A : G) : (A : Finset α) ≃ Fin k := Equiv.ofBijective _ (hc A A.property)
-  let point (A : G) (j : Fin k) : U :=
-    ⟨(e A).symm j, Finset.mem_biUnion.mpr ⟨A, A.property, ((e A).symm j).property⟩⟩
-  let encode (A : G) (j : Fin k) := U.equivFin (point A j)
-  let decode (u : Fin U.card) : α := U.equivFin.symm u
-  have hdecode (A : G) (j : Fin k) :
-      decode (encode A j) = ((e A).symm j).val := by
-    simp [decode, encode, point]
-  refine ⟨U.card, encode, decode, Subtype.val_injective.comp U.equivFin.symm.injective, ?_⟩
-  intro A x
-  rw [hdecode]
-  constructor
-  · intro hx
-    have he : (e A) ⟨x, hx⟩ = c x := rfl
-    rw [← he, Equiv.symm_apply_apply]
-  · intro hx
-    exact hx ▸ ((e A).symm (c x)).property
-
-/-- A rainbow subfamily of a sunflower-free family embeds as an equally large
-sunflower-free family of words over one finite alphabet. -/
-theorem exists_word_family_of_rainbow {α : Type*} [DecidableEq α] {k r : ℕ}
-    {G F : Finset (Finset α)} (hGF : G ⊆ F) (c : α → Fin k)
-    (hc : ∀ A ∈ G, Function.Bijective (fun x : A => c x))
-    (hfree : ¬ HasSunflower r F) :
-    ∃ (n : ℕ) (W : Finset (Fin k → Fin n)), W.card = G.card ∧ WordFree r W := by
-  classical
-  obtain ⟨n, encode, decode, hd, hmem⟩ := rainbow_encoding G c hc
-  have hinj : Function.Injective encode := by
-    intro A B hab
-    apply Subtype.ext
-    ext x
-    rw [hmem, hmem, hab]
-  let W := Finset.univ.image encode
-  refine ⟨n, W, ?_, ?_⟩
-  · simp [W, Finset.card_image_of_injective _ hinj]
-  intro w hw hadm
-  by_contra hnc
-  have hwi := hadm.injective_of_not_isConstant hnc
-  have hlift (i : Fin r) : ∃ A : G, encode A = w i := by
-    obtain ⟨A, _, ha⟩ := Finset.mem_image.mp (hw i)
-    exact ⟨A, ha⟩
-  choose A hA using hlift
-  have hAinj : Function.Injective (fun i => (A i : Finset α)) := by
-    intro i j hij
-    apply hwi
-    rw [← hA i, ← hA j, Subtype.ext hij]
-  have hAmem (i : Fin r) (x : α) :
-      x ∈ (A i : Finset α) ↔ decode (w i (c x)) = x := by rw [← hA, hmem]
-  let K := (G.biUnion id).filter fun x => ∀ i, x ∈ (A i : Finset α)
-  apply hfree
-  apply hasSunflower_of_indexed (K := K) (fun i => hGF (A i).property) hAinj
-  intro i j hij
-  ext x
-  constructor
-  · intro hx
-    obtain ⟨hi, hj⟩ := Finset.mem_inter.mp hx
-    apply Finset.mem_filter.mpr
-    refine ⟨Finset.mem_biUnion.mpr ⟨A i, (A i).property, hi⟩, ?_⟩
-    have heq : w i (c x) = w j (c x) :=
-      hd (((hAmem i x).mp hi).trans ((hAmem j x).mp hj).symm)
-    rcases hadm (c x) with hall | hdistinct
-    · intro t
-      exact (hAmem t x).mpr ((congrArg decode (hall t i)).trans ((hAmem i x).mp hi))
-    · exact (hij (hdistinct heq)).elim
-  · intro hx
-    have hAll := (Finset.mem_filter.mp hx).2
-    exact Finset.mem_inter.mpr ⟨hAll i, hAll j⟩
-
-end Sunflower
-end Combinatorics
-end OAI
-
-open OAI.Combinatorics.Sunflower
+open Finset Function
 
 theorem OMA.solution : OMA.R_mo_374016_R1.H2 := by
-  intro r k hk F hUniform hFree
-  obtain ⟨c, G, hGF, hc, hCount⟩ := exists_rainbow_subfamily hk F hUniform
-  obtain ⟨m, W, hCard, hW⟩ := exists_word_family_of_rainbow hGF c hc
-    (show ¬ HasSunflower r F from hFree)
-  refine ⟨m, W, ?_, hW⟩
-  apply Nat.le_of_mul_le_mul_right (c := k.factorial) _ (Nat.factorial_pos k)
-  calc
-    F.card * k.factorial ≤ G.card * k ^ k := hCount
-    _ ≤ G.card * (3 ^ k * k.factorial) :=
-      Nat.mul_le_mul_left _ (pow_self_le_three_pow_mul_factorial k)
-    _ = (3 ^ k * W.card) * k.factorial := by rw [hCard]; ac_rfl
+  intro r k hk F hU hF
+  have : NeZero k := ⟨hk.ne'⟩
+  obtain ⟨m, hm⟩ := (F.biUnion id).exists_nat_subset_range
+  let S : (Fin k → Fin m) → Finset ℕ := fun w => univ.image fun j => (w j : ℕ)
+  let T := univ.filter fun w => S w ∈ F
+  let W : (Fin m → Fin k) → Finset (Fin k → Fin m) := fun c => T.filter fun w => ∀ j, c (w j) = j
+  -- every member of F is listed by at least k! words
+  have hT : F.card * k.factorial ≤ T.card := by
+    rw [← smul_eq_mul, ← sum_const, ← sum_card_fiberwise_eq_card_filter]
+    refine sum_le_sum fun A hA => ?_
+    have ha : ∀ j, A.orderEmbOfFin (hU A hA) j < m := fun j =>
+      mem_range.1 (hm (mem_biUnion.2 ⟨A, hA, orderEmbOfFin_mem ..⟩))
+    have := card_le_card_of_injOn (s := univ) (t := univ.filter fun w => S w = A)
+      (fun (σ : Equiv.Perm (Fin k)) j => ⟨_, ha (σ j)⟩)
+      (fun σ _ => mem_filter.2 ⟨mem_univ _, by
+        show univ.image (A.orderEmbOfFin (hU A hA) ∘ σ) = A
+        rw [← image_image, image_univ_equiv, image_orderEmbOfFin_univ]⟩)
+      (fun σ _ τ _ h => Equiv.ext fun j => (A.orderEmbOfFin _).injective (congrArg Fin.val (congrFun h j)))
+    simpa [Fintype.card_perm] using this
+  -- each such word is coloured correctly by at least k^(m-k) colourings
+  have key : T.card • k ^ m ≤ (∑ c, (W c).card) * k ^ k := by
+    simp only [W, card_filter]
+    rw [sum_comm, sum_mul]
+    refine card_nsmul_le_sum _ _ _ fun w hw => ?_
+    have hwi : Injective w := fun x y h =>
+      card_image_iff.1 ((hU _ (mem_filter.1 hw).2).trans (card_fin k).symm)
+        (mem_univ x) (mem_univ y) (congrArg Fin.val h)
+    rw [← card_filter]
+    have := card_le_card_of_injOn (s := univ)
+      (t := (univ.filter fun c : Fin m → Fin k => ∀ j, c (w j) = j) ×ˢ (univ : Finset (Fin k → Fin k)))
+      (fun g => (extend w id g, g ∘ w)) (fun g _ => by simp [hwi.extend_apply])
+      (fun g _ g' _ h => funext fun x => by
+        obtain ⟨h1, h2⟩ := Prod.ext_iff.1 h
+        by_cases hx : ∃ j, w j = x
+        · obtain ⟨j, rfl⟩ := hx
+          exact congrFun h2 j
+        · simpa [extend_apply' _ _ _ hx] using congrFun h1 x)
+    simpa using this
+  obtain ⟨c, -, hc⟩ := exists_max_image univ (fun c => (W c).card) univ_nonempty
+  have h3 : k ^ k ≤ 3 ^ k * k.factorial := by
+    have h := Real.pow_div_factorial_le_exp (k : ℝ) k.cast_nonneg k
+    rw [div_le_iff₀ (by positivity), ← Real.exp_one_pow] at h
+    have : (k : ℝ) ^ k ≤ 3 ^ k * k.factorial := h.trans (by gcongr; exact Real.exp_one_lt_three.le)
+    exact_mod_cast this
+  refine ⟨m, W c, ?_, fun v hv hadm a b => ?_⟩
+  · have h : T.card ≤ (W c).card * k ^ k :=
+      Nat.le_of_mul_le_mul_right ((key.trans (Nat.mul_le_mul_right _ (sum_le_card_nsmul _ _ _ hc))).trans_eq
+        (by simp; ring)) (pow_pos hk m)
+    exact Nat.le_of_mul_le_mul_right ((hT.trans (h.trans (Nat.mul_le_mul_left _ h3))).trans_eq (by ring))
+      k.factorial_pos
+  by_contra hne
+  simp only [W, T, mem_filter, mem_univ, true_and] at hv
+  have col : ∀ i i' j j', i ≠ i' → (v i j : ℕ) = v i' j' → ∀ s t, v s j = v t j := by
+    intro i i' j j' hi h
+    have h := Fin.val_injective h
+    obtain rfl : j = j' := by rw [← (hv i).2 j, h, (hv i').2]
+    exact (hadm j).resolve_right fun h' => hi (h' h)
+  have hinj : Injective fun i => S (v i) := fun i i' h => by
+    by_contra hi
+    refine hne (funext fun j => ?_)
+    obtain ⟨j', -, h'⟩ := mem_image.1 (h.subset (mem_image_of_mem (fun j => (v i j : ℕ)) (mem_univ j)))
+    exact col i i' j j' hi h'.symm a b
+  refine hF ⟨univ.image fun i => S (v i), image_subset_iff.2 fun i _ => (hv i).1,
+    by simp [card_image_of_injective _ hinj],
+    (univ.filter fun j => ∀ s t, v s j = v t j).image fun j => (v a j : ℕ), ?_⟩
+  simp only [mem_image, mem_univ, true_and]
+  rintro _ ⟨i, rfl⟩ _ ⟨i', rfl⟩ h
+  have hi : i ≠ i' := fun e => h (e ▸ rfl)
+  ext x
+  simp only [mem_inter, S, mem_image, mem_univ, true_and, mem_filter]
+  constructor
+  · rintro ⟨⟨j, rfl⟩, j', h'⟩
+    have := col i i' j j' hi h'.symm
+    exact ⟨j, this, by rw [this a i]⟩
+  · rintro ⟨j, hj, rfl⟩
+    exact ⟨⟨j, by rw [hj i a]⟩, j, by rw [hj i' a]⟩
 
 /-
                                  Apache License
