@@ -1,355 +1,127 @@
 import OMAStatements.S_oeis_a237048
 import Mathlib
 
+section
+
 open OMA.S_oeis_a237048 Finset Nat
 
-theorem OMA.a237048_tri (k n : ℕ) : k * (k + 1) / 2 ≤ n ↔ k * (k + 1) ≤ 2 * n := by
-  obtain ⟨t, ht⟩ := even_mul_succ_self k
-  rw [ht]
-  omega
+theorem OMA.a237048_r (n k : ℕ) : k ≤ A003056 n ↔ k * (k + 1) ≤ 2 * n := by
+  refine ⟨fun h => ?_, fun h => le_findGreatest (by nlinarith) (by lia)⟩
+  have h0 : A003056 n * (A003056 n + 1) / 2 ≤ n :=
+    findGreatest_spec (P := fun k => k * (k + 1) / 2 ≤ n) (zero_le n) (zero_le n)
+  have := (even_mul_succ_self (A003056 n)).two_dvd
+  have := Nat.mul_le_mul h (Nat.succ_le_succ h)
+  lia
 
-theorem OMA.a237048_hd (i c : ℕ) (hi : 1 ≤ i) : i * (i + 1) ≤ 2 * (i * c) ↔ i * i < 2 * (i * c) := by
-  constructor
-  · intro h
-    nlinarith
-  · intro h
-    have h1 : i < 2 * c := Nat.lt_of_mul_lt_mul_left (a := i) (by linarith)
-    have h2 := Nat.mul_le_mul_left i (show i + 1 ≤ 2 * c from h1)
-    linarith
-
-/-- For `k (k+1)/2 ≤ n`: `k ∣ n - k (k+1)/2` iff `k ∣ n` (`k` odd) or `k ∣ n - k/2` (`k` even). -/
-theorem OMA.a237048_dv (k n : ℕ) (h : k * (k + 1) / 2 ≤ n) :
-    k ∣ n - k * (k + 1) / 2 ↔ if k % 2 = 1 then k ∣ n else k ∣ n - k / 2 := by
-  obtain ⟨r, rfl | rfl⟩ := even_or_odd' k
-  · have e : 2 * r * (2 * r + 1) / 2 = 2 * r * r + r := by
-      rw [show 2 * r * (2 * r + 1) = 2 * (2 * r * r + r) from by ring]
-      omega
-    rw [e] at h ⊢
-    rw [if_neg (by omega), show 2 * r / 2 = r from by omega,
-      show n - (2 * r * r + r) = n - r - 2 * r * r from by omega]
-    exact dvd_sub_iff_left (by omega) (dvd_mul_right _ _)
-  · have e : (2 * r + 1) * (2 * r + 1 + 1) / 2 = (2 * r + 1) * (r + 1) := by
-      rw [show (2 * r + 1) * (2 * r + 1 + 1) = 2 * ((2 * r + 1) * (r + 1)) from by ring]
-      omega
-    rw [e] at h ⊢
-    rw [if_pos (by omega)]
-    exact dvd_sub_iff_left h (dvd_mul_right _ _)
-
-theorem OMA.a237048_P (n : ℕ) (hn : 1 ≤ n) :
-    ((Icc 1 n).filter (fun k => k * (k + 1) / 2 ≤ n)).filter (fun i => i % 2 = 1 ∧ i ∣ n) =
-      n.divisors.filter (fun e => e % 2 = 1 ∧ e * e < 2 * n) := by
-  ext i
-  simp only [mem_filter, mem_Icc, mem_divisors, OMA.a237048_tri]
-  constructor
-  · rintro ⟨⟨⟨h1, _⟩, h2⟩, h3, ⟨c, rfl⟩⟩
-    exact ⟨⟨Dvd.intro c rfl, by omega⟩, h3, (OMA.a237048_hd i c h1).mp h2⟩
-  · rintro ⟨⟨⟨c, rfl⟩, h0⟩, h3, h4⟩
-    have h1 : 1 ≤ i := by omega
-    have hc : 1 ≤ c := by
-      rcases Nat.eq_zero_or_pos c with h | h
-      · subst h
-        omega
-      · exact h
-    exact ⟨⟨⟨h1, Nat.le_mul_of_pos_right i hc⟩, (OMA.a237048_hd i c h1).mpr h4⟩, h3, Dvd.intro c rfl⟩
-
-theorem OMA.a237048_N (j : ℕ) (hj : 1 ≤ j) :
-    (((Icc 1 j).filter (fun k => k * (k + 1) / 2 ≤ j)).filter
-      (fun i => i % 2 = 0 ∧ i ∣ (j - i / 2))).card =
-      (j.divisors.filter (fun h => ¬ (2 * h ∣ j) ∧ 2 * h * h < j)).card := by
-  apply card_nbij' (fun i => i / 2) (fun h => 2 * h)
-  · intro i hi
-    simp only [mem_coe, mem_filter, mem_Icc, mem_divisors, OMA.a237048_tri] at hi ⊢
-    obtain ⟨⟨⟨h1, _⟩, h2⟩, h3, h4⟩ := hi
-    obtain ⟨h, rfl⟩ : ∃ h, i = 2 * h := ⟨i / 2, by omega⟩
-    have hh : 1 ≤ h := by omega
-    rw [show 2 * h / 2 = h by omega] at h4 ⊢
-    have hle : h ≤ j := by nlinarith
-    obtain ⟨t, ht⟩ := h4
-    have hj' : j = h * (2 * t + 1) := by
-      have : j = (j - h) + h := by omega
-      rw [this, ht]
-      ring
-    refine ⟨⟨Dvd.intro _ hj'.symm, by omega⟩, ?_, by nlinarith⟩
-    rintro ⟨s, hs⟩
-    have : h * (2 * t + 1) = h * (2 * s) := by rw [← hj', hs]; ring
-    have := Nat.eq_of_mul_eq_mul_left hh this
-    omega
-  · intro h hh
-    simp only [mem_coe, mem_filter, mem_Icc, mem_divisors, OMA.a237048_tri] at hh ⊢
-    obtain ⟨⟨⟨c, rfl⟩, h0⟩, h3, h4⟩ := hh
-    have hh1 : 1 ≤ h := by
-      rcases Nat.eq_zero_or_pos h with h' | h'
-      · subst h'; simp at h0
-      · exact h'
-    have hc : 2 * h < c := by
-      have : h * (2 * h) < h * c := by linarith
-      exact Nat.lt_of_mul_lt_mul_left this
-    obtain ⟨t, ht | ht⟩ := even_or_odd' c
-    · exfalso
-      apply h3
-      exact ⟨t, by rw [ht]; ring⟩
-    · refine ⟨⟨⟨by omega, by nlinarith⟩, by nlinarith⟩, by omega, ?_⟩
-      rw [show 2 * h / 2 = h by omega]
-      refine ⟨t, ?_⟩
-      rw [ht]
-      have : h * (2 * t + 1) = 2 * h * t + h := by ring
-      omega
-  · intro i hi
-    simp only [mem_coe, mem_filter] at hi
-    show 2 * (i / 2) = i
-    omega
-  · intro h _
-    show 2 * h / 2 = h
-    omega
-
-theorem OMA.a237048_E (j : ℕ) :
-    (j.divisors.filter (fun h => 2 * h ∣ j ∧ 2 * h * h < j)).card =
-      (j.divisors.filter (fun e => e % 2 = 0 ∧ e * e < 2 * j)).card := by
-  apply card_nbij' (fun h => 2 * h) (fun e => e / 2)
-  · intro h hh
-    simp only [mem_coe, mem_filter, mem_divisors] at hh ⊢
-    obtain ⟨⟨_, h0⟩, h3, h4⟩ := hh
-    exact ⟨⟨h3, h0⟩, by omega, by nlinarith⟩
-  · intro e he
-    simp only [mem_coe, mem_filter, mem_divisors] at he ⊢
-    obtain ⟨⟨h1, h0⟩, h3, h4⟩ := he
-    obtain ⟨h, rfl⟩ : ∃ h, e = 2 * h := ⟨e / 2, by omega⟩
-    rw [show 2 * h / 2 = h by omega]
-    exact ⟨⟨dvd_trans (Dvd.intro_left 2 rfl) h1, h0⟩, h1, by nlinarith⟩
-  · intro h _
-    show 2 * h / 2 = h
-    omega
-  · intro e he
-    simp only [mem_coe, mem_filter] at he
-    show 2 * (e / 2) = e
-    omega
-
-theorem OMA.a237048_md (j : ℕ) :
-    A067742 j = (j.divisors.filter (fun d => j ≤ 2 * (d * d) ∧ d * d < 2 * j)).card := by
-  unfold A067742
-  congr 1
-  apply filter_congr
-  intro d _
-  rw [Real.sqrt_le_left (by positivity), Real.lt_sqrt (by positivity), div_le_iff₀ (by norm_num)]
-  constructor
-  · rintro ⟨h1, h2⟩
-    exact ⟨by exact_mod_cast (by linarith : (j : ℝ) ≤ 2 * ((d : ℝ) * d)), by exact_mod_cast (by linarith : (d : ℝ) * d < 2 * j)⟩
-  · rintro ⟨h1, h2⟩
-    have h1' : (j : ℝ) ≤ 2 * ((d : ℝ) * d) := by exact_mod_cast h1
-    have h2' : (d : ℝ) * d < 2 * j := by exact_mod_cast h2
-    exact ⟨by linarith, by linarith⟩
-
-/-- The signed count over the legs is the number of middle divisors. -/
-theorem OMA.a237048_core (j : ℕ) (hn : 1 ≤ j) :
-    ∑ k ∈ (Icc 1 j).filter (fun k => k * (k + 1) / 2 ≤ j),
-      (-1 : ℤ) ^ (k + 1) * (if k ∣ j - k * (k + 1) / 2 then 1 else 0) =
-    ((j.divisors.filter (fun d => j ≤ 2 * (d * d) ∧ d * d < 2 * j)).card : ℤ) := by
-  have ht : ∀ k ∈ (Icc 1 j).filter (fun k => k * (k + 1) / 2 ≤ j),
-      (-1 : ℤ) ^ (k + 1) * (if k ∣ j - k * (k + 1) / 2 then 1 else 0) =
-        (if k % 2 = 1 ∧ k ∣ j then (1 : ℤ) else 0) - (if k % 2 = 0 ∧ k ∣ j - k / 2 then 1 else 0) := by
-    intro k hk
-    rw [mem_filter] at hk
-    have hv := OMA.a237048_dv k j hk.2
-    by_cases h1 : k % 2 = 1
-    · have c0 : ¬ (k % 2 = 0 ∧ k ∣ j - k / 2) := fun h => by omega
-      rw [if_pos h1] at hv
-      rw [if_congr hv rfl rfl, Even.neg_one_pow (by rw [even_add_one, not_even_iff]; exact h1),
-        if_neg c0, sub_zero, one_mul]
-      by_cases hd : k ∣ j
-      · have c1 : k % 2 = 1 ∧ k ∣ j := ⟨h1, hd⟩
-        rw [if_pos hd, if_pos c1]
-      · have c1 : ¬ (k % 2 = 1 ∧ k ∣ j) := fun h => hd h.2
-        rw [if_neg hd, if_neg c1]
-    · have h0 : k % 2 = 0 := by omega
-      have c1 : ¬ (k % 2 = 1 ∧ k ∣ j) := fun h => h1 h.1
-      rw [if_neg h1] at hv
-      rw [if_congr hv rfl rfl, Odd.neg_one_pow (by rw [odd_add_one, not_odd_iff]; exact h0),
-        if_neg c1, zero_sub]
-      by_cases hd : k ∣ j - k / 2
-      · have c0 : k % 2 = 0 ∧ k ∣ j - k / 2 := ⟨h0, hd⟩
-        rw [if_pos hd, if_pos c0]
-        norm_num
-      · have c0 : ¬ (k % 2 = 0 ∧ k ∣ j - k / 2) := fun h => hd h.2
-        rw [if_neg hd, if_neg c0]
-        norm_num
-  rw [sum_congr rfl ht, sum_sub_distrib, sum_boole, sum_boole,
-    OMA.a237048_P j hn, OMA.a237048_N j hn]
-  have hS := card_filter_add_card_filter_not (s := j.divisors.filter (fun e => e * e < 2 * j))
-    (fun e => 2 * e * e < j)
-  have hS2 := card_filter_add_card_filter_not (s := j.divisors.filter (fun e => e * e < 2 * j))
-    (fun e => e % 2 = 0)
-  have hT := card_filter_add_card_filter_not (s := j.divisors.filter (fun e => 2 * e * e < j))
-    (fun e => 2 * e ∣ j)
-  rw [filter_filter, filter_filter] at hS hS2 hT
-  have e1 : j.divisors.filter (fun e => e * e < 2 * j ∧ 2 * e * e < j) =
-      j.divisors.filter (fun e => 2 * e * e < j) :=
-    filter_congr (fun e _ => ⟨fun h => h.2, fun h => ⟨by nlinarith, h⟩⟩)
-  have e2 : j.divisors.filter (fun e => e * e < 2 * j ∧ ¬ (2 * e * e < j)) =
-      j.divisors.filter (fun d => j ≤ 2 * (d * d) ∧ d * d < 2 * j) :=
-    filter_congr (fun e _ => ⟨fun h => ⟨by nlinarith [h.2], h.1⟩, fun h => ⟨h.2, by nlinarith [h.1]⟩⟩)
-  have e3 : j.divisors.filter (fun e => e * e < 2 * j ∧ e % 2 = 0) =
-      j.divisors.filter (fun e => e % 2 = 0 ∧ e * e < 2 * j) :=
-    filter_congr (fun e _ => and_comm)
-  have e4 : j.divisors.filter (fun e => e * e < 2 * j ∧ ¬ (e % 2 = 0)) =
-      j.divisors.filter (fun e => e % 2 = 1 ∧ e * e < 2 * j) :=
-    filter_congr (fun e _ => ⟨fun h => ⟨by omega, h.1⟩, fun h => ⟨h.2, by omega⟩⟩)
-  have e5 : j.divisors.filter (fun e => 2 * e * e < j ∧ 2 * e ∣ j) =
-      j.divisors.filter (fun h => 2 * h ∣ j ∧ 2 * h * h < j) :=
-    filter_congr (fun e _ => and_comm)
-  have e6 : j.divisors.filter (fun e => 2 * e * e < j ∧ ¬ (2 * e ∣ j)) =
-      j.divisors.filter (fun h => ¬ (2 * h ∣ j) ∧ 2 * h * h < j) :=
-    filter_congr (fun e _ => and_comm)
-  rw [e1, e2] at hS
-  rw [e3, e4] at hS2
-  rw [e5, e6] at hT
-  have hE := OMA.a237048_E j
-  push_cast
-  omega
-
-theorem OMA.a237048_r (n k : ℕ) : k ≤ A003056 n ↔ k * (k + 1) / 2 ≤ n := by
-  unfold A003056
-  have mono : ∀ a b : ℕ, a ≤ b → a * (a + 1) / 2 ≤ b * (b + 1) / 2 := fun a b h =>
-    Nat.div_le_div_right (Nat.mul_le_mul h (by omega))
-  constructor
-  · intro h
-    have h0 : findGreatest (fun k => k * (k + 1) / 2 ≤ n) n *
-        (findGreatest (fun k => k * (k + 1) / 2 ≤ n) n + 1) / 2 ≤ n :=
-      findGreatest_spec (P := fun k => k * (k + 1) / 2 ≤ n) (zero_le n) (by simp)
-    exact le_trans (mono _ _ h) h0
-  · intro h
-    have hk := (OMA.a237048_tri k n).mp h
-    exact le_findGreatest (by nlinarith) h
-
-theorem OMA.a237048_sf (s k : ℕ) :
-    ∑ i ∈ range k, (s + 1 + i) = k * s + k * (k + 1) / 2 := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [sum_range_succ, ih, show (k + 1) * (k + 1 + 1) = k * (k + 1) + (k + 1) * 2 from by ring,
-      add_mul_div_right _ _ (by norm_num)]
-    ring
-
-theorem OMA.a237048_pos (n s j : ℕ) (hm : (s, j) ∈ reps n) : ∃ t, s = t + 1 := by
-  unfold reps at hm
-  simp only [mem_filter, mem_product, mem_Icc] at hm
-  exact ⟨s - 1, by omega⟩
-
-/-- Representations as `k` consecutive positive integers. -/
 theorem OMA.a237048_rep (n k s : ℕ) :
-    (s + 1, k) ∈ reps n ↔ 1 ≤ k ∧ k * s + k * (k + 1) / 2 = n := by
-  unfold reps
-  simp only [mem_filter, mem_product, mem_Icc, OMA.a237048_sf]
+    (s, k) ∈ reps n ↔ 1 ≤ k ∧ ∃ t, s = t + 1 ∧ k * t + k * (k + 1) / 2 = n := by
+  have e (t) : ∑ i ∈ range k, (t + 1 + i) = k * t + k * (k + 1) / 2 := by
+    rw [sum_add_distrib, sum_const, card_range, smul_eq_mul, mul_add_one, add_assoc,
+      add_comm k (∑ _ ∈ _, _), ← sum_range_succ, sum_range_id, add_tsub_cancel_right, mul_comm (k + 1)]
+  simp only [reps, mem_filter, mem_product, mem_Icc]
   constructor
-  · rintro ⟨⟨_, h1, _⟩, h2⟩
-    exact ⟨h1, h2⟩
-  · rintro ⟨h1, h2⟩
-    have hk := Nat.le_mul_of_pos_left s h1
-    have ht : k ≤ k * (k + 1) / 2 := by
-      have := (OMA.a237048_tri k (k * (k + 1) / 2)).mp le_rfl
-      nlinarith
-    exact ⟨⟨⟨by omega, by omega⟩, h1, by omega⟩, h2⟩
+  · rintro ⟨⟨⟨h1, _⟩, h2, _⟩, h3⟩
+    obtain ⟨t, rfl⟩ : ∃ t, s = t + 1 := ⟨s - 1, by lia⟩
+    exact ⟨h2, t, rfl, (e t).symm.trans h3⟩
+  · rintro ⟨h1, t, rfl, h⟩
+    have := Nat.le_mul_of_pos_left t h1
+    have : k ≤ k * (k + 1) / 2 := (Nat.le_div_iff_mul_le two_pos).2 (by nlinarith [Nat.le_mul_self k])
+    exact ⟨⟨⟨by lia, by lia⟩, h1, by lia⟩, (e t).trans h⟩
 
-theorem OMA.a237048_T (n k : ℕ) (hk : 1 ≤ k) :
-    T n k = ((reps n).filter (fun p => p.2 = k)).card := by
+theorem OMA.a237048_T (n k : ℕ) (hk : 1 ≤ k) : T n k = #{p ∈ reps n | p.2 = k} := by
   unfold T
-  by_cases h : k * (k + 1) / 2 ≤ n ∧ k ∣ n - k * (k + 1) / 2
+  split_ifs with h
   · obtain ⟨h1, q, hq⟩ := h
-    rw [if_pos ⟨h1, q, hq⟩]
     symm
-    rw [card_eq_one]
-    refine ⟨(q + 1, k), ?_⟩
-    ext ⟨s, j⟩
-    simp only [mem_filter, mem_singleton, Prod.mk.injEq]
-    constructor
-    · rintro ⟨hm, rfl⟩
-      obtain ⟨s, rfl⟩ := OMA.a237048_pos n s j hm
-      have := ((OMA.a237048_rep n j s).mp hm).2
-      have h2 : j * s = j * q := by omega
-      exact ⟨by rw [Nat.eq_of_mul_eq_mul_left hk h2], rfl⟩
-    · rintro ⟨rfl, rfl⟩
-      exact ⟨(OMA.a237048_rep n j q).mpr ⟨hk, by omega⟩, rfl⟩
-  · rw [if_neg h]
-    symm
-    rw [Finset.card_eq_zero, filter_eq_empty_iff]
-    rintro ⟨s, j⟩ hm hjk
-    have hjk' : j = k := hjk
-    subst hjk'
-    obtain ⟨s, rfl⟩ := OMA.a237048_pos n s j hm
-    have := ((OMA.a237048_rep n j s).mp hm).2
-    exact h ⟨by omega, s, by omega⟩
+    refine card_eq_one.2 ⟨(q + 1, k), eq_singleton_iff_unique_mem.2
+      ⟨mem_filter.2 ⟨(OMA.a237048_rep n k _).2 ⟨hk, q, rfl, by lia⟩, rfl⟩, ?_⟩⟩
+    rintro ⟨s, j⟩ hm
+    obtain ⟨h', rfl : j = k⟩ := mem_filter.1 hm
+    obtain ⟨-, s, rfl, h⟩ := (OMA.a237048_rep _ _ _).1 h'
+    rw [Nat.eq_of_mul_eq_mul_left hk (show j * s = j * q by lia)]
+  · refine (card_eq_zero.2 (filter_eq_empty_iff.2 ?_)).symm
+    rintro ⟨s, j⟩ hm (rfl : j = k)
+    obtain ⟨-, s, rfl, _⟩ := (OMA.a237048_rep _ _ _).1 hm
+    exact h ⟨by lia, s, by lia⟩
 
-/-- Sums of `T` over the legs with a property are counts of representations. -/
 theorem OMA.a237048_sum (n : ℕ) (Q : ℕ → Prop) [DecidablePred Q] :
-    ∑ k ∈ (Icc 1 (A003056 n)).filter Q, T n k = ((reps n).filter (fun p => Q p.2)).card := by
-  rw [card_eq_sum_card_fiberwise (f := fun p : ℕ × ℕ => p.2)
-    (t := (Icc 1 (A003056 n)).filter Q)]
-  · apply sum_congr rfl
-    intro k hk
+    ∑ k ∈ (Icc 1 (A003056 n)).filter Q, T n k = #{p ∈ reps n | Q p.2} := by
+  rw [card_eq_sum_card_fiberwise (f := Prod.snd) (t := (Icc 1 (A003056 n)).filter Q)]
+  · refine sum_congr rfl fun k hk => ?_
     rw [mem_filter, mem_Icc] at hk
     rw [OMA.a237048_T n k hk.1.1, filter_filter]
-    congr 1
-    apply filter_congr
-    intro p _
-    constructor
-    · exact fun h => ⟨by rw [h]; exact hk.2, h⟩
-    · exact fun h => h.2
+    exact congrArg card (filter_congr fun p _ => ⟨fun h => ⟨h ▸ hk.2, h⟩, And.right⟩)
   · rintro ⟨s, j⟩ hp
-    rw [mem_coe, mem_filter] at hp
-    obtain ⟨s, rfl⟩ := OMA.a237048_pos n s j hp.1
-    have h := (OMA.a237048_rep n j s).mp hp.1
-    show j ∈ ((Icc 1 (A003056 n)).filter Q : Set ℕ)
-    rw [mem_coe, mem_filter, mem_Icc, OMA.a237048_r]
-    exact ⟨⟨h.1, by omega⟩, hp.2⟩
+    obtain ⟨hp, hq⟩ := mem_filter.1 hp
+    obtain ⟨hj, s, -, h⟩ := (OMA.a237048_rep _ _ _).1 hp
+    have := (even_mul_succ_self j).two_dvd
+    exact mem_filter.2 ⟨mem_Icc.2 ⟨hj, (OMA.a237048_r _ _).2 (by lia)⟩, hq⟩
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a237048.main := by
   intro n hn
-  refine ⟨?_, ?_, OMA.a237048_sum n Even, fun k hk => OMA.a237048_T n k (Finset.mem_Icc.mp hk).1⟩
-  · have hI : Icc 1 (A003056 n) = (Icc 1 n).filter (fun k => k * (k + 1) / 2 ≤ n) := by
+  refine ⟨?_, ?_, OMA.a237048_sum n Even, fun k hk => OMA.a237048_T n k (mem_Icc.mp hk).1⟩
+  · rw [A067742, filter_congr (q := fun d => n ≤ d ^ 2 * 2 ∧ d ^ 2 < n * 2) fun d _ => by
+      rw [Real.sqrt_le_left (by positivity), Real.lt_sqrt (by positivity), div_le_iff₀ two_pos]; norm_cast]
+    have ht : ∀ k ∈ Icc 1 (A003056 n), (-1 : ℤ) ^ (k - 1) * (T n k : ℤ) =
+        (if k ∣ n then 1 else 0) - (if 2 ∣ k ∧ k / 2 ∣ n then 1 else 0) := by
+      intro k hk
+      rw [mem_Icc, OMA.a237048_r] at hk
+      obtain ⟨t, rfl | rfl⟩ := even_or_odd' k
+      · have ht : 0 < t := by lia
+        have e : 2 * t * (2 * t + 1) / 2 = t * (2 * t + 1) := by
+          rw [mul_assoc, Nat.mul_div_cancel_left _ two_pos]
+        have hle : t * (2 * t + 1) ≤ n := by nlinarith
+        rw [T, e, Odd.neg_one_pow ⟨t - 1, by lia⟩, Nat.mul_div_cancel_left _ two_pos]
+        by_cases h : t ∣ n
+        · obtain ⟨c, rfl⟩ := h
+          have : 2 * t + 1 ≤ c := Nat.le_of_mul_le_mul_left hle ht
+          rw [← Nat.mul_sub]
+          simp [mul_comm 2 t, Nat.mul_dvd_mul_iff_left ht]
+          split_ifs <;> lia
+        · have h1 : ¬ 2 * t ∣ n := fun h' => h (dvd_of_mul_left_dvd h')
+          have h2 : ¬ 2 * t ∣ n - t * (2 * t + 1) := fun h' =>
+            h ((Nat.dvd_sub_iff_left hle (dvd_mul_right _ _)).1 (dvd_of_mul_left_dvd h'))
+          simp [*]
+      · have e : (2 * t + 1) * (2 * t + 1 + 1) / 2 = (2 * t + 1) * (t + 1) := by
+          rw [show (2 * t + 1) * (2 * t + 1 + 1) = 2 * ((2 * t + 1) * (t + 1)) by ring,
+            Nat.mul_div_cancel_left _ two_pos]
+        have hle : (2 * t + 1) * (t + 1) ≤ n := by nlinarith
+        rw [T, e, Nat.add_sub_cancel, pow_mul]
+        simp [hle, Nat.dvd_sub_iff_left hle (dvd_mul_right _ _)]
+    have h1 : {k ∈ Icc 1 (A003056 n) | k ∣ n} = {d ∈ n.divisors | d ^ 2 < n * 2} := by
+      ext d
+      simp only [mem_filter, mem_Icc, OMA.a237048_r, mem_divisors]
+      refine ⟨fun ⟨⟨h, h'⟩, hd⟩ => ⟨⟨hd, by lia⟩, by nlinarith⟩, fun ⟨⟨hd, h0⟩, h⟩ => ?_⟩
+      exact ⟨⟨Nat.pos_of_dvd_of_pos hd hn,
+        Nat.le_of_lt_add_of_dvd (by nlinarith) (dvd_mul_right _ _) (hd.mul_left 2)⟩, hd⟩
+    have h2 : {k ∈ Icc 1 (A003056 n) | 2 ∣ k ∧ k / 2 ∣ n} =
+        {d ∈ n.divisors | d ^ 2 * 2 < n}.image (2 * ·) := by
       ext k
-      rw [mem_Icc, mem_filter, mem_Icc, OMA.a237048_r]
+      simp only [mem_filter, mem_Icc, OMA.a237048_r, mem_divisors, mem_image]
       constructor
-      · rintro ⟨h1, h2⟩
-        have := (OMA.a237048_tri k n).mp h2
-        exact ⟨⟨h1, by nlinarith⟩, h2⟩
-      · rintro ⟨⟨h1, _⟩, h2⟩
-        exact ⟨h1, h2⟩
-    rw [hI, OMA.a237048_md, ← OMA.a237048_core n hn]
-    apply sum_congr rfl
-    intro k hk
-    rw [mem_filter, mem_Icc] at hk
-    obtain ⟨c, rfl⟩ : ∃ c, k = c + 1 := ⟨k - 1, by omega⟩
-    unfold T
-    rw [Nat.add_sub_cancel, pow_succ, pow_succ]
-    by_cases hd : c + 1 ∣ n - (c + 1) * (c + 1 + 1) / 2
-    · rw [if_pos ⟨hk.2, hd⟩, if_pos hd]
-      push_cast
-      ring
-    · rw [if_neg (fun h => hd h.2), if_neg hd]
-      push_cast
-      ring
+      · rintro ⟨⟨h1, h2⟩, ⟨d, rfl⟩, h⟩
+        rw [Nat.mul_div_cancel_left _ two_pos] at h
+        exact ⟨d, ⟨⟨h, by lia⟩, by nlinarith⟩, rfl⟩
+      · rintro ⟨d, ⟨⟨hd, h0⟩, h⟩, rfl⟩
+        have := Nat.pos_of_dvd_of_pos hd hn
+        have := Nat.le_of_lt_add_of_dvd (show d * (2 * d + 1) < n + d by nlinarith) (dvd_mul_right _ _) hd
+        exact ⟨⟨by lia, by linarith⟩, dvd_mul_right _ _, by simpa⟩
+    rw [sum_congr rfl ht, sum_sub_distrib, sum_boole, sum_boole, h1, h2,
+      card_image_of_injective _ (mul_right_injective₀ two_ne_zero)]
+    have hs : {d ∈ n.divisors | d ^ 2 * 2 < n} ⊆ {d ∈ n.divisors | d ^ 2 < n * 2} :=
+      monotone_filter_right _ fun _ _ _ => by lia
+    have := card_sdiff_add_card_eq_card hs
+    rw [← filter_and_not] at this
+    simp only [not_lt, and_comm] at this ⊢
+    lia
   · rw [OMA.a237048_sum n Odd]
-    unfold A082647
-    congr 1
-    apply filter_congr
+    refine congrArg card (filter_congr ?_)
     rintro ⟨s, j⟩ hp
-    obtain ⟨s, rfl⟩ := OMA.a237048_pos n s j hp
-    have h := (OMA.a237048_rep n j s).mp hp
-    have hv := OMA.a237048_dv j n (by omega)
-    have hdv : j ∣ n - j * (j + 1) / 2 := ⟨s, by omega⟩
+    obtain ⟨hj, s, -, h⟩ := (OMA.a237048_rep _ _ _).1 hp
     show Odd j ↔ j ∣ n
-    rw [odd_iff]
-    by_cases h1 : j % 2 = 1
-    · rw [if_pos h1] at hv
-      exact ⟨fun _ => hv.mp hdv, fun _ => h1⟩
-    · rw [if_neg h1] at hv
-      obtain ⟨u, hu⟩ := hv.mp hdv
-      refine ⟨fun h' => absurd h' h1, fun h' => ?_⟩
-      obtain ⟨w, hw⟩ := h'
-      exfalso
-      have hj2 : j / 2 + j * u = j * w := by
-        have := (OMA.a237048_tri j n).mp (by omega)
-        have hjn : j ≤ n := by nlinarith [h.1]
-        omega
-      have h3 : j ∣ j / 2 := (Nat.dvd_add_left (Dvd.intro u rfl)).mp ⟨w, hj2⟩
-      have := Nat.le_of_dvd (by omega) h3
-      omega
+    rw [← Nat.sub_add_cancel (show j * (j + 1) / 2 ≤ n by lia), Nat.dvd_add_right ⟨s, by lia⟩,
+      Nat.dvd_div_iff_mul_dvd (even_mul_succ_self j).two_dvd, mul_comm 2, Nat.mul_dvd_mul_iff_left hj,
+      Nat.odd_iff]
+    lia
+
+end
