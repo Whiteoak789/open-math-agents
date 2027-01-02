@@ -1,21 +1,28 @@
 import FormalConjectures.ErdosProblems.«800»
 
+-- Credit: @mikkolaaks0 (revised embedding and explicit bound)
+-- Source: https://www.erdosproblems.com/800
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/ed4c8a864cc418f82512a2c65d97ff6784c82b5f/proofs/Erdos800.erdos_800.lean (via LTS Wiki)
 /-!
-# A sixfold linear Ramsey bound for graphs without adjacent high-degree vertices
+# A linear Ramsey bound for graphs without adjacent high-degree vertices
 
+We sharpen the earlier 6n−2 estimate in this file. For n ≥ 6 the bound below
+is 6n−12. The uniform formula is 2 max(2n, 3n−6).
+
+The partial embedding always includes the independent core. Thus when a
+singleton with two different anchors is placed, neither anchor consumes
+a common neighbour. For an outside pair at most n−2 images are used and
+each anchor saves one more place in its own neighbourhood. If no cross
+edge is available, put the core outside the opposite pool. The same saved
+place now gives the complementary embedding.
+
+This adapts the two-pool proof already in the project, including its sparse
+embedding lemma and partial maps. The original source credits follow.
 Use the high-degree core and auxiliary graph approach from Noga Alon,
 [Subdivided graphs have linear Ramsey numbers](https://web.math.princeton.edu/~nalon/PDFS/rams.pdf),
 which proves a bound of 12n. Yusheng Li, C. C. Rousseau, and Ľ. Šoltés
 proved a bound of 6n in [Ramsey linear families and generalized
 subdivided graphs](https://doi.org/10.1016/S0012-365X(96)00311-1), Discrete Mathematics 170 (1997), 269–275.
-Here we prove the explicit bound 6n−2 by a two-pool argument.
-
-Outside a maximal independent core there are isolated vertices and pairs.
-Only isolated vertices need the common-neighbour condition on the core.
-For a pair, try to find an edge across the two separate sets of at least
-2n unused neighbours. Failure makes every genuine cross edge blue. Embed
-the core on one side and all outside vertices on the other, using either
-an available blue edge or a red clique on n vertices.
 
 The sparse embedding, independent core, triple estimate, and final transfer
 are adapted from the previous formalization by @BetAdmin237, credited below.
@@ -80,39 +87,22 @@ lemma hasCopy_of_clique {α : Type u} {β : Type v}
   exact fun {x y} hxy ↦ hQ (e x).property (e y).property
     (fun h ↦ H.ne_of_adj hxy (e.injective (Subtype.ext h)))
 
-/-- The finite set of vertices other than `z` which are not adjacent to `z`. -/
+
+/-- Non-neighbours of z, excluding z itself. -/
 def nonneighbors {β : Type v} [Fintype β] (G : SimpleGraph β) (z : β) : Finset β := by
   classical
   exact (univ.erase z).filter fun x ↦ ¬ G.Adj z x
 
-/-- The non-neighbours of one vertex form a clique when there is no independent
-triple.  The centre itself is erased so that the three vertices really are
-distinct. -/
-lemma nonneighbors_clique {β : Type v} [Fintype β]
-    (G : SimpleGraph β) (hG : NoIndependentTriple G) (z : β) :
-    G.IsClique (nonneighbors G z) := by
-  classical
-  intro x hx y hy hxy
-  have hx' : x ∈ nonneighbors G z := hx
-  have hy' : y ∈ nonneighbors G z := hy
-  simp only [nonneighbors, mem_filter, mem_erase, mem_univ, and_true] at hx' hy'
-  rcases hx' with ⟨hxz, hzx⟩
-  rcases hy' with ⟨hyz, hzy⟩
-  rcases hG hxz.symm hyz.symm hxy with hzx' | hzy' | hxy'
-  · exact (hzx hzx').elim
-  · exact (hzy hzy').elim
-  · exact hxy'
-
-/-- In a host with no independent triple, if the target is absent then every
-non-neighbourhood has fewer vertices than the target. -/
 lemma card_nonneighbors_lt {α : Type u} {β : Type v}
     [Fintype α] [Fintype β] (H : SimpleGraph α) (G : SimpleGraph β)
     (hG : NoIndependentTriple G) (hno : ¬ HasCopy H G) (z : β) :
     (nonneighbors G z).card < Fintype.card α := by
-  by_contra h
-  have hle : Fintype.card α ≤
-      (nonneighbors G z).card := Nat.le_of_not_gt h
-  exact hno (hasCopy_of_clique H G (nonneighbors_clique G hG z) hle)
+  classical
+  by_contra! h
+  refine hno (hasCopy_of_clique H G ?_ h)
+  intro x hx y hy hxy
+  simp [nonneighbors] at hx hy
+  exact ((hG (Ne.symm hx.1) (Ne.symm hy.1) hxy).resolve_left hx.2).resolve_left hy.2
 
 /-- A coarse form of the Sidorenko--Goddard--Kleitman size Ramsey lemma,
 sufficient for Alon's argument.  A graph with no independent triple and at
@@ -128,7 +118,6 @@ theorem sparse_target_embedding {α : Type u} {β : Type v}
       cases isEmpty_or_nonempty α with
       | inl hα => exact SimpleGraph.IsContained.of_isEmpty
       | inr hα =>
-          let _ := hα
           by_contra hno
           obtain ⟨v, hv⟩ := H.exists_minimal_degree_vertex
           let A : Type u := {x : α // x ≠ v}
@@ -138,27 +127,15 @@ theorem sparse_target_embedding {α : Type u} {β : Type v}
             simpa [A] using hpos
           have hedges : edgeCount H' ≤ edgeCount H := by
             exact Finite.card_le_of_embedding (SimpleGraph.Copy.induce H {v}ᶜ).mapEdgeSet
-          have hsmall :
-              2 * edgeCount H' + Fintype.card A ≤ Fintype.card β := by
-            have hAc : Fintype.card A ≤ Fintype.card α := Nat.le_of_lt hAcard
-            omega
+          have hsmall : 2 * edgeCount H' + Fintype.card A ≤ Fintype.card β := by omega
           obtain ⟨f⟩ := ih (Fintype.card A) (by rw [← p]; exact hAcard)
             H' hsmall rfl
           let used : Finset β := univ.image fun x : A ↦ f x
           let unused : Finset β := univ \ used
-          have hused : used.card = Fintype.card A := by
-            simp only [used]
-            rw [card_image_of_injective]
-            · simp
-            · exact f.injective
           have hunused : 2 * edgeCount H < unused.card := by
-            have hu : unused.card = Fintype.card β - Fintype.card A := by
-              rw [show unused = univ \ used by rfl, card_sdiff]
-              simp [hused]
-            rw [hu]
-            have hAc : Fintype.card A + 1 = Fintype.card α := by
-              simp [A]
-              omega
+            have hu : used.card ≤ Fintype.card A := by simpa [used] using
+              (card_image_le (s := (univ : Finset A)) (f := fun x => f x))
+            simp only [unused, card_sdiff, inter_univ, card_univ]
             omega
           have hdegree : H.degree v * Fintype.card α ≤ 2 * edgeCount H := by
             calc
@@ -180,58 +157,32 @@ theorem sparse_target_embedding {α : Type u} {β : Type v}
               bad.card ≤ ∑ x ∈ H.neighborFinset v,
                   (if hx : x ≠ v then nonneighbors G (f ⟨x, hx⟩) else ∅).card := by
                 exact card_biUnion_le
-              _ ≤ ∑ _x ∈ H.neighborFinset v, (Fintype.card α - 1) := by
-                apply sum_le_sum
-                intro x hx
-                have hxv : x ≠ v := (H.ne_of_adj (by simpa using hx)).symm
-                simp only [dif_pos hxv]
-                have hlt := card_nonneighbors_lt H G hG hno (f ⟨x, hxv⟩)
-                omega
-              _ = H.degree v * (Fintype.card α - 1) := by
-                simp only [sum_const, SimpleGraph.card_neighborFinset_eq_degree,
-                  Nat.nsmul_eq_mul]
-              _ ≤ H.degree v * Fintype.card α :=
-                Nat.mul_le_mul_left _ (Nat.sub_le _ _)
+              _ ≤ ∑ _x ∈ H.neighborFinset v, Fintype.card α := by
+                refine sum_le_sum fun x hx => ?_
+                have hxv := (H.ne_of_adj ((H.mem_neighborFinset _ _).mp hx)).symm
+                rw [dif_pos hxv]
+                exact (card_nonneighbors_lt H G hG hno _).le
+              _ = H.degree v * Fintype.card α := by simp
               _ ≤ 2 * edgeCount H := hdegree
-          have hcandidate : ∃ z ∈ unused, ∀ x : A, H.Adj v x → G.Adj z (f x) := by
-            by_contra hn
-            push Not at hn
-            have hsub : unused ⊆ bad := by
-              intro z hz
-              obtain ⟨x, hvx, hzx⟩ := hn z hz
-              have hxv : (x : α) ≠ v := x.property
-              have hzused : z ∉ used := (mem_sdiff.mp hz).2
-              have hzne : z ≠ f x := by
-                intro heq
-                apply hzused
-                exact mem_image.mpr ⟨x, mem_univ _, heq.symm⟩
-              apply mem_biUnion.mpr
-              refine ⟨(x : α), ?_, ?_⟩
-              · simpa using hvx
-              · simp only [dif_pos hxv, nonneighbors, mem_filter, mem_erase, mem_univ,
-                  and_true]
-                exact ⟨hzne, fun h ↦ hzx h.symm⟩
-            have := card_le_card hsub
-            omega
-          obtain ⟨z, hzunused, hz⟩ := hcandidate
+          obtain ⟨z,hzunused,hzbad⟩ := not_subset.mp
+            (show ¬ unused ⊆ bad from fun h => (hbad.trans_lt hunused).not_ge (card_le_card h))
+          have hz (x : A) (hvx : H.Adj v x) : G.Adj z (f x) := by
+            by_contra he
+            apply hzbad
+            refine mem_biUnion.mpr ⟨x, by simpa using hvx, ?_⟩
+            simp only [dif_pos x.property, nonneighbors, mem_filter, mem_erase, mem_univ, and_true]
+            exact ⟨fun h => (mem_sdiff.mp hzunused).2 (mem_image.mpr ⟨x, mem_univ _, h.symm⟩),
+              fun h => he h.symm⟩
           let g : α → β := fun x ↦ if hx : x = v then z else f ⟨x, hx⟩
           have hginj : Function.Injective g := by
-            intro x y hxy
-            by_cases hx : x = v <;> by_cases hy : y = v
+            have ne (x : A) : f x ≠ z :=
+              fun h => (mem_sdiff.mp hzunused).2 (mem_image.mpr ⟨x, mem_univ _, h⟩)
+            intro x y he
+            by_cases hx : x = v <;> by_cases hy : y = v <;> simp [g, hx, hy] at he
             · exact hx.trans hy.symm
-            · subst x
-              simp only [g, dite_true, hy, dite_false] at hxy
-              exfalso
-              exact (mem_sdiff.mp hzunused).2
-                (mem_image.mpr ⟨⟨y, hy⟩, mem_univ _, hxy.symm⟩)
-            · subst y
-              simp only [g, hx, dite_false, dite_true] at hxy
-              exfalso
-              exact (mem_sdiff.mp hzunused).2
-                (mem_image.mpr ⟨⟨x, hx⟩, mem_univ _, hxy⟩)
-            · simp only [g, hx, dite_false, hy] at hxy
-              have he : (⟨x, hx⟩ : A) = ⟨y, hy⟩ := f.injective hxy
-              exact congrArg Subtype.val he
+            · exact (ne ⟨y,hy⟩ he.symm).elim
+            · exact (ne ⟨x,hx⟩ he).elim
+            · exact congrArg Subtype.val (f.injective he)
           apply hno
           refine ⟨{
             toHom := {
@@ -255,166 +206,88 @@ theorem sparse_target_embedding {α : Type u} {β : Type v}
             apply f.toHom.map_rel
             exact hxy
 
-/- The target decomposition. -/
 
-/-- Vertices of degree at least three. -/
-def highVertices {α : Type u} [Fintype α] (H : SimpleGraph α) : Finset α := by
-  classical
-  exact univ.filter fun x ↦ 3 ≤ H.degree x
+/- A maximal independent core contains every vertex of degree at least three. -/
+open scoped Classical
+section
+variable {α : Type u} [Fintype α]
 
-lemma highVertices_independent {α : Type u} [Fintype α] (H : SimpleGraph α)
-    (hH : NoAdjacentHighDegree H) : H.IsIndepSet (highVertices H) := by
-  classical
-  intro x hx y hy hxy hxy'
-  have hxdeg : 3 ≤ H.degree x := by simpa [highVertices] using hx
-  have hydeg : 3 ≤ H.degree y := by simpa [highVertices] using hy
-  rcases hH hxy' with hxlt | hylt <;> omega
+def highVertices (H : SimpleGraph α) : Finset α := univ.filter fun x => 3 ≤ H.degree x
 
-/-- Extend the high-degree vertices to a maximal independent set.  Maximality
-implies that every outside vertex has a neighbour in it. -/
-lemma exists_independent_core {α : Type u} [Fintype α] (H : SimpleGraph α)
-    (hH : NoAdjacentHighDegree H) :
-    ∃ W : Finset α,
-      highVertices H ⊆ W ∧ H.IsIndepSet W ∧
+lemma exists_independent_core (H : SimpleGraph α) (hH : NoAdjacentHighDegree H) :
+    ∃ W : Finset α, highVertices H ⊆ W ∧ H.IsIndepSet W ∧
         ∀ x ∉ W, ∃ w ∈ W, H.Adj x w := by
-  classical
-  let C : Finset (Finset α) := univ.powerset.filter fun W ↦
-    highVertices H ⊆ W ∧ H.IsIndepSet W
-  have hC : C.Nonempty := by
-    refine ⟨highVertices H, ?_⟩
-    simp only [C, mem_filter, mem_powerset, subset_univ, true_and]
-    exact ⟨Subset.rfl, highVertices_independent H hH⟩
-  obtain ⟨W, hWmax⟩ := C.exists_maximalFor card hC
-  have hWmem : W ∈ C := hWmax.1
-  have hWprops : highVertices H ⊆ W ∧ H.IsIndepSet W := by
-    simpa only [C, mem_filter, mem_powerset, mem_univ, subset_univ, true_and]
-      using hWmem
-  refine ⟨W, hWprops.1, hWprops.2, ?_⟩
+  let C := (univ : Finset (Finset α)).filter fun W => highVertices H ⊆ W ∧ H.IsIndepSet W
+  have hc : highVertices H ∈ C := by
+    refine mem_filter.mpr ⟨mem_univ _, Subset.rfl, ?_⟩
+    intro x hx y hy _ e
+    simp [highVertices] at hx hy
+    rcases hH e with h|h <;> omega
+  obtain ⟨W, hW, hm⟩ := C.exists_maximalFor card ⟨_,hc⟩
+  obtain ⟨high,ind⟩ := (mem_filter.mp hW).2
+  refine ⟨W,high,ind,?_⟩
   intro x hx
-  by_contra hn
-  push Not at hn
-  have hind : H.IsIndepSet (↑(insert x W) : Set α) := by
-    intro a ha b hb hab hab'
+  by_contra! none
+  have h : insert x W ∈ C := by
+    refine mem_filter.mpr ⟨mem_univ _, high.trans (subset_insert _ _), ?_⟩
+    intro a ha b hb ne e
     simp only [coe_insert, Set.mem_insert_iff] at ha hb
     rcases ha with rfl | ha <;> rcases hb with rfl | hb
-    · exact hab rfl
-    · exact hn b hb hab'
-    · exact hn a ha hab'.symm
-    · exact hWprops.2 ha hb hab hab'
-  have hin : insert x W ∈ C := by
-    simp only [C, mem_filter, mem_powerset, subset_univ, true_and]
-    exact ⟨hWprops.1.trans (subset_insert _ _), hind⟩
-  have hle : W.card ≤ (insert x W).card := by
-    rw [card_insert_of_notMem hx]
+    · exact ne rfl
+    · exact none _ hb e
+    · exact none _ ha e.symm
+    · exact ind ha hb ne e
+  have := hm h (card_le_card (subset_insert _ _))
+  rw [card_insert_of_notMem hx] at this
+  omega
+
+abbrev Outside (W : Finset α) := {x : α // x ∉ W}
+
+variable (H : SimpleGraph α) (W : Finset α)
+  (dom : ∀ x ∉ W, ∃ w ∈ W, H.Adj x w)
+
+def coreAnchor (dom : ∀ x ∉ W, ∃ w ∈ W, H.Adj x w) (x : Outside W) : W :=
+  ⟨(dom x x.property).choose, (dom x x.property).choose_spec.1⟩
+
+omit [Fintype α] in
+lemma coreAnchor_adj (x : Outside W) :
+    H.Adj x (coreAnchor H W dom x) := (dom x x.property).choose_spec.2
+
+/-- All neighbours of x except its anchor coincide. This covers the second
+core neighbour and the possible outside partner with a single lemma. -/
+lemma uniqueOther (high : highVertices H ⊆ W) (x : Outside W) {y z : α}
+    (hy : H.Adj x y) (hz : H.Adj x z)
+    (ay : y ≠ coreAnchor H W dom x) (az : z ≠ coreAnchor H W dom x) : y = z := by
+  have lo : H.degree x < 3 := by
+    by_contra! h
+    exact x.property (high (by simp [highVertices,h]))
+  have h : ((H.neighborFinset x).erase (coreAnchor H W dom x)).card ≤ 1 := by
+    rw [card_erase_of_mem ((H.mem_neighborFinset _ _).mpr (coreAnchor_adj H W dom x)),
+      SimpleGraph.card_neighborFinset_eq_degree]
     omega
-  have hback := hWmax.2 hin hle
-  rw [card_insert_of_notMem hx] at hback
-  omega
+  exact card_le_one.mp h y (by simp [hy,ay]) z (by simp [hz,az])
 
-/-- Neighbours of `x` which lie outside the core set. -/
-def outsideNeighbors {α : Type u} [Fintype α]
-    (H : SimpleGraph α) (W : Finset α) (x : α) : Finset α := by
-  classical
-  exact H.neighborFinset x \ W
+def secondAnchor (dom : ∀ x ∉ W, ∃ w ∈ W, H.Adj x w) (x : Outside W) : W :=
+  if h : ∃ w : W, H.Adj x w ∧ w ≠ coreAnchor H W dom x then h.choose
+  else coreAnchor H W dom x
 
-/-- Every outside vertex has at most one outside neighbour. -/
-lemma outsideNeighbors_card_le_one {α : Type u} [Fintype α]
-    (H : SimpleGraph α) (W : Finset α)
-    (hhigh : highVertices H ⊆ W)
-    (hdom : ∀ x ∉ W, ∃ w ∈ W, H.Adj x w)
-    {x : α} (hx : x ∉ W) : (outsideNeighbors H W x).card ≤ 1 := by
-  classical
-  have hxlow : H.degree x < 3 := by
-    have hxnh : x ∉ highVertices H := fun h ↦ hx (hhigh h)
-    simpa [highVertices] using hxnh
-  obtain ⟨w, hwW, hxw⟩ := hdom x hx
-  have hinter : 1 ≤ (H.neighborFinset x ∩ W).card := by
-    apply card_pos.mpr
-    exact ⟨w, mem_inter.mpr ⟨by simpa, hwW⟩⟩
-  have hsplit := card_sdiff_add_card_inter (H.neighborFinset x) W
-  change (H.neighborFinset x \ W).card ≤ 1
-  rw [SimpleGraph.card_neighborFinset_eq_degree] at hsplit
-  omega
+lemma core_neighbour_cases (high : highVertices H ⊆ W) (x : Outside W) (w : W)
+    (hw : H.Adj x w) : w = coreAnchor H W dom x ∨ w = secondAnchor H W dom x := by
+  by_cases e : w = coreAnchor H W dom x
+  · exact Or.inl e
+  have h : ∃ v : W, H.Adj x v ∧ v ≠ coreAnchor H W dom x := ⟨w,hw,e⟩
+  rw [secondAnchor, dif_pos h]
+  exact Or.inr (Subtype.ext (uniqueOther H W dom high x hw h.choose_spec.1
+    (e ∘ Subtype.ext) (h.choose_spec.2 ∘ Subtype.ext)))
 
-/-- The type of vertices outside a chosen core set. -/
-abbrev Outside {α : Type u} (W : Finset α) := {x : α // x ∉ W}
+lemma paired_unique_anchor (high : highVertices H ⊆ W) (x y : Outside W)
+    (e : H.Adj x y) (w : W) (hw : H.Adj x w) : w = coreAnchor H W dom x := by
+  by_contra ne
+  have h := uniqueOther H W dom high x e hw (fun h => y.property (h ▸ (coreAnchor H W dom x).property))
+    (ne ∘ Subtype.ext)
+  exact y.property (h ▸ w.property)
 
-lemma outside_degree_le_two {α : Type u} [Fintype α]
-    (H : SimpleGraph α) (W : Finset α) (hhigh : highVertices H ⊆ W)
-    (x : Outside W) : (by classical exact H.degree x ≤ 2) := by
-  classical
-  have hxnh : (x : α) ∉ highVertices H := fun hx ↦ x.property (hhigh hx)
-  have hxlt : H.degree x < 3 := by simpa [highVertices] using hxnh
-  omega
-
-/-- A fixed neighbour in `W` for each outside vertex. -/
-def coreAnchor {α : Type u} [Fintype α] (H : SimpleGraph α) (W : Finset α)
-    (hdom : ∀ x ∉ W, ∃ w ∈ W, H.Adj x w) (x : Outside W) : W :=
-  ⟨(hdom x x.property).choose, (hdom x x.property).choose_spec.1⟩
-
-lemma coreAnchor_adj {α : Type u} [Fintype α] (H : SimpleGraph α) (W : Finset α)
-    (hdom : ∀ x ∉ W, ∃ w ∈ W, H.Adj x w) (x : Outside W) :
-    H.Adj x (coreAnchor H W hdom x) :=
-  (hdom x x.property).choose_spec.2
-
-/-- Other core neighbours of `x`, after removing its fixed anchor. -/
-def otherCoreNeighbors {α : Type u} [Fintype α] (H : SimpleGraph α)
-    (W : Finset α) (hdom : ∀ x ∉ W, ∃ w ∈ W, H.Adj x w)
-    (x : Outside W) : Finset W := by
-  classical
-  exact univ.filter fun w ↦ w ≠ coreAnchor H W hdom x ∧ H.Adj x w
-
-lemma otherCoreNeighbors_card_le_one {α : Type u} [Fintype α]
-    (H : SimpleGraph α) (W : Finset α) (hhigh : highVertices H ⊆ W)
-    (hdom : ∀ x ∉ W, ∃ w ∈ W, H.Adj x w) (x : Outside W) :
-    (otherCoreNeighbors H W hdom x).card ≤ 1 := by
-  classical
-  rw [card_le_one]
-  intro a ha b hb
-  simp only [otherCoreNeighbors, mem_filter, mem_univ, true_and] at ha hb
-  by_contra hab
-  have ha0 : (a : α) ≠ coreAnchor H W hdom x := by
-    exact fun he ↦ ha.1 (Subtype.ext he)
-  have hb0 : (b : α) ≠ coreAnchor H W hdom x := by
-    exact fun he ↦ hb.1 (Subtype.ext he)
-  have habv : (a : α) ≠ b := fun he ↦ hab (Subtype.ext he)
-  let T : Finset α :=
-    {(a : α), (b : α), (coreAnchor H W hdom x : α)}
-  have hTcard : T.card = 3 := by simp [T, ha0, hb0, habv]
-  have hTsub : T ⊆ H.neighborFinset x := by
-    intro y hy
-    simp only [T, mem_insert, mem_singleton] at hy
-    rcases hy with rfl | rfl | rfl
-    · simpa using ha.2
-    · simpa using hb.2
-    · simpa using coreAnchor_adj H W hdom x
-  have hle := card_le_card hTsub
-  rw [hTcard, SimpleGraph.card_neighborFinset_eq_degree] at hle
-  exact (not_lt_of_ge (outside_degree_le_two H W hhigh x)) hle
-
-/-- The possible second core neighbour, or the anchor again when none exists. -/
-def secondAnchor {α : Type u} [Fintype α] (H : SimpleGraph α)
-    (W : Finset α) (hdom : ∀ x ∉ W, ∃ w ∈ W, H.Adj x w)
-    (x : Outside W) : W :=
-  if h : (otherCoreNeighbors H W hdom x).Nonempty then h.choose
-  else coreAnchor H W hdom x
-
-lemma core_neighbour_cases {α : Type u} [Fintype α]
-    (H : SimpleGraph α) (W : Finset α) (hhigh : highVertices H ⊆ W)
-    (hdom : ∀ x ∉ W, ∃ w ∈ W, H.Adj x w)
-    (x : Outside W) (w : W) (hxw : H.Adj x w) :
-    w = coreAnchor H W hdom x ∨ w = secondAnchor H W hdom x := by
-  classical
-  by_cases hw : w = coreAnchor H W hdom x
-  · exact Or.inl hw
-  · right
-    have hwmem : w ∈ otherCoreNeighbors H W hdom x := by
-      simp [otherCoreNeighbors, hw, hxw]
-    have hne : (otherCoreNeighbors H W hdom x).Nonempty := ⟨w, hwmem⟩
-    rw [secondAnchor, dif_pos hne]
-    exact (card_le_one.mp (otherCoreNeighbors_card_le_one H W hhigh hdom x))
-      w hwmem hne.choose hne.choose_spec
-
+end
 /-- Common neighbours of two host vertices. -/
 def commonNeighbours {β : Type v} [Fintype β]
     (G : SimpleGraph β) (a b : β) : Finset β := by
@@ -446,80 +319,32 @@ lemma auxiliary_adj {N n : ℕ} (G : SimpleGraph (Fin N))
   · rintro ⟨hne, hab⟩
     exact ⟨hne, Or.inl hab⟩
 
-/-- Vertices of degree at least `3n−1` produce an auxiliary graph
-with no independent triple. -/
-lemma auxiliary_noIndependentTriple {n : ℕ} (G : SimpleGraph (Fin (6 * n - 2)))
-    (U : Finset (Fin (6 * n - 2)))
-    (hdense : by classical exact ∀ u ∈ U, 3 * n - 1 ≤ G.degree u) :
-    NoIndependentTriple (auxiliaryGraph G n U) := by
-  classical
-  let _ : DecidableEq (Fin (6 * n - 2)) := Classical.decEq _
-  let _ : DecidableRel G.Adj := Classical.decRel _
-  intro a b c hab hac hbc
-  by_contra hn
-  push Not at hn
-  rcases hn with ⟨hnab, hnac, hnbc⟩
-  have hiab : (commonNeighbours G a b).card < n := by
-    exact Nat.lt_of_not_ge fun h ↦
-      hnab ((auxiliary_adj G U a b).2 ⟨hab, h⟩)
-  have hiac : (commonNeighbours G a c).card < n := by
-    exact Nat.lt_of_not_ge fun h ↦
-      hnac ((auxiliary_adj G U a c).2 ⟨hac, h⟩)
-  have hibc : (commonNeighbours G b c).card < n := by
-    exact Nat.lt_of_not_ge fun h ↦
-      hnbc ((auxiliary_adj G U b c).2 ⟨hbc, h⟩)
-  let A := G.neighborFinset (a : Fin (6 * n - 2))
-  let B := G.neighborFinset (b : Fin (6 * n - 2))
-  let C := G.neighborFinset (c : Fin (6 * n - 2))
-  have hA : 3 * n - 1 ≤ A.card := by
-    simpa [A, SimpleGraph.card_neighborFinset_eq_degree] using hdense a a.property
-  have hB : 3 * n - 1 ≤ B.card := by
-    simpa [B, SimpleGraph.card_neighborFinset_eq_degree] using hdense b b.property
-  have hC : 3 * n - 1 ≤ C.card := by
-    simpa [C, SimpleGraph.card_neighborFinset_eq_degree] using hdense c c.property
-  have hiAB : (A ∩ B).card < n := by simpa [A, B, commonNeighbours] using hiab
-  have hiAC : (A ∩ C).card < n := by simpa [A, C, commonNeighbours] using hiac
-  have hiBC : (B ∩ C).card < n := by simpa [B, C, commonNeighbours] using hibc
-  have hABeq := card_union_add_card_inter A B
-  have hABClimit : ((A ∪ B) ∩ C).card ≤ (A ∩ C).card + (B ∩ C).card := by
+
+/-- Each of the two colours is tested against D, half the size of the host.
+Only n−2 common neighbours are needed for two distinct core vertices. -/
+lemma auxiliary_noIndependentTriple {n D : ℕ} (hD : 3*n ≤ D+6)
+    (G : SimpleGraph (Fin (2*D))) (U : Finset (Fin (2*D)))
+    (dense : ∀ u ∈ U, D ≤ G.degree u) :
+    NoIndependentTriple (auxiliaryGraph G (n-2) U) := by
+  let _ : DecidableEq (Fin (2*D)) := Classical.decEq _
+  intro a b c ab ac bc
+  simp only [auxiliary_adj, commonNeighbours]
+  by_contra! h
+  let A (x : U) := G.neighborFinset x
+  have large (x : U) : D ≤ (A x).card := dense x x.property
+  have ha := large a
+  have hb := large b
+  have hc := large c
+  have h₁ := card_union_add_card_inter (A a) (A b)
+  have h₂ := card_union_add_card_inter (A a ∪ A b) (A c)
+  have h₃ : ((A a ∪ A b) ∩ A c).card ≤ (A a ∩ A c).card + (A b ∩ A c).card := by
     rw [union_inter_distrib_right]
     exact card_union_le _ _
-  have hABCeq := card_union_add_card_inter (A ∪ B) C
-  have hABCupper : ((A ∪ B) ∪ C).card ≤ 6 * n - 2 := by
-    calc
-      ((A ∪ B) ∪ C).card ≤ (univ : Finset (Fin (6 * n - 2))).card :=
-        card_le_card (subset_univ _)
-      _ = 6 * n - 2 := by simp
+  have h₄ : (A a ∪ A b ∪ A c).card ≤ 2*D := by simpa using card_le_univ (A a ∪ A b ∪ A c)
+  have hab : (A a ∩ A b).card < n-2 := h.1 ab
+  have hac : (A a ∩ A c).card < n-2 := h.2.1 ac
+  have hbc : (A b ∩ A c).card < n-2 := h.2.2 bc
   omega
-
-lemma paired_unique_anchor {α : Type u} [Fintype α]
-    (H : SimpleGraph α) (W : Finset α) (hhigh : highVertices H ⊆ W)
-    (hdom : ∀ x ∉ W, ∃ w ∈ W, H.Adj x w)
-    (x y : Outside W) (hxy : H.Adj x y) (w : W) (hxw : H.Adj x w) :
-    w = coreAnchor H W hdom x := by
-  classical
-  by_contra hw
-  have haw : (coreAnchor H W hdom x : α) ≠ w :=
-    fun h ↦ hw (Subtype.ext h.symm)
-  have hay : (coreAnchor H W hdom x : α) ≠ y := by
-    intro h
-    exact y.property (h ▸ (coreAnchor H W hdom x).property)
-  have hwy : (w : α) ≠ y := by
-    intro h
-    exact y.property (h ▸ w.property)
-  let T : Finset α :=
-    {(coreAnchor H W hdom x : α), (w : α), (y : α)}
-  have hTcard : T.card = 3 := by simp [T, haw, hay, hwy]
-  have hTsub : T ⊆ H.neighborFinset x := by
-    intro z hz
-    simp only [T, mem_insert, mem_singleton] at hz
-    rcases hz with rfl | rfl | rfl
-    · simpa using coreAnchor_adj H W hdom x
-    · simpa using hxw
-    · simpa using hxy
-  have hc := card_le_card hTsub
-  rw [hTcard, SimpleGraph.card_neighborFinset_eq_degree] at hc
-  exact (not_lt_of_ge (outside_degree_le_two H W hhigh x)) hc
 
 /-- If the complementary colour contains no target copy, every set of at
 least target order contains an edge in the present colour. -/
@@ -581,21 +406,26 @@ private def Fits (H : SimpleGraph (Fin n)) (G : SimpleGraph (Fin N))
     (W : Finset (Fin n)) (φ : W → Fin N) (x : Outside W) (z : Fin N) : Prop :=
   ∀ w : W, H.Adj x w → G.Adj z (φ w)
 
-/-- Complete a placement when each individual or pair has an available image
-after deletion of any fewer than n host vertices. -/
+
+/-- Extend an embedding of the core. For a pair two slots are still
+vacant. Every set of used host vertices contains every core image. -/
 private theorem complete [Nonempty (Fin N)]
     (hW : H.IsIndepSet W) (high : highVertices H ⊆ W)
     (dom : ∀ x ∉ W, ∃ w ∈ W, H.Adj x w) (inj : Function.Injective φ)
     (one : ∀ x : Outside W, ∀ used : Finset (Fin N), used.card < n →
-      ∃ z ∉ used, Fits H G W φ x z)
-    (two : ∀ x y : Outside W, H.Adj x y → ∀ used : Finset (Fin N), used.card < n →
+      (∀ w, φ w ∈ used) → ∃ z ∉ used, Fits H G W φ x z)
+    (two : ∀ x y : Outside W, H.Adj x y → ∀ used : Finset (Fin N), used.card + 2 ≤ n →
+      (∀ w, φ w ∈ used) →
       ∃ z ∉ used, ∃ t ∉ used, G.Adj z t ∧ Fits H G W φ x z ∧ Fits H G W φ y t) :
     HasCopy H G := by
   have uniqueMate (x : Outside W) {y z : Fin n} (hy : y ∉ W) (hz : z ∉ W)
-      (ey : H.Adj x y) (ez : H.Adj x z) : y = z := by
-    exact card_le_one.mp (outsideNeighbors_card_le_one H W high dom x.property)
-      y (by simp [outsideNeighbors,hy,ey]) z (by simp [outsideNeighbors,hz,ez])
-  have fill (S : Finset (Fin n)) : Nonempty (Partial H G W φ S) := by
+      (ey : H.Adj x y) (ez : H.Adj x z) : y = z :=
+    uniqueOther H W dom high x ey ez
+      (fun h => hy (h ▸ (coreAnchor H W dom x).property))
+      (fun h => hz (h ▸ (coreAnchor H W dom x).property))
+  have cover {S : Finset (Fin n)} (p : Partial H G W φ S) (hs : W ⊆ S) (w : W) :
+      φ w ∈ S.image p.f := mem_image.mpr ⟨w,hs w.property,p.core w⟩
+  have fill (S : Finset (Fin n)) (hs : W ⊆ S) : Nonempty (Partial H G W φ S) := by
     induction S using Finset.strongInductionOn with
     | _ S ih =>
       by_cases sub : S ⊆ W
@@ -609,17 +439,17 @@ private theorem complete [Nonempty (Fin N)]
       let x : Outside W := ⟨i,hw⟩
       let T := S.erase i
       have ht : T ⊂ S := erase_ssubset hi
-      have fresh {R : Finset (Fin n)} (p : Partial H G W φ R) (h : R ⊂ S) :
-          (R.image p.f).card < n := by
-        have hs : S.card ≤ n := by simpa using card_le_univ S
-        exact lt_of_le_of_lt card_image_le ((card_lt_card h).trans_le hs)
+      have htW : W ⊆ T := subset_erase.mpr ⟨hs,hw⟩
+      have htN : T.card < n := (card_lt_card ht).trans_le (by simpa using card_le_univ S)
       by_cases mate : ∃ j ∈ T, j ∉ W ∧ H.Adj i j
       · obtain ⟨j,hj,hw',e⟩ := mate
         let y : Outside W := ⟨j,hw'⟩
         let R := T.erase j
-        have hr : R ⊂ S := (erase_ssubset hj).trans ht
-        obtain ⟨p⟩ := ih R hr
-        obtain ⟨z,hz,t,ht',hzt,fx,fy⟩ := two x y e _ (fresh p hr)
+        have hr : R ⊂ T := erase_ssubset hj
+        have hrW : W ⊆ R := subset_erase.mpr ⟨htW,hw'⟩
+        obtain ⟨p⟩ := ih R (hr.trans ht) hrW
+        have less := (card_image_le (f := p.f) (s := R)).trans_lt (card_lt_card hr)
+        obtain ⟨z,hz,t,ht',hzt,fx,fy⟩ := two x y e _ (by omega) (cover p hrW)
         have gy (u) (hu : u ∈ R) (ey : H.Adj j u) : G.Adj t (p.f u) := by
           by_cases uw : u ∈ W
           · have g := fy ⟨u,uw⟩ ey
@@ -629,7 +459,7 @@ private theorem complete [Nonempty (Fin N)]
           have put' := put p hw' ht' gy
           rw [show insert j R = T from insert_erase hj] at put'
           exact put'
-        obtain ⟨q,hq,same⟩ := hq' 
+        obtain ⟨q,hq,same⟩ := hq'
         have zfree : z ∉ T.image q.f := by
           intro hz'
           obtain ⟨u,hu,he⟩ := mem_image.mp hz'
@@ -646,8 +476,8 @@ private theorem complete [Nonempty (Fin N)]
         obtain ⟨q',_⟩ := put q hw zfree gx
         rw [show insert i T = S from insert_erase hi] at q'
         exact ⟨q'⟩
-      · obtain ⟨p⟩ := ih T ht
-        obtain ⟨z,hz,fx⟩ := one x _ (fresh p ht)
+      · obtain ⟨p⟩ := ih T ht htW
+        obtain ⟨z,hz,fx⟩ := one x _ (card_image_le.trans_lt htN) (cover p htW)
         have gx (u) (hu : u ∈ T) (ex : H.Adj i u) : G.Adj z (p.f u) := by
           have uw : u ∈ W := by_contra fun h => mate ⟨u,hu,h,ex⟩
           have g := fx ⟨u,uw⟩ ex
@@ -655,12 +485,20 @@ private theorem complete [Nonempty (Fin N)]
         obtain ⟨q,_⟩ := put p hw hz gx
         rw [show insert i T = S from insert_erase hi] at q
         exact ⟨q⟩
-  obtain ⟨p⟩ := fill univ
+  obtain ⟨p⟩ := fill univ (subset_univ _)
   exact ⟨{ toHom := { toFun := p.f, map_rel' := fun {_ _} => p.adj (mem_univ _) (mem_univ _) },
            injective' := fun {_ _} => p.inj (mem_univ _) (mem_univ _) }⟩
 
 end
 open scoped Classical
+
+
+/-- A used vertex outside a pool costs no place in that pool. -/
+private lemma room {β : Type} [DecidableEq β] (A S : Finset β) {v : β}
+    (hv : v ∈ S) (ha : v ∉ A) : A.card + 1 ≤ (A \ S).card + S.card := by
+  rw [card_sdiff_add_card]
+  exact card_lt_card ((ssubset_iff_of_subset subset_union_left).mpr
+    ⟨v, mem_union_right _ hv,ha⟩)
 
 /-- If neither colour contains H, any two sufficiently large sets have an
 edge of the first colour between them. The sets are allowed to overlap. -/
@@ -669,7 +507,7 @@ private lemma cross_edge {n N : ℕ} [Nonempty (Fin N)]
     (hW : H.IsIndepSet W) (high : highVertices H ⊆ W)
     (dom : ∀ x ∉ W, ∃ w ∈ W, H.Adj x w)
     (red : ¬ HasCopy H G) (blue : ¬ HasCopy H Gᶜ) (A B : Finset (Fin N))
-    (ha : 2*n ≤ A.card) (hb : 2*n ≤ B.card) :
+    (hw : W.card + 2 ≤ n) (ha : 2*n ≤ A.card + 3) (hb : 2*n ≤ B.card + 3) :
     ∃ z ∈ A, ∃ t ∈ B, G.Adj z t := by
   by_contra! none
   have small : (B ∩ A).card < n := by
@@ -678,7 +516,6 @@ private lemma cross_edge {n N : ℕ} [Nonempty (Fin N)]
     exact none a (mem_inter.mp h₁).2 b (mem_inter.mp h₂).1 e
   have large : W.card ≤ (B \ A).card := by
     have := card_sdiff_add_card_inter B A
-    have : W.card ≤ n := by simpa using card_le_univ W
     omega
   let f : W ↪ (B \ A : Finset _) :=
     (Function.Embedding.nonempty_of_card_le (by simpa only [Fintype.card_coe] using large)).some
@@ -688,30 +525,30 @@ private lemma cross_edge {n N : ℕ} [Nonempty (Fin N)]
     intro w _
     have hw := mem_sdiff.mp (f w).property
     exact ⟨fun h => hw.2 (show φ w ∈ A by rw [← h];exact hz), none z hz _ hw.1⟩
-  have room (used : Finset (Fin N)) (hu : used.card < n) : n < (A \ used).card := by
-    have := card_sdiff_add_card_inter A used
-    have := card_le_card (inter_subset_right (s₁ := A) (s₂ := used))
-    omega
+  have space (x : Outside W) (S : Finset (Fin N)) (cov : ∀ w, φ w ∈ S) :
+      A.card + 1 ≤ (A \ S).card + S.card :=
+    room A S (cov (coreAnchor H W dom x)) (mem_sdiff.mp (f _).property).2
   apply blue
   apply complete hW high dom inj
-  · intro x used hu
-    obtain ⟨z,hz⟩ := card_pos.mp (Nat.zero_lt_of_lt (room used hu))
+  · intro x used hu cov
+    have := space x used cov
+    obtain ⟨z,hz⟩ := card_pos.mp (show 0 < (A \ used).card by omega)
     exact ⟨z,(mem_sdiff.mp hz).2,fit x z (mem_sdiff.mp hz).1⟩
-  · intro x y _ used hu
+  · intro x y _ used hu cov
+    have := space x used cov
     obtain ⟨z,hz,t,ht,e⟩ := exists_edge_of_no_compl_copy H Gᶜ (by simpa using red)
-      _ (room used hu).le
+      (A \ used) (by omega)
     exact ⟨z,(mem_sdiff.mp hz).2,t,(mem_sdiff.mp ht).2,e,
       fit x z (mem_sdiff.mp hz).1,fit y t (mem_sdiff.mp ht).1⟩
 
-theorem oneColorRamsey {n : ℕ} (H : SimpleGraph (Fin n))
-    (hH : NoAdjacentHighDegree H) (G : SimpleGraph (Fin (6 * n - 2)))
-    (U : Finset (Fin (6 * n - 2))) (hU : U.card = 3 * n - 1)
-    (dense : ∀ u ∈ U, 3 * n - 1 ≤ G.degree u) :
+theorem oneColorRamsey {n D : ℕ} (H : SimpleGraph (Fin n)) (hH : NoAdjacentHighDegree H)
+    (hN : 2*n ≤ D) (hD : 3*n ≤ D+6) (G : SimpleGraph (Fin (2*D)))
+    (U : Finset (Fin (2*D))) (hU : D ≤ U.card) (dense : ∀ u ∈ U, D ≤ G.degree u) :
     HasCopy H G ∨ HasCopy H Gᶜ := by
   by_cases hn : n = 0
   · subst n
     exact Or.inl SimpleGraph.IsContained.of_isEmpty
-  let _ : Nonempty (Fin (6 * n - 2)) := ⟨⟨0,by omega⟩⟩
+  let _ : Nonempty (Fin (2*D)) := ⟨⟨0,by omega⟩⟩
   by_contra bad
   obtain ⟨red,blue⟩ := not_or.mp bad
   obtain ⟨W,high,hW,dom⟩ := exists_independent_core H hH
@@ -732,93 +569,81 @@ theorem oneColorRamsey {n : ℕ} (H : SimpleGraph (Fin n))
       simp [Outside, Fintype.card_subtype_compl]
     omega
   have hs : 2 * edgeCount K + Fintype.card W ≤ Fintype.card U := by
-    rw [Fintype.card_coe,Fintype.card_coe,hU]
+    rw [Fintype.card_coe,Fintype.card_coe]
     have : W.card ≤ n := by simpa using card_le_univ W
     omega
-  obtain ⟨e⟩ := sparse_target_embedding K _ (auxiliary_noIndependentTriple G U dense) hs
+  obtain ⟨e⟩ := sparse_target_embedding K _ (auxiliary_noIndependentTriple hD G U dense) hs
   let φ (w : W) := (e w).val
   have inj : Function.Injective φ := fun _ _ h => e.injective (Subtype.ext h)
-  have many (w : W) : 3 * n - 1 ≤ (G.neighborFinset (φ w)).card := by
-    rw [SimpleGraph.card_neighborFinset_eq_degree]
-    exact dense _ (e w).property
-  have both (x : Outside W) : n ≤ (commonNeighbours G (φ (a x)) (φ (b x))).card := by
-    by_cases same : a x = b x
-    · have eq : commonNeighbours G (φ (b x)) (φ (b x)) = G.neighborFinset (φ (b x)) := by
-        ext z
-        simp [mem_commonNeighbors]
-      rw [same,eq]
-      exact le_trans (by omega) (many (b x))
-    have adj : K.Adj (a x) (b x) :=
-      ⟨mem_image.mpr ⟨x,mem_univ _,rfl⟩,same⟩
-    exact ((auxiliary_adj G U _ _).mp (e.toHom.map_rel adj)).2
+  have many (w : W) : D ≤ (G.neighborFinset (φ w)).card := dense _ (e w).property
   apply red
   apply complete hW high dom inj
-  · intro x used hu
-    obtain ⟨z,hz,hzu⟩ := not_subset.mp
-      (show ¬ commonNeighbours G (φ (a x)) (φ (b x)) ⊆ used from
-        fun h => (both x).not_gt ((card_le_card h).trans_lt hu))
+  · intro x used hu cov
+    let A := commonNeighbours G (φ (a x)) (φ (b x))
+    have free : ¬ A ⊆ used := by
+      intro sub
+      by_cases same : a x = b x
+      · have ht := card_le_card sub
+        unfold A at ht
+        rw [same] at ht
+        have he : commonNeighbours G (φ (b x)) (φ (b x)) = G.neighborFinset (φ (b x)) := by
+          ext z
+          simp [mem_commonNeighbors]
+        rw [he] at ht
+        have := many (b x)
+        omega
+      have adj : K.Adj (a x) (b x) := ⟨mem_image.mpr ⟨x,mem_univ _,rfl⟩,same⟩
+      have low : n-2 ≤ A.card := ((auxiliary_adj G U _ _).mp (e.toHom.map_rel adj)).2
+      have ha : φ (a x) ∉ insert (φ (b x)) A := by
+        simp [A, mem_commonNeighbors, inj.ne same]
+      have hb : φ (b x) ∉ A := by simp [A,mem_commonNeighbors]
+      have le := card_le_card (insert_subset (cov (a x)) (insert_subset (cov (b x)) sub))
+      rw [card_insert_of_notMem ha, card_insert_of_notMem hb] at le
+      omega
+    obtain ⟨z,hz,hzu⟩ := not_subset.mp free
     have pair := (mem_commonNeighbors _ _ _ _).mp hz
     refine ⟨z,hzu,?_⟩
     intro w hw
-    rcases core_neighbour_cases H W high dom x w hw with rfl|rfl
+    rcases core_neighbour_cases H W dom high x w hw with rfl|rfl
     · exact pair.1.symm
     · exact pair.2.symm
-  · intro x y hxy used hu
+  · intro x y hxy used hu cov
     let P (u : Outside W) := G.neighborFinset (φ (a u)) \ used
-    have many' (u : Outside W) : 2*n ≤ (P u).card := by
+    have many' (u : Outside W) : 2*n ≤ (P u).card + 3 := by
       have h := many (a u)
-      have := card_sdiff_add_card_inter (G.neighborFinset (φ (a u))) used
-      have : (G.neighborFinset (φ (a u)) ∩ used).card ≤ used.card :=
-        card_le_card inter_subset_right
+      have := room (G.neighborFinset (φ (a u))) used (cov (a u)) (by simp)
       unfold P
       omega
-    obtain ⟨z,hz,t,ht,hzt⟩ := cross_edge H G W hW high dom red blue _ _ (many' x) (many' y)
+    have hw : W.card + 2 ≤ n := by
+      have h : (univ.image φ).card ≤ used.card :=
+        card_le_card (image_subset_iff.mpr fun w _ => cov w)
+      rw [card_image_of_injective _ inj, card_univ, Fintype.card_coe] at h
+      omega
+    obtain ⟨z,hz,t,ht,hzt⟩ := cross_edge H G W hW high dom red blue _ _ hw (many' x) (many' y)
     have fit (u v : Outside W) (uv : H.Adj u v) (z) (hz : z ∈ P u) : Fits H G W φ u z := by
       intro w hw
-      rw [paired_unique_anchor H W high dom u v uv w hw]
+      rw [paired_unique_anchor H W dom high u v uv w hw]
       exact ((G.mem_neighborFinset _ _).mp (mem_sdiff.mp hz).1).symm
     exact ⟨z,(mem_sdiff.mp hz).2,t,(mem_sdiff.mp ht).2,hzt,
       fit x y hxy z hz,fit y x hxy.symm t ht⟩
-/-- Erdős Problem 800, with the smaller explicit constant: every graph on
-`n` vertices with no adjacent pair of degree at least three has diagonal
-Ramsey number at most `6n−2`. -/
-theorem erdos_800 (n : ℕ) (H : SimpleGraph (Fin n))
-    (hH : NoAdjacentHighDegree H) : RamseyFor H (6 * n - 2) := by
-  classical
+
+
+/-- The order of the host can be twice any D satisfying these two inequalities. -/
+theorem erdos_800 (n D : ℕ) (H : SimpleGraph (Fin n)) (hH : NoAdjacentHighDegree H)
+    (hN : 2*n ≤ D) (hD : 3*n ≤ D+6) : RamseyFor H (2*D) := by
   intro G
-  by_cases hn : n = 0
-  · subst n
-    left
-    exact SimpleGraph.IsContained.of_isEmpty
-  let D : Finset (Fin (6 * n - 2)) := univ.filter fun v ↦ 3 * n - 1 ≤ G.degree v
-  by_cases hD : 3 * n - 1 ≤ D.card
-  · obtain ⟨U, hUD, hUcard⟩ := exists_subset_card_eq hD
-    have hdense : ∀ u ∈ U, 3 * n - 1 ≤ G.degree u := by
-      intro u hu
-      have huD := hUD hu
-      simpa [D] using huD
-    exact oneColorRamsey H hH G U hUcard hdense
-  · have hDlt : D.card < 3 * n - 1 := Nat.lt_of_not_ge hD
-    let B : Finset (Fin (6 * n - 2)) := univ \ D
-    have hBcard : 3 * n - 1 ≤ B.card := by
-      have heq : B.card = 6 * n - 2 - D.card := by
-        rw [show B = univ \ D by rfl, card_sdiff]
-        simp
-      omega
-    obtain ⟨U, hUB, hUcard⟩ := exists_subset_card_eq hBcard
-    let _ : DecidableRel Gᶜ.Adj := Classical.decRel _
-    have hdense : (by classical exact ∀ u ∈ U, 3 * n - 1 ≤ Gᶜ.degree u) := by
-      intro u hu
-      have huB := hUB hu
-      have huD : u ∉ D := (mem_sdiff.mp huB).2
-      have hulow : G.degree u < 3 * n - 1 := by simp [D] at huD; omega
-      rw [SimpleGraph.degree_compl]
-      simp only [Fintype.card_fin]
-      omega
-    rcases oneColorRamsey H hH Gᶜ U hUcard hdense with hblue | hred
-    · exact Or.inr hblue
-    · left
-      simpa using hred
+  let U := univ.filter fun v => D ≤ G.degree v
+  by_cases h : D ≤ U.card
+  · exact oneColorRamsey H hH hN hD G U h fun u hu => (mem_filter.mp hu).2
+  have big : D ≤ (univ \ U).card := by
+    rw [card_sdiff_of_subset (subset_univ _), card_univ, Fintype.card_fin]
+    omega
+  let _ : DecidableRel Gᶜ.Adj := Classical.decRel _
+  have dense (u) (hu : u ∈ univ \ U) : D ≤ Gᶜ.degree u := by
+    have low : G.degree u < D := by simpa [U] using (mem_sdiff.mp hu).2
+    rw [SimpleGraph.degree_compl, Fintype.card_fin]
+    omega
+  simpa only [compl_compl, or_comm] using oneColorRamsey H hH hN hD Gᶜ _ big dense
 
 end
 
@@ -826,39 +651,27 @@ end E800P
 
 namespace OMA800Bridge
 
+/-- In particular, for n ≥ 6 one may use 6n−12 vertices. -/
 theorem diagonal_bound (n : ℕ) (V : Type) [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj]
     (hV : Fintype.card V = n)
     (hG : ∀ u v, G.Adj u v → ¬(3 ≤ G.degree u ∧ 3 ≤ G.degree v)) :
-    SimpleGraph.diagonalGraphRamsey G ≤ 6*n - 2 := by
+    SimpleGraph.diagonalGraphRamsey G ≤ 2 * max (2*n) (3*n - 6) := by
   classical
   let e : V ≃ Fin n := (Fintype.equivFin V).trans (finCongr hV)
   let H : SimpleGraph (Fin n) := G.map e.toEmbedding
   let iso : G ≃g H := SimpleGraph.Iso.map e G
-  have hdeg : ∀ x : Fin n, H.degree x = G.degree (iso.symm x) := by
-    intro x
-    convert (SimpleGraph.Iso.degree_eq iso.symm x).symm
+  let _ : DecidableRel H.Adj := Classical.decRel _
   have hH : E800P.NoAdjacentHighDegree H := by
-    unfold E800P.NoAdjacentHighDegree
     intro x y hxy
-    have hxy' : G.Adj (iso.symm x) (iso.symm y) := iso.symm.map_adj_iff.mpr hxy
-    have h := hG _ _ hxy'
-    rcases not_and_or.mp h with h1 | h1
-    · left
-      have h2 : G.degree (iso.symm x) < 3 := by omega
-      convert h2 using 1
-      convert hdeg x using 2
-    · right
-      have h2 : G.degree (iso.symm y) < 3 := by omega
-      convert h2 using 1
-      convert hdeg y using 2
-  have hR := E800P.erdos_800 n H hH
-  have hle : SimpleGraph.diagonalGraphRamsey G ≤ 6 * n - 2 := by
-    apply Nat.sInf_le
-    intro C
-    rcases hR C with h | h
-    · exact Or.inl (iso.isContained.trans h)
-    · exact Or.inr (iso.isContained.trans h)
-  exact hle
+    have h := hG _ _ (iso.symm.map_adj_iff.mpr hxy)
+    have d (z) : H.degree z = G.degree (iso.symm z) := by
+      convert (iso.symm.degree_eq z).symm
+    rw [d x, d y]
+    omega
+  apply Nat.sInf_le
+  intro C
+  have hR := E800P.erdos_800 n (max (2*n) (3*n - 6)) H hH (by omega) (by omega) C
+  exact hR.imp iso.isContained.trans iso.isContained.trans
 
 end OMA800Bridge
 
@@ -866,5 +679,5 @@ theorem OMA.solution : type_of% @Erdos800.erdos_800 := by
   refine ⟨6, by norm_num, ?_⟩
   intro n V _ G _ hV hG
   have hle : SimpleGraph.diagonalGraphRamsey G ≤ 6*n :=
-    (OMA800Bridge.diagonal_bound n V G hV hG).trans (Nat.sub_le _ _)
+    (OMA800Bridge.diagonal_bound n V G hV hG).trans (by omega)
   exact_mod_cast hle
