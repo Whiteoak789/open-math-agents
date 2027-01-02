@@ -7,7 +7,8 @@ after a Git push of main had no answer.
       new or replaced, as its change, as many as its message says.
 The landing itself is tools/api_land.py's, which the merger uses: the same commits are made on GitHub from main's tree and the
 heads' files, another id ends it, then main is read again and, when it is still <main>, updated to <tip>, never forced. Only
-what a commit may look like (chain) is this file's. Two calls a batch and one more. The words printed are api_land.py's.
+what a commit may look like (chain) is this file's. Two calls a batch (its tree, on main's as base_tree, and its
+commit) and one more. Never a call that makes the trees of several (merger-api-trees). The words printed are api_land.py's.
 
 The hour: this job's own calls are in OMA_CONTENT_CALLS, at most OMA_CONTENT_HOUR of them. The other jobs' (the merger's,
 the lanes', the loop's other shards') cannot be counted from here, so main's last hour stands for them, as if each landing on it
@@ -64,13 +65,24 @@ def chain(directory, main, tip):
 
 def spent(directory, main):
     """The calls that main's landings of the last hour took at most: GitHub's own merge one; a merge of one pull request two;
-    any other commit (a group's, a batch's, a lane's, a job's) three."""
-    since, calls = int(time.time()) - 3600, 0
-    for row in git(directory, "log", "--first-parent", f"--since={since}", "--format=%cn%x09%P%x09%s", main).decode("utf-8", "replace").splitlines():
-        name, parents, subject = row.split("\t", 2)
-        ours = re.match(r"\[(batch|site|group)\] ", subject)
+    any other commit (a group's, a lane's, a job's) three. Batches one after the other, within 90 s and 12
+    at most, are one landing: two calls each and one for main."""
+    since, calls, run, last = int(time.time()) - 3600, 0, 0, 0
+
+    def landing(batches):
+        return 2 * batches + 1 if batches else 0
+
+    for row in git(directory, "log", "--first-parent", f"--since={since}", "--format=%ct%x09%cn%x09%P%x09%s", main).decode("utf-8", "replace").splitlines():
+        at, name, parents, subject = row.split("\t", 3)
+        batch = subject.startswith("[batch] ") and name != "GitHub"
+        if run and (not batch or run == 12 or abs(last - int(at)) > 90):
+            calls, run = calls + landing(run), 0
+        if batch:
+            run, last = run + 1, int(at)
+            continue
+        ours = re.match(r"\[(site|group)\] ", subject)
         calls += 1 if name == "GitHub" else 2 if len(parents.split()) == 2 and not ours else 3
-    return calls
+    return calls + landing(run)
 
 
 if __name__ == "__main__":

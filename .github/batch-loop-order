@@ -7,9 +7,10 @@ BATCH_READY_SHARE 90        # ... begun in the first 90 percent of a pass (was 7
 BATCH_BLOCKERS_PER_PASS 1   # blockers put first in a pass (was 4)
 BATCH_NOTHING_LAST 1        # batches with no file main can still take by its name: last in the pass
 BATCH_PASS_MINUTES 90       # the list and the map are read again after this long (was 45)
+BATCH_GROUP_MAX 6           # checked batches a landing takes at most (was 12): 13 calls through GitHub's API (.github/batch-api-first)
 # Kept groups (BATCH_LAND_KEEP_REFUSED, BATCH_LAND_TRY_MINUTES) are NOT set here: off until their own offline tests are reviewed.
 # One lander (BATCH_ONE_LANDER 1: the shards hand their planned groups to one job that lands them in one push,
 # tools/batch_lib.sh ol_*) is NOT set here: off. Set it only once GitHub is known to take the lander's atomic push.
-# Also settable here, not set: BATCH_GROUP_MAX and BATCH_GROUP_WAIT (checked batches land together: so many a push at most,
-# at the latest so many seconds after the first was checked; the job's values: 12 and 900), and BATCH_FIRST_ROWS (how many
+# Also settable here, not set: BATCH_GROUP_WAIT (checked batches land together, at the latest so many seconds after the first
+# was checked; the job's value: 900), and BATCH_FIRST_ROWS (how many
 # batches of .github/batch-loop-first.tsv a shard puts first in a pass; 1000 without the line, 0: none).

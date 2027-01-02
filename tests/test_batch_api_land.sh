@@ -107,6 +107,7 @@ start() {  # <the switch's text, - for no file> <how the pushes go> [<faults>]: 
   printf '#!/usr/bin/env bash\necho "$1 $(jq -r ".[0].filename" "$CREDIT_FILES") $MERGE_SHA" >> "%s"; echo %s\n' "$fx/credits" "'{\"ok\":true}'" > "$fx/seed/tools/credit.sh"
   echo '{}' > "$fx/seed/data/catalog.json"; echo '{}' > "$fx/seed/content/open_review.json"; echo s1 > "$fx/seed/statements/s1.lean"; echo s2 > "$fx/seed/statements/s2.lean"
   [[ $1 == - ]] || printf '%b' "$1\n" | tee "$fx/seed/.github/batch-api-land" > "$fx/repo/.github/batch-api-land"
+  [[ -z ${FIRST:-} ]] || echo "$FIRST" | tee "$fx/seed/.github/batch-api-first" > "$fx/repo/.github/batch-api-first"
   [[ -z ${REST_MAIN:-} ]] || echo "on $far batch" | tee "$fx/seed/.github/lanes-main-rest" > "$fx/repo/.github/lanes-main-rest"
   [[ -z ${RESERVE:-} ]] || echo "$RESERVE" | tee "$fx/seed/.github/path-reserve" > "$fx/repo/.github/path-reserve"
   g -C "$fx/seed" add -A; GIT_COMMITTER_DATE="2026-11-01T00:00:00Z" g -C "$fx/seed" commit -qm main; g -C "$fx/seed" push -q "file://$fx/origin.git" main
@@ -195,6 +196,26 @@ what="a switch of too few calls for the group"; start "on $far 4" "124 ok"; land
 what="refused each time"; start "$on" "124 ok" "refused refused refused refused refused refused refused refused"; land; landed; [[ $(sent PATCH) == 0 && $(pushed) == 2 ]] || fail "$(pushed) pushes"
 echo "ok 5 a limit, a refused access or another id stops the route until its line changes; never over the hour's calls"
 
+# .github/batch-api-first: no push by Git first; a tree and a commit for each batch, never one call for several trees
+first="on $far"; thirteen="on $far 13"
+what="first: no push before the API"; FIRST=$first start "$thirteen" ok; land; landed
+[[ $(pushed) == 0 && $(grep -c 'POST git/trees' "$fx/sent") == 2 && $(sent POST) == 4 && $(sent PATCH) == 1 ]] || fail "$(pushed) pushes: $(cat "$fx/sent") $(tail -5 "$fx/err")"
+what="first: a merger-api-trees on main is not used"; FIRST=$first start "$thirteen" ok; merged 70 .github/merger-api-trees "on $far 12"; land; landed; [[ $(pushed) == 0 && $(grep -c 'POST git/trees' "$fx/sent") == 2 ]] || fail "$(cat "$fx/sent")"
+what="first: a batch alone"; FIRST=$first start "$thirteen" ok; WS="$fx/ws" BC="$fx/one" LANES=2 timeout -k 5 300 bash "$fx/repo/tools/batch_pr.sh" 7 > "$fx/out" 2> "$fx/err" || fail "exit $?"
+[[ $(batches) == 1 && $(pushed) == 0 && $(sent POST) == 2 && $(sent PATCH) == 1 ]] || fail "$(batches) $(pushed) $(cat "$fx/sent")"
+what="first: the hour's calls are made: Git"; FIRST=$first start "$thirteen" ok; yes "$(date +%s)" | head -n 10 > "$fx/stamp.bapi-calls"; land; landed; [[ $(pushed) == 1 && ! -s $fx/sent ]] || fail "$(pushed) $(cat "$fx/sent")"
+for word in limit denied; do
+  what="first: $word"; FIRST=$first start "$thirteen" ok "$word"; land; landed
+  [[ $(cat "$fx/stamp.bapi-stop") == "$thirteen" && $(pushed) == 1 && $(sent POST) -le 2 && $(grep -c 'POST git/commits' "$fx/sent") == 0 && $(sent PATCH) == 0 ]] || fail "$(pushed) $(cat "$fx/sent")"
+done
+what="first: main moved"; FIRST=$first start "$thirteen" ok race; hook move <<<'merged 71 proofs/a.lean pa'; land; landed; [[ $(o show main:proofs/a.lean) == pa && $(pushed) == 0 && $(sent PATCH) == 2 ]] || fail "$(pushed) $(sent PATCH)"
+what="first: no answer from the site's reservation"; FIRST=$first RESERVE=on start "$thirteen" ok; OMA_PATH_RESERVE_ANSWER="$top/none" OMA_PATH_RESERVE_LOG="$fx/reserve" land; nothing; [[ ! -s $fx/sent ]] || fail "sent without it"
+for line in off "on 1000000000" "on $far 12" "on $far x"; do
+  what="first [$line]: off"; FIRST=$line start "$thirteen" ok; land; landed; [[ $(pushed) == 1 && ! -s $fx/sent ]] || fail "used"
+done
+what="first, without batch-api-land: off"; FIRST=$first start off ok; land; landed; [[ $(pushed) == 1 && ! -s $fx/sent ]] || fail "used"
+echo "ok 6 batch-api-first: no push that fails first, and everything else as it was"
+
 # the tool alone: the hour as main shows it, and only the loop's own commits
 start - ok; W="$fx/tool"; g clone -q "$fx/origin.git" "$W"; m=$(g -C "$W" rev-parse HEAD); h=$(jq -r .head.sha "$fx/pr8.json"); g -C "$W" fetch -q origin "$h"; echo "$on" > "$fx/line"
 tool() { : > "$fx/sent"; GH_TOKEN_BASE=job-token GH_BIN="$top/bin/gh" OMA_CONTENT_HOUR=20 OMA_API_OBJECT_FLOOR=50 python3 -I "$here/.github/batch_api_land.py" "$W/.git" "${2:-$m}" "$1" 60 "$fx/line" 2> "$fx/tool.err"; }
@@ -229,6 +250,12 @@ for (( k = 0; k < 12; k++ )); do
   said=$(tool "$t" "$c"); n=$(( n + $(wc -l < "$fx/sent") )); [[ $said == landed ]] || break; c=$t
 done
 (( k > 0 && n + 398 <= 500 )) || fail "$k groups landed, $(( n + 398 )) calls in the hour"
-echo "ok 6 the tool sends nothing but the loop's own commits, and counts what main shows of the hour"
+# landings of batches on main count as this job would make them: 2n + 1 calls
+what="batches on main in the hour"; c=$m; t=$(g -C "$W" rev-parse "$m^{tree}"); now=$(date +%s)
+for (( i = 0; i < 20; i++ )); do for (( k = 0; k < 6; k++ )); do c=$(GIT_COMMITTER_DATE="@$(( now - 3000 + i * 100 )) +0000" g -C "$W" commit-tree "$t" -p "$c" -p "$h" -m "$title"); done; done
+for (( i = 0; i < 31; i++ )); do c=$(GIT_COMMITTER_DATE="@$(( now - 900 )) +0000" row "$c"); done
+said=$(cd "$here/.github" && python3 -I -c 'import sys; sys.path[:0] = [sys.argv[1]]; import batch_api_land as b; print(b.spent(sys.argv[2], sys.argv[3]))' "$here/.github" "$W/.git" "$c")
+[[ $said == $(( 20 * 13 + 93 )) ]] || fail "$said"
+echo "ok 7 the tool sends nothing but the loop's own commits, and counts what main shows of the hour"
 (( ! FAILS )) || { echo "test_batch_api_land: $FAILS failed" >&2; exit 1; }
 echo "test_batch_api_land: ok"

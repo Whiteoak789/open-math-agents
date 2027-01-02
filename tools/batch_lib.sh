@@ -3850,7 +3850,9 @@ gmr_bring() {  # $1 a commit just landed on a main read through REST: main read 
 # (2 Jan: no [batch] landing after 16:26Z, each push of main cut at 150 s, while landings through these calls went on)
 # A landing of n batches is 2n + 1 calls; more than the hour has left: Git, as before. A limit, a refused access or an
 # answer that is not ours stops the route in this job until the line changes; three landings not made by it, and this landing
-# is Git's again. Not for the one lander (ol_cycle): its push moves tags in the same step. (the site lanes' own: lanes-api-land)
+# is Git's again. .github/batch-api-first on main too, "on <expiry, epoch seconds>": this job's landings are sent through the
+# API at once, without a push by Git that failed first. Absent, expired, anything else or not readable here: as without it.
+# Not for the one lander (ol_cycle): its push moves tags in the same step. (the site lanes' own: lanes-api-land)
 BAL_FOR=1800; BAL_BAD=0; BAL_LINE=""; BAL_CALLS=0
 bal_f() { echo "${BATCH_PUSH_STAMP:-$BC.push}.bapi"; }   # (the job's, kept from landing to landing)
 bal_on() {  # $1 main: 0 when this job may land through the API now (BAL_LINE, BAL_CALLS)
@@ -3862,8 +3864,12 @@ bal_on() {  # $1 main: 0 when this job may land through the API now (BAL_LINE, B
   [[ $(cat "$(bal_f)-stop" 2>/dev/null) != "$line" ]] || return 1
   BAL_LINE=$line
 }
-bal_due() {  # $1 main: 0 when this landing goes through the API: a push failed so within BAL_FOR
-  local t now; t=$(cat "$(bal_f)-since" 2>/dev/null) && now=$(date +%s) || return 1
+bal_first() {  # $1 main: 0 while .github/batch-api-first is on
+  local line; line=$(gmr_file "$1" .github/batch-api-first) && [[ $line =~ ^on\ ([1-9][0-9]{9})$ ]] && (( BASH_REMATCH[1] > $(date +%s) ))
+}
+bal_due() {  # $1 main: 0 when this landing goes through the API: a push failed so within BAL_FOR, or .github/batch-api-first is on
+  local t now; if bal_first "$1"; then bal_on "$1"; return; fi
+  t=$(cat "$(bal_f)-since" 2>/dev/null) && now=$(date +%s) || return 1
   [[ $t =~ ^[0-9]{10}$ ]] && (( t <= now && now < t + BAL_FOR )) && bal_on "$1"
 }
 bal_send() {  # $1 main, $2 the tip, $3 seconds: 0 on main. Else out, as a push would say it: "[rejected]" when main was not changed
