@@ -1,66 +1,57 @@
 import OMAStatements.S_mo_16125
-import Mathlib
 
-/-!
-The counts of the occupied bins are at least 1 and sum to n. Expanding log (c/n) = log c - log n
-gives the closed form; each term (c/n) log (c/n) is nonpositive since 0 ≤ c/n ≤ 1, and
-each c log c is nonnegative since c ≥ 1.
--/
+open scoped BigOperators
+open OMA.S_mo_16125 (bin count)
 
 theorem OMA.solution : type_of% @OMA.S_mo_16125.main := by
-  intro s hs w _ bins n entropy
+  intro s hs w _hw bins n entropy
+  classical
   have hn : 0 < n := by
-    show (0 : ℝ) < (s.card : ℝ)
+    change 0 < (s.card : ℝ)
     exact_mod_cast hs.card_pos
-  have hc : ∀ k ∈ bins, 1 ≤ OMA.S_mo_16125.count s w k := by
-    intro k hk
-    obtain ⟨x, hx, hxk⟩ := Finset.mem_image.mp hk
-    have h1 : 1 ≤ (s.filter (fun x => OMA.S_mo_16125.bin w x = k)).card :=
-      Finset.card_pos.mpr ⟨x, Finset.mem_filter.mpr ⟨hx, hxk⟩⟩
-    show (1 : ℝ) ≤ ((s.filter (fun x => OMA.S_mo_16125.bin w x = k)).card : ℝ)
-    exact_mod_cast h1
-  have hle : ∀ k, OMA.S_mo_16125.count s w k ≤ n := by
-    intro k
-    show ((s.filter (fun x => OMA.S_mo_16125.bin w x = k)).card : ℝ) ≤ (s.card : ℝ)
-    exact_mod_cast Finset.card_filter_le _ _
-  have hsum : ∑ k ∈ bins, OMA.S_mo_16125.count s w k = n := by
-    have h := congrArg (Nat.cast : ℕ → ℝ)
-      (Finset.card_eq_sum_card_image (OMA.S_mo_16125.bin w) s)
-    rw [Nat.cast_sum] at h
-    exact h.symm
-  have h1 : ∑ k ∈ bins, (OMA.S_mo_16125.count s w k / n) *
-        Real.log (OMA.S_mo_16125.count s w k / n) =
-      (∑ k ∈ bins, OMA.S_mo_16125.count s w k * Real.log (OMA.S_mo_16125.count s w k)) / n -
-        Real.log n := by
-    have h : ∀ k ∈ bins, (OMA.S_mo_16125.count s w k / n) *
-        Real.log (OMA.S_mo_16125.count s w k / n) =
-        (OMA.S_mo_16125.count s w k * Real.log (OMA.S_mo_16125.count s w k)) / n -
-          OMA.S_mo_16125.count s w k / n * Real.log n := by
+  have hcount (k : ℤ) (hk : k ∈ bins) : 1 ≤ count s w k := by
+    obtain ⟨x, hx, hbin⟩ := Finset.mem_image.mp hk
+    have hne : (s.filter fun y => bin w y = k).Nonempty :=
+      ⟨x, Finset.mem_filter.mpr ⟨hx, hbin⟩⟩
+    unfold count
+    exact_mod_cast Finset.one_le_card.mpr hne
+  have hcard : s.card = ∑ k ∈ bins, (s.filter fun x => bin w x = k).card :=
+    Finset.card_eq_sum_card_fiberwise (fun x hx => Finset.mem_image_of_mem (bin w) hx)
+  have hsum : ∑ k ∈ bins, count s w k = n := by
+    change (∑ k ∈ bins, ((s.filter fun x => bin w x = k).card : ℝ)) = (s.card : ℝ)
+    rw [← Nat.cast_sum, ← hcard]
+  have hmass : ∑ k ∈ bins, count s w k / n = 1 := by
+    simp only [div_eq_mul_inv, ← Finset.sum_mul, hsum, mul_inv_cancel₀ hn.ne']
+  have hclosed : entropy =
+      Real.log n - (∑ k ∈ bins, count s w k * Real.log (count s w k)) / n := by
+    change -(∑ k ∈ bins, (count s w k / n) * Real.log (count s w k / n)) = _
+    have hterms :
+        (∑ k ∈ bins, (count s w k / n) * Real.log (count s w k / n)) =
+          ∑ k ∈ bins, ((count s w k * Real.log (count s w k)) / n -
+            (count s w k / n) * Real.log n) := by
+      apply Finset.sum_congr rfl
       intro k hk
-      have h0 := hc k hk
-      rw [Real.log_div (ne_of_gt (by linarith)) hn.ne']
+      have hkpos : 0 < count s w k := lt_of_lt_of_le zero_lt_one (hcount k hk)
+      rw [Real.log_div hkpos.ne' hn.ne']
       ring
-    rw [Finset.sum_congr rfl h, Finset.sum_sub_distrib, ← Finset.sum_div, ← Finset.sum_mul,
-      ← Finset.sum_div, hsum, div_self hn.ne', one_mul]
-  have hT : 0 ≤ ∑ k ∈ bins,
-      OMA.S_mo_16125.count s w k * Real.log (OMA.S_mo_16125.count s w k) :=
-    Finset.sum_nonneg (fun k hk =>
-      mul_nonneg (by have h0 := hc k hk; linarith) (Real.log_nonneg (hc k hk)))
-  have hneg : entropy = -(∑ k ∈ bins, (OMA.S_mo_16125.count s w k / n) *
-        Real.log (OMA.S_mo_16125.count s w k / n)) := rfl
-  have hE : entropy = Real.log n -
-      (∑ k ∈ bins, OMA.S_mo_16125.count s w k * Real.log (OMA.S_mo_16125.count s w k)) / n := by
-    rw [hneg, h1]
+    rw [hterms, Finset.sum_sub_distrib, ← Finset.sum_mul, hmass, one_mul]
+    simp only [div_eq_mul_inv, ← Finset.sum_mul]
     ring
-  refine ⟨hE, ?_, ?_⟩
-  · rw [hneg]
-    refine neg_nonneg.mpr (Finset.sum_nonpos (fun k hk => ?_))
-    have h0 := hc k hk
-    have h2 : 0 ≤ OMA.S_mo_16125.count s w k / n := div_nonneg (by linarith) hn.le
-    have h3 : OMA.S_mo_16125.count s w k / n ≤ 1 := by
-      rw [div_le_one hn]
-      exact hle k
-    exact mul_nonpos_of_nonneg_of_nonpos h2 (Real.log_nonpos h2 h3)
-  · rw [hE]
-    have h4 := div_nonneg hT hn.le
-    linarith
+  refine ⟨hclosed, ?_, ?_⟩
+  · change 0 ≤ -(∑ k ∈ bins, (count s w k / n) * Real.log (count s w k / n))
+    apply neg_nonneg.mpr
+    apply Finset.sum_nonpos
+    intro k hk
+    have hle : count s w k ≤ n := by
+      change ((s.filter fun x => bin w x = k).card : ℝ) ≤ (s.card : ℝ)
+      exact_mod_cast Finset.card_filter_le s (fun x => bin w x = k)
+    have hnonneg : 0 ≤ count s w k / n :=
+      div_nonneg (zero_le_one.trans (hcount k hk)) hn.le
+    exact mul_nonpos_of_nonneg_of_nonpos hnonneg
+      (Real.log_nonpos hnonneg ((div_le_one hn).mpr hle))
+  · rw [hclosed]
+    apply sub_le_self
+    apply div_nonneg _ hn.le
+    apply Finset.sum_nonneg
+    intro k hk
+    exact mul_nonneg (zero_le_one.trans (hcount k hk)) (Real.log_nonneg (hcount k hk))
