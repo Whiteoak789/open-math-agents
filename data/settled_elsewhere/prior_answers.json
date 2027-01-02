@@ -1213,6 +1213,83 @@
    ],
    "date": "2027-01-02",
    "from": "2027-01-03T18:00:00Z"
+  },
+  "wp-nagata-biran-conjecture": {
+   "reason": "The statement of the page (for every smooth complex projective surface X and ample L, the Seshadri constant at r very general points equals sqrt(L^2/r) for all large r) is proved by OpenAI, \"Maximal Seshadri constants on arbitrary polarized surfaces\" (23 September 2026), for every polarised surface and not only the plane, with a Lean formalization in its repository. Proofs written out independently: Laface and Ugaglia, Theorem 1 (every smooth complex projective variety of dimension at least 2, all r above an explicit bound); Ito, Theorem 1.1. Preprints, not refereed yet.",
+   "source": "https://arxiv.org/abs/2612.07738",
+   "evidence": [
+    "https://arxiv.org/abs/2612.07738",
+    "https://arxiv.org/abs/2612.12634",
+    "https://arxiv.org/abs/2610.41931",
+    "https://github.com/openai/math/blob/main/preprints/Maximal-Seshadri-Constants-on-Arbitrary-Polarized-Surfaces-September-23-2026/main.pdf",
+    "https://github.com/openai/math/blob/main/lean/OAI/AlgebraicGeometry/Seshadri/Main.lean"
+   ],
+   "date": "2027-01-02",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "aist-ovals-problem-benguria-loss": {
+   "reason": "The Benguria-Loss conjecture, as stated on the page, is proved by Suragan, \"A Proof of the Ovals Conjecture\" (23 November 2026), Theorem 1.1: for every closed W^{2,2} curve of length l in R^n, n at least 2, the lowest eigenvalue is at least 4 pi^2 / l^2, which is 1 for length 2 pi; the equality cases are determined too. Preprint, not refereed yet; the Lean proof merged here (PR #401086, 29 December 2026) confirms the inequality, and its credit and points are unchanged.",
+   "source": "https://arxiv.org/abs/2611.31665",
+   "evidence": [
+    "https://arxiv.org/abs/2611.31665",
+    "https://arxiv.org/abs/2609.10775",
+    "https://github.com/lefttosolve2/open-math-agents/pull/401086"
+   ],
+   "date": "2027-01-02",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "arxiv-2205.01339": {
+   "reason": "The question of the page (is every generalized geodesic defined for all time induced by a holomorphic vector field) is answered no by Darvas and McCleerey: Example 1.4 and Corollary 5.2 give bounded, even smooth, weak geodesic lines on every projective manifold with an ample line bundle, also where there is no nonzero holomorphic vector field. Their abstract says that this disproves the conjecture popularized by Berndtsson, the author of the source. Accepted version, August 2026. The Lean statement of this page is an auxiliary lemma of the source, not this question.",
+   "source": "https://arxiv.org/abs/2507.17375",
+   "evidence": [
+    "https://arxiv.org/abs/2507.17375",
+    "https://arxiv.org/abs/2205.01339"
+   ],
+   "date": "2027-01-02",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "arxiv-2104.05842": {
+   "reason": "The conjecture of the page (Conjecture 2 of the source: heights of special points of a Shimura variety are discriminant negligible) is proved by Pila, Shankar and Tsimerman, Theorem 1.2 (Theorem 10.9 with Section 11): for G of adjoint type, the setting of the source, the height is at most (M disc E)^{o(1)}, where M times disc E is the discriminant used in the source. With the theorem of the source this gives the Andre-Oort conjecture in full. Preprint (version 4, December 2024), generally accepted; no journal reference on arXiv. The Lean statement of this page is an auxiliary lemma of the source, not this question.",
+   "source": "https://arxiv.org/abs/2109.08788",
+   "evidence": [
+    "https://arxiv.org/abs/2109.08788",
+    "https://arxiv.org/abs/2104.05842",
+    "https://doi.org/10.1090/noti3052"
+   ],
+   "date": "2027-01-02",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "arxiv-1906.03122": {
+   "reason": "The conjecture of the page (K-semistability is an open condition in Q-Gorenstein families of log Fano pairs) is proved by Blum, Liu and Xu, Theorem 1.1 and Corollary 1.2, over an algebraically closed field of characteristic 0 and a normal base, the setting of the theory. Theorem 1.3 there gives the separated good moduli space that the source deduces from it. Published in Duke Mathematical Journal 171 (2022). The Lean statement of this page is an auxiliary lemma of the source, not this question.",
+   "source": "https://arxiv.org/abs/1907.02408",
+   "evidence": [
+    "https://arxiv.org/abs/1907.02408",
+    "https://doi.org/10.1215/00127094-2022-0054",
+    "https://arxiv.org/abs/1906.03122"
+   ],
+   "date": "2027-01-02",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "arxiv-2303.05215": {
+   "reason": "The conjecture of the page (Conjecture 1.4 = 5.3 of the source: for smooth X, refined unramified cohomology is the hypercohomology of a truncated complex of Zariski sheaves) is proved, in greater generality, by Alexandrou and Schreieder, Theorem 1.2. The final version of the source says itself that the conjecture has been extended and proved there. To appear in Advances in Mathematics. The Lean statement of this page is an auxiliary lemma of the source, not this question.",
+   "source": "https://arxiv.org/abs/2406.07092",
+   "evidence": [
+    "https://arxiv.org/abs/2406.07092",
+    "https://arxiv.org/abs/2303.05215"
+   ],
+   "date": "2027-01-02",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "oeis-a055278": {
+   "reason": "The generating function of the page is proved by Byzov and Pushkarev, \"On the enumeration of rooted trees with a given number of leaves\" (Mathematical Bulletin of Vyatka State University, 2021, no. 3(22), 4-7, in Russian): Theorem 1 gives a recurrence from Polya's theorem, and Table 1 the case of 3 leaves, x^4(1+x^2+x^3)/((1-x)^5(1+x)(1+x+x^2)), which is the same function. The recurrence was recomputed and agrees up to n = 40. A Lean formalization that starts from rooted trees is linked on the OEIS page. The Lean statement of this page starts from the closed formula and does not mention trees.",
+   "source": "https://doi.org/10.25730/VSU.0536.21.014",
+   "evidence": [
+    "https://doi.org/10.25730/VSU.0536.21.014",
+    "https://oeis.org/A055278",
+    "https://github.com/shep-analytics/oeis-a055278-lean"
+   ],
+   "date": "2027-01-02",
+   "from": "2027-01-03T18:00:00Z"
   }
  }
 }
