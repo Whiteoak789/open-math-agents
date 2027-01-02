@@ -3,105 +3,55 @@ import OMAStatements.S_oeis_a034178
 -- Problem: A034178, Bryant's, Barrera's and Arndt's descriptions of the number of
 -- representations n = a^2 - b^2 with a > b >= 0.
 -- Credit: @ShoQo
--- Proof: three explicit bijections from {(a, b)}: (a, b) -> a - b (a divisor d with
--- n/d = a + b), (a, b) -> b^2 (sqrt k rational forces k and k + n to be squares), and
--- (m, j) -> (m + j, j).
+-- Proof: bijections between {(a, b)}, {(m, j)}, the divisors d = m and the squares k = b^2.
 
 open OMA.S_oeis_a034178
 
-namespace OMA_A034178_Proof
-
-lemma bryant (n : ℕ) (hn : 1 ≤ n) :
-    a n = {d : ℕ | d ∣ n ∧ d * d ≤ n ∧ Even (d + n / d)}.ncard := by
-  show {p : ℕ × ℕ | p.2 < p.1 ∧ p.1 ^ 2 = p.2 ^ 2 + n}.ncard = _
-  refine Set.ncard_congr (fun p _ => p.1 - p.2) ?_ ?_ ?_
-  · rintro ⟨x, y⟩ ⟨hlt, heq⟩
-    obtain ⟨m, rfl⟩ : ∃ m, x = y + m := ⟨x - y, by omega⟩
-    have hn' : n = m * (m + 2 * y) := by simp only at heq; nlinarith
-    have hm : 0 < m := by simp only at hlt; omega
-    simp only [show y + m - y = m by omega]
-    refine ⟨⟨m + 2 * y, hn'⟩, by rw [hn']; nlinarith, ?_⟩
-    rw [hn', Nat.mul_div_cancel_left _ hm]
-    exact ⟨m + y, by ring⟩
-  · rintro ⟨x, y⟩ ⟨x', y'⟩ ⟨hlt, heq⟩ ⟨hlt', heq'⟩ h
-    simp only at hlt heq hlt' heq' h
-    obtain ⟨m, rfl⟩ : ∃ m, x = y + m := ⟨x - y, by omega⟩
-    obtain ⟨m', rfl⟩ : ∃ m', x' = y' + m' := ⟨x' - y', by omega⟩
-    obtain rfl : m = m' := by omega
-    obtain rfl : y = y' := by nlinarith
-    rfl
-  · rintro d ⟨hd, hdd, hev⟩
-    have hd0 : 0 < d := Nat.pos_of_ne_zero (by rintro rfl; simp at hd; omega)
-    obtain ⟨e, rfl⟩ := hd
-    rw [Nat.mul_div_cancel_left _ hd0] at hev
-    have hde : d ≤ e := by nlinarith
-    obtain ⟨r, hr⟩ := hev
-    refine ⟨(e - r + d, e - r), ⟨by simp only; omega, ?_⟩, by simp only; omega⟩
-    obtain ⟨t, rfl⟩ : ∃ t, e = d + 2 * t := ⟨(e - d) / 2, by omega⟩
-    simp only [show d + 2 * t - r = t by omega]
-    ring
-
-lemma arndt (n : ℕ) :
-    a n = {p : ℕ × ℕ | 1 ≤ p.1 ∧ p.1 ^ 2 + 2 * p.1 * p.2 = n}.ncard := by
-  show {p : ℕ × ℕ | p.2 < p.1 ∧ p.1 ^ 2 = p.2 ^ 2 + n}.ncard = _
-  symm
-  refine Set.ncard_congr (fun p _ => (p.1 + p.2, p.2)) ?_ ?_ ?_
-  · rintro ⟨m, j⟩ ⟨hm, h⟩
-    simp only at hm h ⊢
-    exact ⟨by omega, by rw [← h]; ring⟩
-  · rintro ⟨m, j⟩ ⟨m', j'⟩ _ _ h
-    simp at h ⊢; omega
-  · rintro ⟨x, y⟩ ⟨hlt, heq⟩
-    simp only at hlt heq
-    obtain ⟨m, rfl⟩ : ∃ m, x = y + m := ⟨x - y, by omega⟩
-    exact ⟨(m, y), ⟨show 1 ≤ m by omega, show m ^ 2 + 2 * m * y = n by nlinarith⟩, by simp [add_comm]⟩
-
-lemma squares_of_sum (k n : ℕ) (hn : 1 ≤ n) (m : ℤ)
-    (h : Real.sqrt k + Real.sqrt ((k + n : ℕ) : ℝ) = m) : IsSquare k ∧ IsSquare (k + n) := by
-  set s := Real.sqrt k
-  set t := Real.sqrt ((k + n : ℕ) : ℝ)
-  have hs0 : 0 ≤ s := Real.sqrt_nonneg _
-  have hs2 : s ^ 2 = k := Real.sq_sqrt (by positivity)
-  have ht2 : t ^ 2 = ((k + n : ℕ) : ℝ) := Real.sq_sqrt (by positivity)
-  have ht0 : 0 < t := Real.sqrt_pos.mpr (by positivity)
-  have hm0 : (0 : ℝ) < m := by linarith
-  push_cast at ht2
-  have hsq : s = ((m : ℝ) ^ 2 - n) / (2 * m) := by
-    field_simp
-    rw [show t = m - s by linarith] at ht2; nlinarith
-  have htq : t = ((m : ℝ) ^ 2 + n) / (2 * m) := by
-    field_simp
-    rw [show s = m - t by linarith] at hs2; nlinarith
-  constructor
-  · by_contra hk
-    exact (irrational_sqrt_natCast_iff.mpr hk).ne_rat (((m : ℚ) ^ 2 - n) / (2 * m)) (by
-      change s = _; rw [hsq]; push_cast; ring)
-  · by_contra hk
-    exact (irrational_sqrt_natCast_iff.mpr hk).ne_rat (((m : ℚ) ^ 2 + n) / (2 * m)) (by
-      change t = _; rw [htq]; push_cast; ring)
-
-lemma barrera (n : ℕ) (hn : 1 ≤ n) :
-    a n = {k : ℕ | ∃ m : ℤ, Real.sqrt k + Real.sqrt ((k + n : ℕ) : ℝ) = m}.ncard := by
-  show {p : ℕ × ℕ | p.2 < p.1 ∧ p.1 ^ 2 = p.2 ^ 2 + n}.ncard = _
-  refine Set.ncard_congr (fun p _ => p.2 ^ 2) ?_ ?_ ?_
-  · rintro ⟨x, y⟩ ⟨hlt, heq⟩
-    simp only at hlt heq ⊢
-    refine ⟨(x + y : ℕ), ?_⟩
-    rw [← heq]; push_cast
-    rw [Real.sqrt_sq (by positivity), Real.sqrt_sq (by positivity)]; ring
-  · rintro ⟨x, y⟩ ⟨x', y'⟩ ⟨hlt, heq⟩ ⟨hlt', heq'⟩ h
-    simp only at hlt heq hlt' heq' h
-    obtain rfl := Nat.pow_left_injective two_ne_zero h
-    obtain rfl := Nat.pow_left_injective two_ne_zero (heq.trans heq'.symm)
-    rfl
-  · rintro k ⟨m, hm⟩
-    obtain ⟨⟨y, hy⟩, ⟨x, hx⟩⟩ := squares_of_sum k n hn m hm
-    refine ⟨(x, y), ⟨?_, ?_⟩, by simp only; rw [hy]; ring⟩
-    · simp only; by_contra hc; push Not at hc; nlinarith [Nat.mul_le_mul hc hc]
-    · simp only; nlinarith
-
-end OMA_A034178_Proof
-
-open OMA_A034178_Proof in
 theorem OMA.solution : type_of% @OMA.S_oeis_a034178.main :=
-  fun n hn => ⟨bryant n hn, barrera n hn, arndt n⟩
+by
+  intro n hn
+  have hT : {p : ℕ × ℕ | 1 ≤ p.1 ∧ p.1 ^ 2 + 2 * p.1 * p.2 = n}.ncard = a n := by
+    refine Set.BijOn.ncard_eq (f := fun p => (p.1 + p.2, p.2)) ⟨?_, ?_, ?_⟩
+    · rintro ⟨m, j⟩ ⟨hm : 0 < m, rfl⟩
+      exact ⟨by simp only; omega, by ring⟩
+    · rintro ⟨m, j⟩ - ⟨m', j'⟩ - h
+      simp at h ⊢; omega
+    · rintro ⟨x, y⟩ ⟨hlt : y < x, h : x ^ 2 = y ^ 2 + n⟩
+      obtain ⟨m, rfl⟩ : ∃ m, x = m + y := ⟨x - y, by omega⟩
+      exact ⟨(m, y), ⟨show 0 < m by omega, show m ^ 2 + 2 * m * y = n by linarith⟩, rfl⟩
+  refine ⟨?_, ?_, hT.symm⟩
+  · rw [← hT]
+    refine Set.BijOn.ncard_eq (f := Prod.fst) ⟨?_, ?_, ?_⟩
+    · rintro ⟨m, j⟩ ⟨hm, rfl⟩
+      have e : m ^ 2 + 2 * m * j = m * (m + 2 * j) := by ring
+      refine ⟨⟨_, e⟩, by nlinarith, m + j, ?_⟩
+      rw [e, Nat.mul_div_cancel_left _ hm]; ring
+    · rintro ⟨m, j⟩ ⟨hm, h⟩ ⟨_, j'⟩ ⟨-, h'⟩ (rfl : m = _)
+      exact Prod.ext rfl (Nat.eq_of_mul_eq_mul_left (Nat.mul_pos two_pos hm)
+        (Nat.add_left_cancel (h.trans h'.symm)))
+    · rintro d ⟨⟨e, rfl⟩, h, r, hr⟩
+      have d0 : 0 < d := Nat.pos_of_ne_zero (by rintro rfl; omega)
+      rw [Nat.mul_div_cancel_left e d0] at hr
+      have := Nat.le_of_mul_le_mul_left h d0
+      refine ⟨(d, r - d), ⟨d0, ?_⟩, rfl⟩
+      obtain rfl : e = d + 2 * (r - d) := by omega
+      simp; ring
+  · refine Set.BijOn.ncard_eq (f := fun p => p.2 ^ 2) ⟨?_, ?_, ?_⟩
+    · rintro ⟨x, y⟩ ⟨-, h : x ^ 2 = y ^ 2 + n⟩
+      refine ⟨x + y, ?_⟩
+      simp [← h, add_comm]
+    · rintro ⟨x, y⟩ ⟨-, h⟩ ⟨x', y'⟩ ⟨-, h'⟩ e
+      obtain rfl := Nat.pow_left_injective two_ne_zero e
+      obtain rfl := Nat.pow_left_injective two_ne_zero (h.trans h'.symm)
+      rfl
+    · rintro k ⟨m, h⟩
+      have h1 := Real.sq_sqrt (Nat.cast_nonneg (α := ℝ) k)
+      have h2 := Real.sq_sqrt (Nat.cast_nonneg (α := ℝ) (k + n))
+      have : (m : ℝ) ≠ 0 := h ▸ by positivity
+      push_cast at h h2
+      have S : ∀ (j : ℕ) (c : ℤ), √j * (2 * m) = c → IsSquare j := fun j c e => by_contra fun d =>
+        irrational_sqrt_natCast_iff.2 d ⟨c / (2 * m), by push_cast; rw [← e]; field_simp⟩
+      obtain ⟨y, hy⟩ := S k (m ^ 2 - n) (by push_cast; rw [← h]; linear_combination h1 - h2)
+      obtain ⟨x, hx⟩ := S (k + n) (m ^ 2 + n) (by push_cast; rw [← h]; linear_combination h2 - h1)
+      refine ⟨(x, y), ⟨Nat.mul_self_lt_mul_self_iff.1 (by omega : y * y < x * x), ?_⟩, by rw [hy]; exact sq y⟩
+      simp only [sq, ← hx, ← hy]
