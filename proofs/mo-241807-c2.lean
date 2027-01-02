@@ -1,153 +1,112 @@
 import OMAStatements.S_mo_241807_c2
 
 open scoped TensorProduct
-open OMA.S_mo_241807_c2
 
-namespace Proof_mo_241807_c2
+private lemma finrank_detLine (I : Type) [Fintype I] :
+    Module.finrank ℂ (OMA.S_mo_241807_c2.DetLine I) = 1 := by
+  rw [OMA.S_mo_241807_c2.DetLine, exteriorPower.finrank_eq, Module.finrank_pi, Nat.choose_self]
 
-private def swapPair {n : ℕ} (j : Fin n) : Equiv.Perm (Fin 2 × Fin n) :=
-  Equiv.swap (0, j) (1, j)
-
-private def swapOn {n : ℕ} (s : Finset (Fin n)) : Equiv.Perm (Fin 2 × Fin n) where
-  toFun p := if p.2 ∈ s then (Equiv.swap 0 1 p.1, p.2) else p
-  invFun p := if p.2 ∈ s then (Equiv.swap 0 1 p.1, p.2) else p
-  left_inv p := by by_cases h : p.2 ∈ s <;> simp [h]
-  right_inv p := by by_cases h : p.2 ∈ s <;> simp [h]
-
-private lemma swapOn_empty {n : ℕ} : swapOn (∅ : Finset (Fin n)) = 1 := by
-  ext ⟨b, j⟩ <;> simp [swapOn]
-
-private lemma swapOn_insert {n : ℕ} {a : Fin n} {s : Finset (Fin n)} (ha : a ∉ s) :
-    swapOn (insert a s) = swapPair a * swapOn s := by
-  apply Equiv.ext
-  rintro ⟨b, j⟩
-  by_cases hj : j = a
-  · subst hj
-    fin_cases b <;> simp [swapOn, swapPair, Equiv.Perm.mul_apply, ha]
-  · by_cases hjs : j ∈ s
-    · fin_cases b <;>
-        simp [swapOn, swapPair, Equiv.Perm.mul_apply, hj, hjs, Equiv.swap_apply_of_ne_of_ne]
-    · simp [swapOn, swapPair, Equiv.Perm.mul_apply, hj, hjs, Equiv.swap_apply_of_ne_of_ne]
-
-private lemma sign_swapOn {n : ℕ} (s : Finset (Fin n)) :
-    Equiv.Perm.sign (swapOn s) = (-1 : ℤˣ) ^ s.card := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp [swapOn_empty]
-  | @insert a s ha ih =>
-    rw [swapOn_insert ha, map_mul, ih, Finset.card_insert_of_notMem ha, pow_succ']
-    congr 1
-    exact Equiv.Perm.sign_swap (by intro h; have := congrArg Prod.fst h; simp at this)
-
-private lemma sign_swapComponents (n : ℕ) :
-    Equiv.Perm.sign (swapComponents n) = (-1 : ℤˣ) ^ n := by
-  have heq : swapComponents n = swapOn Finset.univ := by
-    ext ⟨b, j⟩ <;> simp [swapComponents, swapOn]
-  rw [heq, sign_swapOn, Finset.card_univ, Fintype.card_fin]
-
-private lemma neg_one_pow_mul_self (n : ℕ) : (-1 : ℂ) ^ n = (-1 : ℂ) ^ (n * n) := by
-  rcases Nat.even_or_odd n with ⟨k, rfl⟩ | ⟨k, rfl⟩
-  · have h1 : Even (k + k) := ⟨k, rfl⟩
-    have h2 : Even ((k + k) * (k + k)) := h1.mul_right _
-    rw [h1.neg_one_pow, h2.neg_one_pow]
-  · have h1 : Odd (2 * k + 1) := ⟨k, rfl⟩
-    have h2 : Odd ((2 * k + 1) * (2 * k + 1)) := h1.mul h1
-    rw [h1.neg_one_pow, h2.neg_one_pow]
-
-private noncomputable def detLineBasis (I : Type) [Fintype I] [LinearOrder I] :
-    Module.Basis (Set.powersetCard I (Fintype.card I)) ℂ (DetLine I) :=
-  (Pi.basisFun ℂ I).exteriorPower (Fintype.card I)
-
-private def topElem (I : Type) [Fintype I] : Set.powersetCard I (Fintype.card I) :=
-  ⟨Finset.univ, by simp [Set.powersetCard]⟩
-
-private instance uniquePowersetCard (I : Type) [Fintype I] :
-    Unique (Set.powersetCard I (Fintype.card I)) where
-  default := topElem I
-  uniq s := by
-    apply Subtype.ext
-    have h := s.property
-    simp only [Set.powersetCard, Set.mem_ofPred_eq] at h
-    exact Finset.eq_univ_of_card s.val h
-
-private noncomputable def detLineEquiv (I : Type) [Fintype I] [LinearOrder I] :
-    DetLine I ≃ₗ[ℂ] ℂ :=
-  (detLineBasis I).repr.trans (Finsupp.uniqueLinearEquiv ℂ ℂ (topElem I))
-
-private lemma detSwap_apply_eq (n : ℕ) :
-    letI : LinearOrder (Fin 2 × Fin n) :=
-      LinearOrder.lift' (finProdFinEquiv (m := 2) (n := n)) finProdFinEquiv.injective
-    ∀ z : DetLine (Fin 2 × Fin n),
-      detSwap n z = (-1 : ℂ) ^ (n * n) • z := by
-  let _ : LinearOrder (Fin 2 × Fin n) :=
-    LinearOrder.lift' (finProdFinEquiv (m := 2) (n := n)) finProdFinEquiv.injective
-  let B := detLineBasis (Fin 2 × Fin n)
-  let ω : DetLine (Fin 2 × Fin n) := B (topElem (Fin 2 × Fin n))
-  have hω : detSwap n ω = (-1 : ℂ) ^ (n * n) • ω := by
-    let k := Fintype.card (Fin 2 × Fin n)
-    let f := Set.powersetCard.ofFinEmbEquiv.symm (topElem (Fin 2 × Fin n))
-    let e : Fin k ≃ Fin 2 × Fin n :=
-      Equiv.ofBijective f ((Fintype.bijective_iff_injective_and_card f).mpr ⟨f.injective, by simp⟩)
-    have hω_eq : ω = exteriorPower.ιMulti ℂ k (fun j => Pi.basisFun ℂ (Fin 2 × Fin n) (e j)) := by
-      change (Pi.basisFun ℂ (Fin 2 × Fin n)).exteriorPower k (topElem (Fin 2 × Fin n)) = _
-      rw [exteriorPower.basis_apply]
-      simp [exteriorPower.ιMulti_family, e, f, Function.comp_def]
-    rw [hω_eq, detSwap, exteriorPower.map_apply_ιMulti]
-    let σ : Equiv.Perm (Fin k) := e.trans ((swapComponents n).trans e.symm)
-    have hcomp : (⇑(LinearMap.funLeft ℂ ℂ (swapComponents n)) ∘
-        fun j => Pi.basisFun ℂ (Fin 2 × Fin n) (e j)) =
-        (fun j => Pi.basisFun ℂ (Fin 2 × Fin n) (e (σ j))) := by
-      funext j
-      ext y
-      have hinv : swapComponents n (swapComponents n y) = y := by
-        obtain ⟨b, r⟩ := y; fin_cases b <;> rfl
-      have hiff : swapComponents n y = e j ↔ y = swapComponents n (e j) :=
-        ⟨fun h => by rw [← h, hinv], fun h => by rw [h]; obtain ⟨b, r⟩ := e j; fin_cases b <;> rfl⟩
-      simp [Function.comp_apply, LinearMap.funLeft_apply, Pi.basisFun_apply, σ,
-        Pi.single_apply, hiff]
-    rw [hcomp]
-    have hperm := (exteriorPower.ιMulti ℂ k (M := (Fin 2 × Fin n) → ℂ)).map_perm
-      (fun j => Pi.basisFun ℂ (Fin 2 × Fin n) (e j)) σ
-    change exteriorPower.ιMulti ℂ k ((fun j => Pi.basisFun ℂ (Fin 2 × Fin n) (e j)) ∘ ⇑σ) =
-      (-1 : ℂ) ^ (n * n) • exteriorPower.ιMulti ℂ k (fun j => Pi.basisFun ℂ (Fin 2 × Fin n) (e j))
-    rw [hperm]
-    have hsign : Equiv.Perm.sign σ = (-1 : ℤˣ) ^ n := by
-      have hconj : Equiv.Perm.sign σ = Equiv.Perm.sign (swapComponents n) := by
-        change Equiv.Perm.sign (e.symm.permCongr (swapComponents n)) = _
-        exact Equiv.Perm.sign_permCongr e.symm (swapComponents n)
-      rw [hconj, sign_swapComponents]
-    rw [hsign]
-    have h1 : ∀ (u : ℤˣ) (v : DetLine (Fin 2 × Fin n)), u • v = ((u : ℤ) : ℂ) • v := by
-      intro u v
-      rcases Int.units_eq_one_or u with rfl | rfl
-      · simp
-      · simp only [Units.val_neg, Units.val_one, Int.cast_neg, Int.cast_one,
-          Units.neg_smul, one_smul]
-        exact (neg_one_smul ℂ v).symm
-    have hscalar : ((((-1 : ℤˣ) ^ n : ℤˣ) : ℤ) : ℂ) = (-1 : ℂ) ^ (n * n) := by
-      rw [Units.val_pow_eq_pow_val, Units.val_neg, Units.val_one, Int.cast_pow, Int.cast_neg,
-        Int.cast_one, neg_one_pow_mul_self]
-    rw [h1, hscalar]
-  intro z
-  have hz : z = B.repr z (topElem (Fin 2 × Fin n)) • ω := by
-    have := B.sum_repr z
-    rw [Fintype.sum_unique] at this
-    simpa [ω, show (default : Set.powersetCard (Fin 2 × Fin n) (Fintype.card (Fin 2 × Fin n))) =
-      topElem (Fin 2 × Fin n) from rfl] using this.symm
-  rw [hz, map_smul, hω, smul_comm]
-
-end Proof_mo_241807_c2
-
-open Proof_mo_241807_c2 in
 theorem OMA.solution : type_of% @OMA.S_mo_241807_c2.main := by
   intro n
-  let _ : LinearOrder (Fin 2 × Fin n) :=
-    LinearOrder.lift' (finProdFinEquiv (m := 2) (n := n)) finProdFinEquiv.injective
-  let φ₁ : DetLine (Fin n) ≃ₗ[ℂ] ℂ := detLineEquiv (Fin n)
-  let φ₂ : DetLine (Fin 2 × Fin n) ≃ₗ[ℂ] ℂ := detLineEquiv (Fin 2 × Fin n)
-  let μ : DetLine (Fin n) ⊗[ℂ] DetLine (Fin n) ≃ₗ[ℂ] DetLine (Fin 2 × Fin n) :=
-    (TensorProduct.congr φ₁ φ₁).trans ((TensorProduct.lid ℂ ℂ).trans φ₂.symm)
+  have hrank1 : Module.finrank ℂ (OMA.S_mo_241807_c2.DetLine (Fin n)) = 1 :=
+    finrank_detLine (Fin n)
+  have hrankT :
+      Module.finrank ℂ
+          (OMA.S_mo_241807_c2.DetLine (Fin n) ⊗[ℂ] OMA.S_mo_241807_c2.DetLine (Fin n)) =
+        Module.finrank ℂ (OMA.S_mo_241807_c2.DetLine (Fin 2 × Fin n)) := by
+    rw [Module.finrank_tensorProduct, hrank1, finrank_detLine, mul_one]
+  let μ :
+      OMA.S_mo_241807_c2.DetLine (Fin n) ⊗[ℂ] OMA.S_mo_241807_c2.DetLine (Fin n) ≃ₗ[ℂ]
+        OMA.S_mo_241807_c2.DetLine (Fin 2 × Fin n) :=
+    LinearEquiv.ofFinrankEq _ _ hrankT
   refine ⟨μ, fun x y => ?_⟩
-  rw [detSwap_apply_eq n]
-  congr 1
-  simp [μ, mul_comm]
+  have hxy : x ⊗ₜ[ℂ] y = y ⊗ₜ[ℂ] x := by
+    obtain ⟨v, _, hv⟩ := finrank_eq_one_iff'.mp hrank1
+    obtain ⟨a, rfl⟩ := hv x
+    obtain ⟨b, rfl⟩ := hv y
+    simp only [TensorProduct.smul_tmul, TensorProduct.tmul_smul, smul_smul, mul_comm a b]
+  rw [← hxy]
+  set m := Fintype.card (Fin 2 × Fin n)
+  let e : Fin m ≃ Fin 2 × Fin n := (Fintype.equivFin (Fin 2 × Fin n)).symm
+  let v₀ : OMA.S_mo_241807_c2.DetLine (Fin 2 × Fin n) :=
+    exteriorPower.ιMulti ℂ m (fun i => Pi.single (e i) (1 : ℂ))
+  have hv₀_ne : v₀ ≠ 0 := by
+    intro h0
+    let f : Fin m → Module.Dual ℂ ((Fin 2 × Fin n) → ℂ) := fun j => LinearMap.proj (e j)
+    have h1 :
+        exteriorPower.pairingDual ℂ ((Fin 2 × Fin n) → ℂ) m (exteriorPower.ιMulti ℂ m f) v₀ = 1 := by
+      rw [exteriorPower.pairingDual_ιMulti_ιMulti]
+      have hmat :
+          Matrix.of (fun i j => f j (Pi.single (e i) (1 : ℂ))) = 1 := by
+        ext i j
+        simp only [f, LinearMap.proj_apply, Matrix.of_apply, Matrix.one_apply, Pi.single_apply,
+          e.apply_eq_iff_eq, eq_comm]
+      rw [hmat, Matrix.det_one]
+    rw [h0, map_zero] at h1
+    exact zero_ne_one h1
+  have hdet_v₀ :
+      OMA.S_mo_241807_c2.detSwap n v₀ = (-1 : ℂ) ^ (n * n) • v₀ := by
+    rw [OMA.S_mo_241807_c2.detSwap, exteriorPower.map_apply_ιMulti]
+    set σ := OMA.S_mo_241807_c2.swapComponents n
+    have hfun :
+        (LinearMap.funLeft ℂ ℂ σ ∘ fun i => Pi.single (e i) (1 : ℂ)) =
+          fun i => Pi.single (σ⁻¹ (e i)) (1 : ℂ) := by
+      ext i k
+      simp only [Function.comp_apply, LinearMap.funLeft_apply, Pi.single_apply]
+      congr 1
+      exact propext (σ.eq_symm_apply).symm
+    rw [hfun]
+    let τ : Equiv.Perm (Fin m) := e.trans (σ⁻¹.trans e.symm)
+    have heτ : ∀ i, e (τ i) = σ⁻¹ (e i) := fun i => by simp [τ]
+    have hι :
+        exteriorPower.ιMulti ℂ m (fun i => Pi.single (σ⁻¹ (e i)) (1 : ℂ)) =
+          (Equiv.Perm.sign τ : ℤ) • v₀ := by
+      have harg :
+          (fun i => Pi.single (σ⁻¹ (e i)) (1 : ℂ)) =
+            (fun i => Pi.single (e i) (1 : ℂ)) ∘ τ := by
+        funext i
+        simp only [Function.comp_apply, heτ i]
+      rw [harg]
+      exact (exteriorPower.ιMulti ℂ m).map_perm _ τ
+    rw [hι]
+    have hsign_τ : Equiv.Perm.sign τ = (-1 : ℤˣ) ^ n := by
+      have h1 : Equiv.Perm.sign τ = Equiv.Perm.sign σ⁻¹ := by
+        refine Equiv.Perm.sign_eq_sign_of_equiv τ σ⁻¹ e fun i => ?_
+        simp [τ]
+      rw [h1, Equiv.Perm.sign_inv]
+      dsimp [σ, OMA.S_mo_241807_c2.swapComponents]
+      rw [Equiv.Perm.sign_prodCongrLeft]
+      have hswap : Equiv.Perm.sign (Equiv.swap (0 : Fin 2) 1) = -1 :=
+        Equiv.Perm.sign_swap (by decide)
+      simp [hswap]
+    rw [hsign_τ]
+    have hpow : (-1 : ℂ) ^ (n * n) = (-1 : ℂ) ^ n := by
+      rcases Nat.even_or_odd n with ⟨k, rfl⟩ | ⟨k, rfl⟩
+      · have h2 : (k + k) * (k + k) = 2 * (2 * k * k) := by ring
+        rw [h2, ← two_mul, pow_mul, pow_mul]
+        norm_num
+      · have h2 : (2 * k + 1) * (2 * k + 1) = 2 * (2 * k * k + 2 * k) + 1 := by ring
+        rw [h2, pow_add, pow_add, pow_mul, pow_mul]
+        norm_num
+    rw [hpow]
+    have hz : ((((-1 : ℤˣ) ^ n : ℤˣ) : ℤ) : ℂ) = (-1 : ℂ) ^ n := by
+      push_cast
+      rfl
+    rw [← Int.cast_smul_eq_zsmul ℂ, hz]
+  obtain ⟨v, _, hv⟩ := finrank_eq_one_iff'.mp (finrank_detLine (Fin 2 × Fin n))
+  obtain ⟨c₀, hc₀⟩ := hv v₀
+  have hc₀_ne : c₀ ≠ 0 := by
+    intro h0
+    rw [h0, zero_smul] at hc₀
+    exact hv₀_ne hc₀.symm
+  have hdet_v : OMA.S_mo_241807_c2.detSwap n v = (-1 : ℂ) ^ (n * n) • v := by
+    apply smul_right_injective _ hc₀_ne
+    calc
+      c₀ • OMA.S_mo_241807_c2.detSwap n v
+          = OMA.S_mo_241807_c2.detSwap n (c₀ • v) := (map_smul _ _ _).symm
+      _ = OMA.S_mo_241807_c2.detSwap n v₀ := by rw [hc₀]
+      _ = (-1 : ℂ) ^ (n * n) • v₀ := hdet_v₀
+      _ = (-1 : ℂ) ^ (n * n) • (c₀ • v) := by rw [hc₀]
+      _ = c₀ • ((-1 : ℂ) ^ (n * n) • v) := smul_comm _ _ _
+  obtain ⟨c, hc⟩ := hv (μ (x ⊗ₜ[ℂ] y))
+  rw [← hc, map_smul, hdet_v, smul_comm]
