@@ -29,11 +29,7 @@ theorem aux_sphere {n : ℕ} (a x : E n) (hx : dist x a = 1) :
     norm_num at h2
   · intro y
     rw [Metric.mem_ball, dist_eq_norm]
-    constructor
-    · intro h
-      nlinarith [norm_nonneg (y - a)]
-    · intro h
-      nlinarith [norm_nonneg (y - a)]
+    constructor <;> intro h <;> nlinarith [norm_nonneg (y - a)]
 
 theorem aux_smooth {n : ℕ} (a : E n) (ha : ‖a‖ = 4) :
     SmoothBoundary (Metric.ball (0 : E n) 1 ∪ Metric.ball a 1) := by
@@ -77,25 +73,10 @@ theorem aux_zero {α : Type*} [MeasurableSpace α] {F : Type*} [SeminormedAddCom
   rw [h1]
   exact eLpNorm_zero'
 
-theorem aux_mem {α : Type*} [MeasurableSpace α] {F : Type*} [SeminormedAddCommGroup F]
-    (p : ℝ≥0∞) (μ : Measure α) : MemLp (fun _ : α => (0 : F)) p μ :=
-  ⟨aestronglyMeasurable_const, (aux_zero p μ).trans_lt ENNReal.zero_lt_top⟩
-
 theorem aux_lt {α : Type*} [MeasurableSpace α] {F : Type*} [SeminormedAddCommGroup F] (p : ℝ≥0∞)
     (μ : Measure α) (f : α → F) (hf : f = fun _ => 0) {ε : ℝ≥0∞} (hε : 0 < ε) :
     eLpNorm f p μ < ε := by
   rw [hf, aux_zero]; exact hε
-
-theorem aux_D {n : ℕ} (p : ℝ≥0∞) (μ : Measure (E n)) :
-    MemLp (fun _ : E n => (0 : E n →L[ℝ] Coeff n)) p μ := by
-  refine ⟨aestronglyMeasurable_const, ?_⟩
-  exact aux_lt (F := E n →L[ℝ] Coeff n) p μ _ rfl ENNReal.zero_lt_top
-
-theorem aux_H {n : ℕ} (p : ℝ≥0∞) (μ : Measure (E n)) :
-    MemLp (fun _ : E n => (0 : ContinuousMultilinearMap ℝ (fun _ : Fin 2 => E n) (Coeff n))) p μ := by
-  refine ⟨aestronglyMeasurable_const, ?_⟩
-  exact aux_lt (F := ContinuousMultilinearMap ℝ (fun _ : Fin 2 => E n) (Coeff n)) p μ _ rfl
-    ENNReal.zero_lt_top
 
 theorem aux_fD {n : ℕ} (T : Coeff n) :
     fderiv ℝ (fun _ : E n => T) - (fun _ => 0) = fun _ => 0 := by
@@ -111,7 +92,11 @@ theorem aux_fH {n : ℕ} (T : Coeff n) :
 
 theorem aux_sob {n : ℕ} (Ω : Set (E n)) [IsFiniteMeasure (dx Ω)] (p : ℝ≥0∞) (T : Coeff n) :
     SobolevTwo Ω p (fun _ => T) := by
-  exact ⟨fun _ => 0, fun _ => 0, memLp_const _, aux_D p _, aux_H p _, fun ε hε =>
+  exact ⟨fun _ => 0, fun _ => 0, memLp_const _,
+    ⟨aestronglyMeasurable_const, aux_lt (F := E n →L[ℝ] Coeff n) p _ _ rfl ENNReal.zero_lt_top⟩,
+    ⟨aestronglyMeasurable_const, aux_lt
+      (F := ContinuousMultilinearMap ℝ (fun _ : Fin 2 => E n) (Coeff n)) p _ _ rfl ENNReal.zero_lt_top⟩,
+    fun ε hε =>
     ⟨fun _ => T, contDiff_const, aux_lt p _ _ (sub_self _) hε,
       aux_lt p _ _ (aux_fD T) hε, aux_lt p _ _ (aux_fH T) hε⟩⟩
 
