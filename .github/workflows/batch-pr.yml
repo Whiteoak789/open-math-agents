@@ -16,7 +16,7 @@ on:
   schedule:
     - cron: "23 */2 * * *"
   # A push that changes .github/batch-restart starts the loop (2 Dec: GitHub refused the loop's own restart dispatch
-  # and nothing landed for an hour). Same concurrency group: it waits behind a running loop.
+  # and nothing landed for an hour). Each of its shards waits behind the same shard of a running loop.
   push:
     branches: [main]
     paths: [".github/batch-restart"]
@@ -35,7 +35,9 @@ permissions:
   issues: write          # the report comment
   actions: write         # the loop starts its next run itself (schedules barely fire on this repository)
   id-token: write        # credit: proves to the site that it comes from this workflow on main (lib/ghoidc.ts)
-# One group for the loop and a maintainer's runs; one for each site lane (batch-pr-site-0 to batch-pr-site-5). The lanes
+# The loop's runs hold no group: each SHARD does (the job batch, its own concurrency), so a shard of the next run starts as
+# soon as the same shard of the run before has ended, and two runs of the loop may be alive together. (2 Jan: one group for the
+# whole run, whose last shard ended 81 minutes after its first; the next began then, and landed 75 minutes later.) One for each site lane (batch-pr-site-0 to batch-pr-site-5). The lanes
 # used to be jobs of the loop's run, and a run ends with its slowest job: the next loop waited for the lanes, the lanes
 # for the slowest shard (4-5 Dec: runs waited a median 54 minutes for the previous one, the lanes idle 10% of the time).
 # The lanes stay in this workflow: the site takes the queue's OIDC token from batch-pr.yml on main only (lib/ghoidc.ts,
@@ -64,7 +66,7 @@ env:
   SITE_UNREAD_REST_FLOOR: ${{ vars.SITE_UNREAD_REST_FLOOR || '' }}
   RECHECK_ONE_IN: ${{ vars.RECHECK_ONE_IN || '0' }}
 concurrency:
-  group: ${{ inputs.lane && format('batch-pr-{0}', inputs.lane) || 'batch-pr' }}
+  group: ${{ inputs.lane && format('batch-pr-{0}', inputs.lane) || format('batch-pr-run-{0}', github.run_id) }}
   cancel-in-progress: false
 jobs:
   batch:
@@ -79,12 +81,21 @@ jobs:
     # or site_release runs this job only so that its input check, "The site lane asked for", refuses it: nothing claimed;
     # the site lane split never takes such a run, so it is refused there too, never skipped without a word)
     # (the input lane=mirror: the accept mirror, the job accept_mirror below, instead; the same rule as gate)
-    if: ${{ github.repository == 'lefttosolve2/open-math-agents' && ((inputs.lane != 'gate' && inputs.lane != 'mirror' || inputs.pr || inputs.dry_run || inputs.credit_only || inputs.site_release) && !(inputs.lane && inputs.lane != 'gate' && inputs.lane != 'mirror' && vars.SITE_LANE_SPLIT == '1' && vars.RENTED_RUNNER_LABEL)) }}
+    needs: turn   # (skipped for a site lane)
+    if: ${{ github.repository == 'lefttosolve2/open-math-agents' && (!cancelled() && (needs.turn.result == 'success' || inputs.lane) && (inputs.lane != 'gate' && inputs.lane != 'mirror' || inputs.pr || inputs.dry_run || inputs.credit_only || inputs.site_release) && !(inputs.lane && inputs.lane != 'gate' && inputs.lane != 'mirror' && vars.SITE_LANE_SPLIT == '1' && vars.RENTED_RUNNER_LABEL)) }}
     runs-on: ubuntu-latest
     # A lane on a new checking server (SITE_AX_LANE, docs/checking-boxes.md: one lane, or several with commas): one job of
-    # that lane at a time. Any other job: a group of its own, which holds nothing back
+    # that lane at a time. Any other lane: a group of its own, which holds nothing back.
+    # The loop: one group a shard, whatever the run. An open batch belongs to one shard, by its number and the count of shards
+    # alone (tools/batch_pr.sh takes), so no two jobs have the same batch, and shard 0's sweeps are made by one job. A
+    # maintainer's run on a pull request takes the group of that batch's shard, any other of theirs shard 0's (the job turn).
+    # SO: never change the count of shards (BATCH_SHARDS, the matrix, 13 and 14 in turn) or BATCH_SWEEP_ALONE while a run
+    # made before the change is alive: the same batch would be in two shards. Stop the loop first.
+    # GitHub keeps one job waiting for a group, the newest: that shard of the run that waited before is cancelled, not started.
+    # (the name: what shard <n> of run 53356873128, the last made before these groups, holds already: the first run after it
+    # waits for that run's shards one by one too)
     concurrency:
-      group: ${{ inputs.lane && contains(format(',{0},', vars.SITE_AX_LANE), format(',{0},', inputs.lane)) && format('site-ax-{0}', inputs.lane) || format('batch-pr-job-{0}-{1}-{2}', github.run_id, github.run_attempt, matrix.shard) }}
+      group: ${{ inputs.lane && contains(format(',{0},', vars.SITE_AX_LANE), format(',{0},', inputs.lane)) && format('site-ax-{0}', inputs.lane) || inputs.lane && format('batch-pr-job-{0}-{1}-{2}', github.run_id, github.run_attempt, matrix.shard) || format('batch-pr-job-53356873128-1-{0}', needs.turn.outputs.slot || matrix.shard) }}
       cancel-in-progress: false
     strategy:
       fail-fast: false
@@ -1620,8 +1631,9 @@ jobs:
           overwrite: true
       - name: Start the next loop
         # After work that really ran (not after a failed setup or a cancellation): unless a loop ended within 30
-        # minutes (something is wrong: the schedule starts the next), or another run of this workflow is queued or
-        # running (a new dispatch would replace a queued one, e.g. a maintainer's). GitHub refuses dispatches for long
+        # minutes (something is wrong: the schedule starts the next), or a run of this workflow made AFTER this one is
+        # queued or running (its same shard waits for this one or had its turn; a new dispatch would replace its waiting
+        # shards). An older one may still have other shards at work: this shard is not one of them, so it does not count. GitHub refuses dispatches for long
         # stretches (3 Dec: HTTP 500/502 from 03:01 to 04:19 UTC, the loop stopped for 45 minutes), and the schedule
         # barely fires: so every shard keeps trying until shortly before the job's time limit (300 minutes), and a
         # failure to list the runs is retried, not taken for "another run is going". The site lanes' runs (named
@@ -1645,9 +1657,9 @@ jobs:
           while :; do
             t=$(( t + 1 ))
             if others=$(timeout 60 gh run list -R "${{ github.repository }}" -w batch-pr.yml -L 50 --json databaseId,status,displayTitle,createdAt --jq \
-              '[.[] | select(.databaseId != ${{ github.run_id }} and .status != "completed" and ((.displayTitle // "") | startswith("batch-pr site lane ") | not)
+              '[.[] | select(.databaseId > ${{ github.run_id }} and .status != "completed" and ((.displayTitle // "") | startswith("batch-pr site lane ") | not)
                 and ((.status == "queued" and ((.createdAt | fromdateiso8601) < (now - 1800))) | not))] | length') && [[ $others =~ ^[0-9]+$ ]]; then
-              if (( others > 0 )); then echo "another batch-pr run is queued or running: not starting one"; exit 0; fi
+              if (( others > 0 )); then echo "a newer batch-pr run is queued or running: not starting one"; exit 0; fi
               if timeout 60 gh workflow run batch-pr.yml -R "${{ github.repository }}" --ref main; then echo "started the next loop (try $t)"; exit 0; fi
             else
               echo "could not list the runs of batch-pr (try $t)" >&2
@@ -1934,6 +1946,62 @@ jobs:
             (( t == 3 )) || sleep "$(( t * 30 ))"
           done
           echo "lanes-restart could not be started: left to its schedule" >&2
+  # Before the loop's shards and a maintainer's run: the shard whose group a maintainer's run takes (slot; empty: the loop,
+  # each job its own). And until 5 Jan 2027: no run made before the shards had groups of their own may be at work, but the one
+  # whose groups' names they took (HAND), for two shards would have the same batch. One that still waited gives its place up to
+  # the job old_waiting; one at work: this run ends here, red, with no shard started.
+  turn:
+    if: ${{ github.repository == 'lefttosolve2/open-math-agents' && !inputs.lane }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+    outputs:
+      slot: ${{ steps.turn.outputs.slot }}
+    steps:
+      - name: The shard to wait for
+        id: turn
+        env:
+          GH_TOKEN: ${{ github.token }}
+          R: ${{ github.repository }}
+          RUN: ${{ github.run_id }}
+          HAND: "53356873128"
+          PR: ${{ inputs.pr || '' }}
+          ONE: ${{ (inputs.pr || inputs.dry_run || inputs.credit_only || inputs.site_release) && '1' || '' }}
+          ALONE: ${{ vars.BATCH_SWEEP_ALONE || '1' }}
+        run: |
+          slot=""; [[ -z $ONE ]] || slot=0
+          if [[ -n $PR ]]; then
+            [[ $PR =~ ^[1-9][0-9]{0,9}$ ]] || { echo "::error title=batch-pr::input pr: not a number"; exit 1; }
+            if [[ $ALONE == 1 ]]; then slot=$(( PR % 13 + 1 )); else slot=$(( PR % 14 )); fi   # (the loop's own rule: takes)
+          fi
+          echo "slot=$slot" >> "$GITHUB_OUTPUT"; echo "shard: ${slot:-each its own}"
+          (( $(date +%s) < 1799107200 )) || exit 0
+          for t in 1 2 3 4 5 6; do
+            (( t == 1 )) || sleep 30
+            runs=$(timeout 60 gh run list -R "$R" -w batch-pr.yml -L 50 --json databaseId,status,displayTitle,createdAt --jq \
+              ".[] | select(.databaseId < $RUN and .databaseId != $HAND and .status != \"completed\" and ((.displayTitle // \"\") | startswith(\"batch-pr site lane \") | not)
+                and ((.status == \"queued\" and ((.createdAt | fromdateiso8601) < (now - 1800))) | not)) | .databaseId") || { echo "the runs could not be listed (try $t)"; continue; }
+            old=""
+            for r in $runs; do
+              names=$(timeout 60 gh api "repos/$R/actions/runs/$r/jobs?per_page=100" --jq '.jobs[].name') && grep -qx turn <<< "$names" || old+=" $r"
+            done
+            [[ -n $old ]] || exit 0
+            echo "made before the shards' groups, or not read:$old (try $t)"
+          done
+          echo "::error title=batch-pr::a run of the loop made before its shards had groups of their own may be at work: none of this run's shards is started"; exit 1
+  # (until 5 Jan 2027, then to be taken out) The group that the loop's runs held: a run that was waiting for it when this file
+  # changed is cancelled by GitHub, as one that a newer takes the place of. No job needs this one.
+  old_waiting:
+    if: ${{ github.repository == 'lefttosolve2/open-math-agents' && !inputs.lane }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    concurrency:
+      group: batch-pr
+      cancel-in-progress: false
+    steps:
+      - run: echo "no run waits in the group batch-pr any more"
   # Each lane on a new checking server (the variable SITE_AX_LANE, docs/checking-boxes.md) must run: one of the first
   # SITE_LANE_COUNT lanes, with a run going or queued. Another name, no such run, or runs that GitHub does not list: red,
   # for that server would stay unused without a word. A job of its own that no other job needs: red here stops no shard,

@@ -2735,7 +2735,8 @@ def ev(expr, lane, other="", split=False, repo="lefttosolve2/open-math-agents", 
     for k, v in (("inputs.lane", "I"), ("vars.SITE_ACCEPT_MIRROR", "M"), ("vars.RENTED_RUNNER_LABEL", "V"), ("vars.SITE_LANE_SPLIT", "S"), ("inputs.pr", "P"),
                  ("inputs.dry_run", "D"), ("inputs.credit_only", "C"), ("inputs.site_release", "R"), ("github.repository", "G")):
         py = py.replace(k, v)
-    return bool(eval(py, {"G": repo, "I": lane, "M": "1" if mirror else "0", "V": "r" if split else "", "S": "1" if split else "", "P": other == "pr" and "1",
+    py = py.replace("cancelled()", "False").replace("needs.turn.result", "T")   # (the job turn: made, or skipped for a lane)
+    return bool(eval(py, {"T": "skipped" if lane else "success", "G": repo, "I": lane, "M": "1" if mirror else "0", "V": "r" if split else "", "S": "1" if split else "", "P": other == "pr" and "1",
                           "D": other == "dry_run", "C": other == "credit_only", "R": other == "site_release" and "1"}))
 for split in (False, True):
     for other in ("", "pr", "dry_run", "credit_only", "site_release"):

@@ -691,12 +691,13 @@ done
 rm -f "$fx/bin/curl"; cp "$fx/stub-plain2.sh" "$fx/repo/tools/site_batch.sh"
 
 # 5. The workflow: each lane is a run of its own (input lane: matrix [lane], group batch-pr-<lane>, named "batch-pr site
-# lane <lane>"); the loop's matrix is the fourteen shards (six until 31 Dec, ten until 1 Jan); a maintainer's run is one job in the group batch-pr, as before.
+# lane <lane>"); the loop's matrix is the fourteen shards (six until 31 Dec, ten until 1 Jan); a maintainer's run is one
+# job. Each of the loop's shards holds its own group, whatever the run (tests/test_batch_slots.sh).
 mkdir -p "$fx/wf"
 python3 -I - "$here/.github/workflows/batch-pr.yml" "$fx/wf" <<'EOF' || fail "batch-pr.yml"
 import json, sys, yaml
 w = yaml.safe_load(open(sys.argv[1]))
-assert w["concurrency"] == {"group": "${{ inputs.lane && format('batch-pr-{0}', inputs.lane) || 'batch-pr' }}", "cancel-in-progress": False}, w["concurrency"]
+assert w["concurrency"] == {"group": "${{ inputs.lane && format('batch-pr-{0}', inputs.lane) || format('batch-pr-run-{0}', github.run_id) }}", "cancel-in-progress": False}, w["concurrency"]
 assert w["run-name"] == "${{ inputs.lane && format('batch-pr site lane {0}', inputs.lane) || github.workflow }}", w["run-name"]
 assert "lane" in w[True]["workflow_dispatch"]["inputs"]   # "on" reads as True
 job = w["jobs"]["batch"]
@@ -778,7 +779,7 @@ assert not any("_AX_" in str(v) for k, v in work["env"].items() if "_AX_" not in
 assert open(sys.argv[1]).read().count("secrets.LEANFAST_AX_") == 3 and "vars.LEANFAST_AX" not in open(sys.argv[1]).read()   # (a variable is printed in the log)
 # (one such job at a time, any other job in a group of its own; a run cancelled with the server in use frees it, right
 # after the work and whatever became of it)
-assert job["concurrency"] == {"group": "${{ %s && format('site-ax-{0}', inputs.lane) || format('batch-pr-job-{0}-{1}-{2}', github.run_id, github.run_attempt, matrix.shard) }}" % ax_on, "cancel-in-progress": False}, job.get("concurrency")
+assert job["concurrency"] == {"group": "${{ %s && format('site-ax-{0}', inputs.lane) || inputs.lane && format('batch-pr-job-{0}-{1}-{2}', github.run_id, github.run_attempt, matrix.shard) || format('batch-pr-job-53356873128-1-{0}', needs.turn.outputs.slot || matrix.shard) }}" % ax_on, "cancel-in-progress": False}, job.get("concurrency")
 free = steps["Free the new checking server"]
 back = steps["Give the lane's claims back"]   # (SITE_LANES_AHEAD: what a cut job held, before that server is freed for others)
 assert names.index("Free the new checking server") == names.index("Give the lane's claims back") + 1 == names.index("Check and land the batch") + 2 and free["continue-on-error"] is True, names
@@ -1206,11 +1207,11 @@ echo $(( $(date +%s) - 292 * 60 )) > "$fx/rt/job-start"
 runs "$(run 9 in_progress batch-pr)" "$(run 1 in_progress 'batch-pr site lane site-0')" "$(run 2 pending 'batch-pr site lane site-1')"
 step next PR=
 (( RC == 0 )) && [[ $(dispatched) == "workflow run batch-pr.yml -R o/r --ref main" ]] || fail "the loop not restarted beside a lane: $(dispatched) ($(cat "$fx/out"))"
-runs "$(run 9 in_progress batch-pr)" "$(run 1 in_progress 'batch-pr site lane site-0')" "$(run 4 queued batch-pr)"
+runs "$(run 9 in_progress batch-pr)" "$(run 1 in_progress 'batch-pr site lane site-0')" "$(run 40 queued batch-pr)"
 step next PR=
-(( RC == 0 )) && [[ -z $(dispatched) ]] && grep -q 'another batch-pr run is queued or running' "$fx/out" ||
+(( RC == 0 )) && [[ -z $(dispatched) ]] && grep -q 'a newer batch-pr run is queued or running' "$fx/out" ||
   fail "a fresh queued loop must prevent dispatch: $(dispatched) ($(cat "$fx/out"))"
-runs "$(run 9 in_progress batch-pr)" "$(run 4 queued batch-pr 2020-01-01T00:00:00Z)"
+runs "$(run 9 in_progress batch-pr)" "$(run 40 queued batch-pr 2020-01-01T00:00:00Z)"
 step next PR=
 (( RC == 0 )) && [[ $(dispatched) == "workflow run batch-pr.yml -R o/r --ref main" ]] || fail "stale queued loop blocked a new run"
 # a lane whose time ran out starts its next run, unless one of the same lane is queued or running

@@ -411,8 +411,9 @@ def ev(expr, lane, var, repo="lefttosolve2/open-math-agents"):
     py = py.replace("github.repository", "G").replace("inputs.lane", "I").replace("vars.RENTED_RUNNER_LABEL", "V").replace("vars.SITE_LANE_SPLIT", "S")
     for k, v in (("inputs.pr", "P"), ("inputs.dry_run", "D"), ("inputs.credit_only", "C"), ("inputs.site_release", "R")):
         py = py.replace(k, v)
+    py = py.replace("cancelled()", "False").replace("needs.turn.result", "T")   # (the job turn: made, or skipped for a lane)
     o = var.get("other", "")
-    return eval(py, {"G": repo, "I": lane, "V": var.get("V", ""), "S": var.get("S", ""), "P": o == "pr" and "12", "D": o == "dry_run",
+    return eval(py, {"T": "skipped" if lane else "success", "G": repo, "I": lane, "V": var.get("V", ""), "S": var.get("S", ""), "P": o == "pr" and "12", "D": o == "dry_run",
                      "C": o == "credit_only", "R": o == "site_release" and "5"})
 on = {"S": "1", "V": "lts-rented"}
 for lane in ("", "site-0", "gate"):
