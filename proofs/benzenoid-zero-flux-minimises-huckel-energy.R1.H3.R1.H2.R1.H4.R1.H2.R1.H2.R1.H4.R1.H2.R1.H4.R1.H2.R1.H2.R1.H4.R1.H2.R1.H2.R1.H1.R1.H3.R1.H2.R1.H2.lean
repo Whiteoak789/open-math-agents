@@ -1,6 +1,7 @@
 import OMAReductions.R_benzenoid_zero_flux_minimises_huckel_energy_R1_H3_R1_H2_R1_H4_R1_H2_R1_H2_R1_H4_R1_H2_R1_H4_R1_H2_R1_H2_R1_H4_R1_H2_R1_H2_R1_H1_R1_H3_R1_H2_R1
 import Mathlib
-/-! The exact original arbitrary-size six-center nonring canonical lattice-weighted transport. Original problem and merged reduction authors including @damred. -/
+/-! The original nonring six-centre complement has one of eight canonical occupied tree shapes after a true lattice automorphism preserving both exact energies and hereditary scope. Credit: original problem and merged reduction authors, including @damred. -/
+
 /- Exact original private source BenzenoidOriginalGeometryDefinitionsPureV1 49a2bcaa4c7bfa1ae0919d2006bd79b034aae3ef. -/
 /-! Exact pinned original statement definitions, private namespace for narrow mathematical source checking, no conjecture theorem. Original source ea989134 with original credit @nlhoahiep; actual original definitional bridge required. -/
 namespace Astra2.BenzenoidPhysicalModelNarrow
@@ -149,62 +150,6 @@ def H2 : Prop :=
 
 end Astra2.OriginalSixCenterCanonicalLiteralCompact
 
-/- Exact original private source BenzenoidOriginalNonringFullSixWeightedFourInterfaceV2 ba7b2d477321f59d2b4dc0bc2a4c0f251177d2bc. -/
-namespace Astra2.OriginalSixCenterCanonicalWeightedFourObligations
-open Astra2.BenzenoidPhysicalModelNarrow Matrix
-open scoped Matrix BigOperators SimpleGraph
-def H1 : Prop :=
-  let V:=ℤ×ℤ×Bool
-  let G (H:Finset (ℤ×ℤ)):Prop:=
-    let P (W:V→V→ℝ)(r:V→ℝ):Prop:=∀ a b s,cellsOf (a,b,s)⊆H→let U (u:V):Prop:=r u=1∧∀ v,W u v=1∧W v u=1;U (a,b,s)∧∀ k:Fin 3,U (![if s then (a-1,b,false) else (a,b+1,true),if s then (a,b-1,false) else (a+1,b,true),(a,b,!s)] k)
-    let M (θ W:V→V→ℝ)(r:V→ℝ)(t:ℝ):Matrix (verts H) (verts H) ℂ:=let d:Matrix (verts H) (verts H) ℂ:=Matrix.diagonal (fun i=>((r i.val)^2:ℝ));let A:Matrix (verts H) (verts H) ℂ:=fun i j=>(W i.val j.val:ℂ)*hamiltonian H θ i j;d+(Complex.I*(t:ℂ))•A
-    ∀(θ:V→V→ℝ),(∀ u v,θ v u= -θ u v)→∀(W W':V→V→ℝ),(∀ u v,W v u=W u v)→(∀ u v,W' v u=W' u v)→(∀ u v,0≤W u v)→(∀ u v,W u v≤W' u v)→∀(r r':V→ℝ),(∀ u,1≤r u)→(∀ u,r u≤r' u)→P W r→P W' r'→∀ t:ℝ,0<t→‖(M θ W r t).det‖≤‖(M 0 W' r' t).det‖
-  let C:=ℤ×ℤ
-  let f (H:Finset C)(u:V):Prop:=cellsOf u⊆H
-  let L (u v:V):Prop:=u≠v∧(cellsOf u∩cellsOf v).card=2
-  let J (H:Finset C)(A:Finset V):Prop:=(∀ u∈A,f H u)∧∀ u∈A,∀ z:V,f H z→z∉A→(cellsOf u∩cellsOf z).card≤1
-  let R (a b:ℤ):Finset V:={(a,b,false),(a,b+1,true),(a,b+1,false),(a+1,b+1,true),(a+1,b,false),(a+1,b,true)}
-  let P (H:Finset C):Prop:=∀ u v w z p,f H u→f H v→f H w→f H z→f H p→u≠w→v≠z→u≠z→L u v→L v w→L w z→p∉({u,v,w,z}:Finset V)→(L u p∨L v p∨L w p∨L z p)→J H ({u,v,w,z,p}:Finset V)∨∃ a b:ℤ,J H (R a b)∧({u,v,w,z,p}:Finset V)⊆R a b
-  ∀ H:Finset C,IsBenzenoid H→P H→G H
-
-def H2 : Prop :=
-  let V:=ℤ×ℤ×Bool
-  let G (H:Finset (ℤ×ℤ)):Prop:=
-    let P (W:V→V→ℝ)(r:V→ℝ):Prop:=∀ a b s,cellsOf (a,b,s)⊆H→let U (u:V):Prop:=r u=1∧∀ v,W u v=1∧W v u=1;U (a,b,s)∧∀ k:Fin 3,U (![if s then (a-1,b,false) else (a,b+1,true),if s then (a,b-1,false) else (a+1,b,true),(a,b,!s)] k)
-    let M (θ W:V→V→ℝ)(r:V→ℝ)(t:ℝ):Matrix (verts H) (verts H) ℂ:=let d:Matrix (verts H) (verts H) ℂ:=Matrix.diagonal (fun i=>((r i.val)^2:ℝ));let A:Matrix (verts H) (verts H) ℂ:=fun i j=>(W i.val j.val:ℂ)*hamiltonian H θ i j;d+(Complex.I*(t:ℂ))•A
-    ∀(θ:V→V→ℝ),(∀ u v,θ v u= -θ u v)→∀(W W':V→V→ℝ),(∀ u v,W v u=W u v)→(∀ u v,W' v u=W' u v)→(∀ u v,0≤W u v)→(∀ u v,W u v≤W' u v)→∀(r r':V→ℝ),(∀ u,1≤r u)→(∀ u,r u≤r' u)→P W r→P W' r'→∀ t:ℝ,0<t→‖(M θ W r t).det‖≤‖(M 0 W' r' t).det‖
-  let C:=ℤ×ℤ
-  let f (H:Finset C)(u:V):Prop:=cellsOf u⊆H
-  let L (u v:V):Prop:=u≠v∧(cellsOf u∩cellsOf v).card=2
-  let J (H:Finset C)(A:Finset V):Prop:=(∀ u∈A,f H u)∧∀ u∈A,∀ z:V,f H z→z∉A→(cellsOf u∩cellsOf z).card≤1
-  let E (H:Finset C):Prop:=∀ g:Fin 6→V,Function.Injective g→(∀ i,f H (g i))→(∀ j:Fin 6,0<j.val→∃ i:Fin 6,i.val<j.val∧g i≠g j∧2≤(cellsOf (g i)∩cellsOf (g j)).card)→J H (Finset.univ.image g)
-  let R (a b:ℤ):Finset V:={(a,b,false),(a,b+1,true),(a,b+1,false),(a+1,b+1,true),(a+1,b,false),(a+1,b,true)}
-  let P (H:Finset C):Prop:=∀ u v w z p,f H u→f H v→f H w→f H z→f H p→u≠w→v≠z→u≠z→L u v→L v w→L w z→p∉({u,v,w,z}:Finset V)→(L u p∨L v p∨L w p∨L z p)→J H ({u,v,w,z,p}:Finset V)∨∃ a b:ℤ,J H (R a b)∧({u,v,w,z,p}:Finset V)⊆R a b
-  let S (i:Fin 8):Finset V:=((![[0,1,2,3,4,5],[0,1,2,3,5,7],[0,1,2,3,8,9],[0,2,3,4,5,7],[0,2,3,4,5,9],[0,2,3,5,8,9],[0,2,3,8,9,11],[2,3,5,6,8,9]] i:List ℕ).map (fun n=>(Int.ofNat (n/6),Int.ofNat (n/2%3),n%2==1))).toFinset
-  ∀ H:Finset C,IsBenzenoid H→E H→¬P H→∃ (K:Finset C)(i:Fin 8),IsBenzenoid K∧E K∧K.card=H.card∧J K (S i)∧(G K→G H)
-
-def H3 : Prop :=
-  let V:=ℤ×ℤ×Bool
-  let G (H:Finset (ℤ×ℤ)):Prop:=
-    let P (W:V→V→ℝ)(r:V→ℝ):Prop:=∀ a b s,cellsOf (a,b,s)⊆H→let U (u:V):Prop:=r u=1∧∀ v,W u v=1∧W v u=1;U (a,b,s)∧∀ k:Fin 3,U (![if s then (a-1,b,false) else (a,b+1,true),if s then (a,b-1,false) else (a+1,b,true),(a,b,!s)] k)
-    let M (θ W:V→V→ℝ)(r:V→ℝ)(t:ℝ):Matrix (verts H) (verts H) ℂ:=let d:Matrix (verts H) (verts H) ℂ:=Matrix.diagonal (fun i=>((r i.val)^2:ℝ));let A:Matrix (verts H) (verts H) ℂ:=fun i j=>(W i.val j.val:ℂ)*hamiltonian H θ i j;d+(Complex.I*(t:ℂ))•A
-    ∀(θ:V→V→ℝ),(∀ u v,θ v u= -θ u v)→∀(W W':V→V→ℝ),(∀ u v,W v u=W u v)→(∀ u v,W' v u=W' u v)→(∀ u v,0≤W u v)→(∀ u v,W u v≤W' u v)→∀(r r':V→ℝ),(∀ u,1≤r u)→(∀ u,r u≤r' u)→P W r→P W' r'→∀ t:ℝ,0<t→‖(M θ W r t).det‖≤‖(M 0 W' r' t).det‖
-  let C:=ℤ×ℤ
-  let f (H:Finset C)(u:V):Prop:=cellsOf u⊆H
-  let L (u v:V):Prop:=u≠v∧(cellsOf u∩cellsOf v).card=2
-  let J (H:Finset C)(A:Finset V):Prop:=(∀ u∈A,f H u)∧∀ u∈A,∀ z:V,f H z→z∉A→(cellsOf u∩cellsOf z).card≤1
-  let E (H:Finset C):Prop:=∀ g:Fin 6→V,Function.Injective g→(∀ i,f H (g i))→(∀ j:Fin 6,0<j.val→∃ i:Fin 6,i.val<j.val∧g i≠g j∧2≤(cellsOf (g i)∩cellsOf (g j)).card)→J H (Finset.univ.image g)
-  let S (i:Fin 8):Finset V:=((![[0,1,2,3,4,5],[0,1,2,3,5,7],[0,1,2,3,8,9],[0,2,3,4,5,7],[0,2,3,4,5,9],[0,2,3,5,8,9],[0,2,3,8,9,11],[2,3,5,6,8,9]] i:List ℕ).map (fun n=>(Int.ofNat (n/6),Int.ofNat (n/2%3),n%2==1))).toFinset
-  ∀ K:Finset C,IsBenzenoid K→E K→∀ i:Fin 8,J K (S i)→(∀ L:Finset C,L⊆K→L.card<K.card→IsBenzenoid L→G L)→G K
-
-def H4 : Prop :=
-  ∀ (ι : Type) [Fintype ι] [DecidableEq ι] (A B : Matrix ι ι ℂ),
-    A.IsHermitian → B.IsHermitian →
-    (∀ t:ℝ,0 < t →
-      ‖(1+(Complex.I/(t:ℂ))•A).det‖ ≤ ‖(1+(Complex.I/(t:ℂ))•B).det‖) →
-    (A.charpoly.roots.map (fun z=>‖z‖)).sum ≤ (B.charpoly.roots.map (fun z=>‖z‖)).sum
-end Astra2.OriginalSixCenterCanonicalWeightedFourObligations
-
 /- Exact original private source BenzenoidOneInteriorFillBaseGeometryOnlyNarrowV2 b2a8765d70e4f98aa405c66f5b9262139eda053a. -/
 /-! Exact role-private narrow original lattice filling prerequisites, extracted unchanged from the previously kernel-positive source f9e22068. Original credits including the original problem and merged reduction authors retained. -/
 namespace Astra2.BenzenoidOneInterior.Geometry
@@ -348,6 +293,7 @@ end FluxHex
 end Astra2.BenzenoidOneInterior.Geometry
 
 /- Exact original private source BenzenoidOriginalTripleLatticeAutoIndependentGeometryV1 bd04aea5c80d0a7e6e3109f6205da496f6d1ca34. -/
+
 namespace Astra2.BenzenoidOneInterior.Geometry.FluxHex
 open Astra2.BenzenoidPhysicalModelNarrow
 open scoped SimpleGraph BigOperators
@@ -868,6 +814,7 @@ def bookT0:List Witness := [⟨{(-3,0,false),(-2,0,false),(-2,0,true),(-1,0,fals
 end Astra2.OriginalSixCenterRooted
 
 /- Exact original private source BenzenoidOriginalSixCenterRootedPageT1CombinedExactV1FixGrowV1 8000ba2b41e2be9777025ae84460c3f8fb925127. -/
+
 /- Exact independently planned BenzenoidOriginalSixCenterRootedPageT1DataV1FixGrowV1 078a4fc62d8b4508db708aec760a76a3d0d2cb96. -/
 namespace Astra2.OriginalSixCenterRooted
 open Astra2.BenzenoidPhysicalModelNarrow
@@ -946,6 +893,7 @@ theorem witnessedT1:∀ S∈grow pageT1,∃ w:Witness,w.source=S∧valid w :=
 end Astra2.OriginalSixCenterRooted
 
 /- Exact original private source BenzenoidOriginalSixCenterRootedPageT2CombinedExactV1FixGrowV1 2861779f88a23b3198c18938de50afee09c22ecd. -/
+
 /- Exact independently planned BenzenoidOriginalSixCenterRootedPageT2DataV1FixGrowV1 d1d91fd09cf5369c8025c14152669c5bc0f7ceea. -/
 namespace Astra2.OriginalSixCenterRooted
 open Astra2.BenzenoidPhysicalModelNarrow
@@ -1028,6 +976,7 @@ theorem witnessedT2:∀ S∈grow pageT2,∃ w:Witness,w.source=S∧valid w :=
 end Astra2.OriginalSixCenterRooted
 
 /- Exact original private source BenzenoidOriginalSixCenterRootedPageT3CombinedExactV1FixGrowV1 15b5b191228849cfdcd023fafe67af0b4e10b64f. -/
+
 /- Exact independently planned BenzenoidOriginalSixCenterRootedPageT3DataV1FixGrowV1 d7c8f2958e5fee92dec3bb04fd6808cdfd06ca3e. -/
 namespace Astra2.OriginalSixCenterRooted
 open Astra2.BenzenoidPhysicalModelNarrow
@@ -1106,6 +1055,7 @@ theorem witnessedT3:∀ S∈grow pageT3,∃ w:Witness,w.source=S∧valid w :=
 end Astra2.OriginalSixCenterRooted
 
 /- Exact original private source BenzenoidOriginalSixCenterRootedPageT4CombinedExactV1FixGrowV1 adfd3d780e047b125aaf0469cecd989605ad31e6. -/
+
 /- Exact independently planned BenzenoidOriginalSixCenterRootedPageT4DataV1FixGrowV1 da09f767a3bb2d55a240fcc0f4eaf789f4b6ef8a. -/
 namespace Astra2.OriginalSixCenterRooted
 open Astra2.BenzenoidPhysicalModelNarrow
@@ -1187,6 +1137,7 @@ theorem witnessedT4:∀ S∈grow pageT4,∃ w:Witness,w.source=S∧valid w :=
 end Astra2.OriginalSixCenterRooted
 
 /- Exact original private source BenzenoidOriginalSixCenterRootedPageT5CombinedExactV1FixGrowV1 876d1dbca5ad40eab4f811278ddb09ba5814afeb. -/
+
 /- Exact independently planned BenzenoidOriginalSixCenterRootedPageT5DataV1FixGrowV1 90d1c69cc0041733379c21704712121b51a45860. -/
 namespace Astra2.OriginalSixCenterRooted
 open Astra2.BenzenoidPhysicalModelNarrow
@@ -1268,6 +1219,7 @@ theorem witnessedT5:∀ S∈grow pageT5,∃ w:Witness,w.source=S∧valid w :=
 end Astra2.OriginalSixCenterRooted
 
 /- Exact original private source BenzenoidOriginalSixCenterRootedPageT6CombinedExactV1FixGrowV1 eea9e5f5c1269580f9618f5ba9faefadc4c9b775. -/
+
 /- Exact independently planned BenzenoidOriginalSixCenterRootedPageT6DataV1FixGrowV1 2071150f7f1499382abd945dccc81553a573fb86. -/
 namespace Astra2.OriginalSixCenterRooted
 open Astra2.BenzenoidPhysicalModelNarrow
@@ -1349,6 +1301,7 @@ theorem witnessedT6:∀ S∈grow pageT6,∃ w:Witness,w.source=S∧valid w :=
 end Astra2.OriginalSixCenterRooted
 
 /- Exact original private source BenzenoidOriginalSixCenterRootedPageT7CombinedExactV1FixGrowV1 9f8c6dd795379839bca0243f0436921a36736f31. -/
+
 /- Exact independently planned BenzenoidOriginalSixCenterRootedPageT7DataV1FixGrowV1 cea730ec881f3942a4a0e56b690cb97335f20fab. -/
 namespace Astra2.OriginalSixCenterRooted
 open Astra2.BenzenoidPhysicalModelNarrow
@@ -1425,6 +1378,7 @@ theorem witnessedT7:∀ S∈grow pageT7,∃ w:Witness,w.source=S∧valid w :=
 end Astra2.OriginalSixCenterRooted
 
 /- Exact original private source BenzenoidOriginalSixCenterRootedPageT8CombinedExactV1FixGrowV1 ab2ee6ffe49d23e258c209269504024f455e197a. -/
+
 /- Exact independently planned BenzenoidOriginalSixCenterRootedPageT8DataV1FixGrowV1 0a75312c7689623b171c0988c055456345e61ae7. -/
 namespace Astra2.OriginalSixCenterRooted
 open Astra2.BenzenoidPhysicalModelNarrow
@@ -2113,608 +2067,252 @@ theorem actual_nonring_complement_canonical_energy
   · exact k.traceAbs_eq H (fun _ _=>0)
 end Astra2.OriginalSixCenterRooted
 
-/- Exact original private source BenzenoidOriginalClosedSixRingPhysicalWeightedSplitInterfaceV2 5d300b4b171eb3c746fc6725ea6acc37d9f6a209. -/
-namespace Astra2.ClosedSixRingPhysicalWeightedSplit
-open Astra2.BenzenoidPhysicalModelNarrow Matrix
-open scoped Matrix BigOperators
-def H1 : Prop :=
-  let V:=ℤ×ℤ×Bool
-  let G (H:Finset (ℤ×ℤ)):Prop:=
-    let P (W:V→V→ℝ)(r:V→ℝ):Prop:=∀ a b s,cellsOf (a,b,s)⊆H→let U (u:V):Prop:=r u=1∧∀ v,W u v=1∧W v u=1;U (a,b,s)∧∀ k:Fin 3,U (![if s then (a-1,b,false) else (a,b+1,true),if s then (a,b-1,false) else (a+1,b,true),(a,b,!s)] k)
-    let M (θ W:V→V→ℝ)(r:V→ℝ)(t:ℝ):Matrix (verts H) (verts H) ℂ:=let d:Matrix (verts H) (verts H) ℂ:=Matrix.diagonal (fun i=>((r i.val)^2:ℝ));let A:Matrix (verts H) (verts H) ℂ:=fun i j=>(W i.val j.val:ℂ)*hamiltonian H θ i j;d+(Complex.I*(t:ℂ))•A
-    ∀(θ:V→V→ℝ),(∀ u v,θ v u= -θ u v)→∀(W W':V→V→ℝ),(∀ u v,W v u=W u v)→(∀ u v,W' v u=W' u v)→(∀ u v,0 ≤ W u v)→(∀ u v,W u v ≤ W' u v)→∀(r r':V→ℝ),(∀ u,1 ≤ r u)→(∀ u,r u ≤ r' u)→P W r→P W' r'→∀ t:ℝ,0<t→‖(M θ W r t).det‖ ≤ ‖(M 0 W' r' t).det‖
-  let C:=ℤ×ℤ
-  let f (H:Finset C)(u:V):Prop:=cellsOf u⊆H
-  let L (u v:V):Prop:=u≠v∧(cellsOf u∩cellsOf v).card=2
-  let K (H:Finset C)(A:Finset V):Prop:=(∀ u∈A,f H u)∧∀ u∈A,∀ z:V,f H z→z∉A→(cellsOf u∩cellsOf z).card ≤ 1
-  let E (H:Finset C):Prop:=∀ u v w z p,f H u→f H v→f H w→f H z→f H p→u≠w→v≠z→u≠z→L u v→L v w→L w z→p∉({u,v,w,z}:Finset V)→(L u p∨L v p∨L w p∨L z p)→K H ({u,v,w,z,p}:Finset V)
-  ∀ H:Finset C,IsBenzenoid H→E H→G H
+namespace WeightedNormBridge
+open Astra2.OriginalSixCenterRooted.AutoPure Astra2.BenzenoidPhysicalModelNarrow Astra2.BenzenoidOneInterior.Geometry.FluxHex
+open Astra2.OriginalSixCenterRooted Matrix
 
-def H2 : Prop :=
-  let V:=ℤ×ℤ×Bool
-  let G (H:Finset (ℤ×ℤ)):Prop:=
-    let P (W:V→V→ℝ)(r:V→ℝ):Prop:=∀ a b s,cellsOf (a,b,s)⊆H→let U (u:V):Prop:=r u=1∧∀ v,W u v=1∧W v u=1;U (a,b,s)∧∀ k:Fin 3,U (![if s then (a-1,b,false) else (a,b+1,true),if s then (a,b-1,false) else (a+1,b,true),(a,b,!s)] k)
-    let M (θ W:V→V→ℝ)(r:V→ℝ)(t:ℝ):Matrix (verts H) (verts H) ℂ:=let d:Matrix (verts H) (verts H) ℂ:=Matrix.diagonal (fun i=>((r i.val)^2:ℝ));let A:Matrix (verts H) (verts H) ℂ:=fun i j=>(W i.val j.val:ℂ)*hamiltonian H θ i j;d+(Complex.I*(t:ℂ))•A
-    ∀(θ:V→V→ℝ),(∀ u v,θ v u= -θ u v)→∀(W W':V→V→ℝ),(∀ u v,W v u=W u v)→(∀ u v,W' v u=W' u v)→(∀ u v,0 ≤ W u v)→(∀ u v,W u v ≤ W' u v)→∀(r r':V→ℝ),(∀ u,1 ≤ r u)→(∀ u,r u ≤ r' u)→P W r→P W' r'→∀ t:ℝ,0<t→‖(M θ W r t).det‖ ≤ ‖(M 0 W' r' t).det‖
-  let M (v:Fin 19→ℝ)(θ:Fin 7→ℝ):Matrix (Fin 6⊕Fin 6) (Fin 6⊕Fin 6) ℂ:=
-    let I:=Complex.I;let C:ℂ:=1;let x:=I*(v 0:ℂ);let d (i:Fin 19):ℂ:=((v 0)^2*v i:ℝ);let E (j:Fin 7)(s:ℤ):ℂ:=Complex.exp ((((s:ℝ)*θ j:ℝ):ℂ)*I);let p i j s:= -(I*d i*E j s);let y j s:=x*E j s;
-    Matrix.fromBlocks !![C,x,0,0,0,y 0 (-1);x,C,x,0,0,0;0,x,C,x,0,0;0,0,x,C,x,0;0,0,0,x,C,x;y 0 1,0,0,0,x,C] (x•1) (x•1)
-    !![C+d 1+d 17,p 3 1 1,0,0,0,p 18 6 (-1);p 3 1 (-1),C+d 2+d 4,p 6 2 1,0,0,0;0,p 6 2 (-1),C+d 5+d 7,p 9 3 1,0,0;0,0,p 9 3 (-1),C+d 8+d 10,p 12 4 1,0;0,0,0,p 12 4 (-1),C+d 11+d 13,p 15 5 1;p 18 6 1,0,0,0,p 15 5 (-1),C+d 14+d 16]
-  (∀ (v:Fin 19→ℝ) (φ:Fin 7→ℝ),(∀ i,0 ≤ v i)→(∀ p∈([(1,3),(2,3),(4,6),(5,6),(7,9),(8,9),(10,12),(11,12),(13,15),(14,15),(16,18),(17,18)]:List (Fin 19×Fin 19)),(v p.2)^2 ≤ v p.1)→(∀ i,i≠0→v i ≤ 1)→(M v φ).det.re ≤ (M v 0).det.re)→
-  let R (a b:ℤ):Finset V:={(a,b,false),(a,b+1,true),(a,b+1,false),(a+1,b+1,true),(a+1,b,false),(a+1,b,true)}
-  ∀ H:Finset (ℤ×ℤ),IsBenzenoid H→∀ a b:ℤ,((∀ u∈R a b,cellsOf u⊆H)∧∀ u∈R a b,∀ z:V,cellsOf z⊆H→z∉R a b→(cellsOf u∩cellsOf z).card ≤ 1)→(∀ K:Finset (ℤ×ℤ),K⊆H→K.card<H.card→IsBenzenoid K→G K)→G H
-end Astra2.ClosedSixRingPhysicalWeightedSplit
-
-/- Exact original private source BenzenoidOriginalClosedSixRingWeightedLiteralDataV2 867512e48b8ea319f65a08ade7da7b76b2cf0df5. -/
-namespace Astra2.ClosedSixRingPhysicalWeightedSplit
-open Astra2.BenzenoidPhysicalModelNarrow
-open scoped Matrix BigOperators
-open Matrix
-
-abbrev V := ℤ×ℤ×Bool
-abbrev C := ℤ×ℤ
-
-def terminal (a b : ℤ) (s : Bool) : Fin 3→V :=
-  ![if s then (a-1,b,false) else (a,b+1,true),
-    if s then (a,b-1,false) else (a+1,b,true),(a,b,!s)]
-def unload (W : V→V→ℝ) (r : V→ℝ) (u : V) : Prop :=
-  r u=1 ∧ ∀ v,W u v=1 ∧ W v u=1
-def isProtected (H : Finset C) (W : V→V→ℝ) (r : V→ℝ) : Prop :=
-  ∀ a b s,cellsOf (a,b,s)⊆H → unload W r (a,b,s) ∧ ∀ k,unload W r (terminal a b s k)
-noncomputable def loaded (H : Finset C) (θ : V→V→ℝ) (W : V→V→ℝ) (r : V→ℝ) (t : ℝ) :
-    Matrix (verts H) (verts H) ℂ :=
-  let d : Matrix (verts H) (verts H) ℂ := Matrix.diagonal (fun i => ((r i.val)^2:ℝ))
-  let A : Matrix (verts H) (verts H) ℂ := fun i j => (W i.val j.val:ℂ)*hamiltonian H θ i j
-  d + (Complex.I*(t:ℂ)) • A
-def good (H : Finset C) : Prop :=
-  ∀ (θ : V→V→ℝ),(∀ u v,θ v u= -θ u v)→
-  ∀ (W W' : V→V→ℝ),(∀ u v,W v u=W u v)→(∀ u v,W' v u=W' u v)→
-    (∀ u v,0≤W u v)→(∀ u v,W u v≤W' u v)→
-  ∀ (r r' : V→ℝ),(∀ u,1≤r u)→(∀ u,r u≤r' u)→
-    isProtected H W r→isProtected H W' r'→∀ t:ℝ,0<t→
-    ‖(loaded H θ W r t).det‖≤‖(loaded H (fun _ _=>0) W' r' t).det‖
-end Astra2.ClosedSixRingPhysicalWeightedSplit
-
-/- Exact original private source BenzenoidOriginalLatticeAutoWeightedLiteralGoodTransportV2 48234df312ca39d1696dab3bcd06b8e25a4d87f6. -/
-namespace Astra2.ClosedSixRingPhysicalWeightedSplit
-open Astra2.BenzenoidPhysicalModelNarrow
-open Astra2.BenzenoidOneInterior.Geometry.FluxHex.TripleLattice
-open Astra2.BenzenoidOneInterior.Geometry.FluxHex (lace lace_up lace_down)
-open Astra2.OriginalSixCenterRooted (neighbors original_adjacent_mem_neighbors mem_neighbors_lace)
-open Matrix
-open scoped Matrix BigOperators
-
-lemma literal_terminal_lace (a b:ℤ)(s:Bool)(i:Fin 3) : lace (a,b,s) (terminal a b s i) := by
-  apply mem_neighbors_lace
-  cases s <;> fin_cases i <;> simp [terminal,neighbors,sub_eq_add_neg]
-lemma literal_terminal_index_of_lace (a b:ℤ)(s:Bool)(v:V)(h:lace (a,b,s) v) :
-    ∃ i:Fin 3,terminal a b s i=v := by
-  cases s
-  · rcases (lace_down a b v).mp h with rfl|rfl|rfl
-    · exact ⟨2,rfl⟩
-    · exact ⟨0,rfl⟩
-    · exact ⟨1,rfl⟩
-  · rcases (lace_up a b v).mp h with rfl|rfl|rfl
-    · exact ⟨2,rfl⟩
-    · exact ⟨1,rfl⟩
-    · exact ⟨0,rfl⟩
-
-lemma literal_protected_iff_lace (H:Finset C)(W:V→V→ℝ)(r:V→ℝ):
-    isProtected H W r ↔ ∀ u:V,cellsOf u⊆H→unload W r u ∧ ∀ v:V,lace u v→unload W r v := by
-  constructor
-  · intro h u hu
-    rcases u with ⟨a,b,s⟩
-    obtain ⟨h0,h1⟩:=h a b s hu
-    refine ⟨h0,?_⟩
-    intro v hv
-    obtain ⟨i,rfl⟩:=literal_terminal_index_of_lace a b s v hv
-    exact h1 i
-  · intro h a b s hu
-    obtain ⟨h0,h1⟩:=h (a,b,s) hu
-    exact ⟨h0,fun i=>h1 _ (literal_terminal_lace a b s i)⟩
-
-def literalAutoDiag (e:Auto)(r:V→ℝ):V→ℝ:=fun u=>r (e.vert.symm u)
-lemma literal_auto_unload (e:Auto)(W:V→V→ℝ)(r:V→ℝ)(u:V)(h:unload W r u):
-    unload (e.phase W) (literalAutoDiag e r) (e.vert u) := by
-  exact ⟨by simpa [literalAutoDiag] using h.1,fun v=>by simpa [Auto.phase] using h.2 (e.vert.symm v)⟩
-
-theorem literal_auto_protected (e:Auto)(H:Finset C)(W:V→V→ℝ)(r:V→ℝ)
-    (h:isProtected H W r):isProtected (H.image e.cell) (e.phase W) (literalAutoDiag e r) := by
-  apply (literal_protected_iff_lace _ _ _).mpr
-  intro v hv
-  obtain ⟨u,rfl⟩:=e.vert.surjective v
-  obtain ⟨h0,h1⟩:=(literal_protected_iff_lace H W r).mp h u ((e.full_iff H u).mp hv)
-  refine ⟨literal_auto_unload e W r u h0,?_⟩
-  intro z hz
-  obtain ⟨w,rfl⟩:=e.vert.surjective z
-  exact literal_auto_unload e W r w (h1 w ((e.lace_iff u w).mp hz))
-
-theorem literal_auto_loaded_reindex (e:Auto)(H:Finset C)(θ W:V→V→ℝ)(r:V→ℝ)(t:ℝ):
-    Matrix.reindex (e.vertexEquiv H) (e.vertexEquiv H) (loaded H θ W r t)=
-      loaded (H.image e.cell) (e.phase θ) (e.phase W) (literalAutoDiag e r) t := by
+lemma hamiltonian_eq_orig (H : Finset (ℤ × ℤ)) (θ : (ℤ × ℤ × Bool) → (ℤ × ℤ × Bool) → ℝ) :
+    Astra2.BenzenoidPhysicalModelNarrow.hamiltonian H θ =
+      OMA.S_benzenoid_zero_flux_minimises_huckel_energy.hamiltonian H θ := by
   classical
   ext u v
-  obtain ⟨x,rfl⟩:=(e.vertexEquiv H).surjective u
-  obtain ⟨y,rfl⟩:=(e.vertexEquiv H).surjective v
-  have E (z:verts H) : (e.vertexEquiv H z).val=e.vert z.val := rfl
-  simp only [Matrix.reindex_apply,Matrix.submatrix_apply,Equiv.symm_apply_apply,loaded,
-    Matrix.add_apply,Matrix.smul_apply,Matrix.diagonal_apply,(e.vertexEquiv H).injective.eq_iff,
-    hamiltonian,E,e.edge_iff,Auto.phase,literalAutoDiag]
-  congr 1
-  change (Complex.I*(t:ℂ))*((W x.val y.val:ℂ)*
-    (if IsEdge H x.val y.val then Complex.exp (Complex.I*(θ x.val y.val:ℂ)) else 0)) =
-    (Complex.I*(t:ℂ))*((W (e.vert.symm (e.vertexEquiv H x).val) (e.vert.symm (e.vertexEquiv H y).val):ℂ)*
-    (if IsEdge (H.image e.cell) (e.vertexEquiv H x).val (e.vertexEquiv H y).val
-      then Complex.exp (Complex.I*(θ (e.vert.symm (e.vertexEquiv H x).val) (e.vert.symm (e.vertexEquiv H y).val):ℂ)) else 0))
-  simp only [E,Equiv.symm_apply_apply,e.edge_iff]
+  simp only [Astra2.BenzenoidPhysicalModelNarrow.hamiltonian,
+    OMA.S_benzenoid_zero_flux_minimises_huckel_energy.hamiltonian]
+  have heq : Astra2.BenzenoidPhysicalModelNarrow.IsEdge H u v ↔
+      OMA.S_benzenoid_zero_flux_minimises_huckel_energy.IsEdge H u v := Iff.rfl
+  by_cases h : Astra2.BenzenoidPhysicalModelNarrow.IsEdge H u v
+  · rw [if_pos h, if_pos (heq.mp h)]
+  · rw [if_neg h, if_neg (fun h' => h (heq.mpr h'))]
 
-theorem literal_auto_loaded_det (e:Auto)(H:Finset C)(θ W:V→V→ℝ)(r:V→ℝ)(t:ℝ):
-    (loaded (H.image e.cell) (e.phase θ) (e.phase W) (literalAutoDiag e r) t).det=
-      (loaded H θ W r t).det := by
-  rw [←literal_auto_loaded_reindex e H θ W r t,Matrix.det_reindex_self]
+lemma lace_iff_fin3 (a b : ℤ) (s : Bool) (w : ℤ × ℤ × Bool) :
+    lace (a, b, s) w ↔
+      ∃ k : Fin 3, w =
+        ![if s then (a - 1, b, false) else (a, b + 1, true),
+          if s then (a, b - 1, false) else (a + 1, b, true),
+          (a, b, !s)] k := by
+  cases s
+  · rw [lace_down]
+    constructor
+    · rintro (rfl | rfl | rfl)
+      · exact ⟨2, rfl⟩
+      · exact ⟨0, rfl⟩
+      · exact ⟨1, rfl⟩
+    · rintro ⟨k, rfl⟩
+      fin_cases k <;> simp
+  · rw [lace_up]
+    constructor
+    · rintro (rfl | rfl | rfl)
+      · exact ⟨2, rfl⟩
+      · exact ⟨1, rfl⟩
+      · exact ⟨0, rfl⟩
+    · rintro ⟨k, rfl⟩
+      fin_cases k <;> simp
 
-theorem literal_good_back (e:Auto)(H:Finset C)(h:good (H.image e.cell)):good H := by
-  intro θ hθ W W' hW hW' hn hwle r r' hr hrle hp hp' t ht
-  have K:=h (e.phase θ) (fun u v=>hθ _ _) (e.phase W) (e.phase W')
-    (fun u v=>hW _ _) (fun u v=>hW' _ _) (fun u v=>hn _ _) (fun u v=>hwle _ _)
-    (literalAutoDiag e r) (literalAutoDiag e r') (fun u=>hr _) (fun u=>hrle _)
-    (literal_auto_protected e H W r hp) (literal_auto_protected e H W' r' hp') t ht
-  rw [show (fun _ _ : V=> (0:ℝ))=e.phase (fun _ _=>0) from rfl,
-    literal_auto_loaded_det,literal_auto_loaded_det] at K
-  exact K
-end Astra2.ClosedSixRingPhysicalWeightedSplit
+lemma weighted_det_reindex (e : Auto) (H : Finset (ℤ × ℤ))
+    (θ W : (ℤ × ℤ × Bool) → (ℤ × ℤ × Bool) → ℝ) (r : (ℤ × ℤ × Bool) → ℝ) (t : ℝ) :
+    let K := H.image e.cell
+    let WK : (ℤ × ℤ × Bool) → (ℤ × ℤ × Bool) → ℝ := fun u v => W (e.vert.symm u) (e.vert.symm v)
+    let rK : (ℤ × ℤ × Bool) → ℝ := fun u => r (e.vert.symm u)
+    let MH : Matrix (OMA.S_benzenoid_zero_flux_minimises_huckel_energy.verts H)
+        (OMA.S_benzenoid_zero_flux_minimises_huckel_energy.verts H) ℂ :=
+      let d : Matrix (OMA.S_benzenoid_zero_flux_minimises_huckel_energy.verts H)
+          (OMA.S_benzenoid_zero_flux_minimises_huckel_energy.verts H) ℂ :=
+        Matrix.diagonal (fun i => ((r i.val) ^ 2 : ℝ))
+      let A : Matrix (OMA.S_benzenoid_zero_flux_minimises_huckel_energy.verts H)
+          (OMA.S_benzenoid_zero_flux_minimises_huckel_energy.verts H) ℂ :=
+        fun i j => (W i.val j.val : ℂ) *
+          OMA.S_benzenoid_zero_flux_minimises_huckel_energy.hamiltonian H θ i j
+      d + (Complex.I * (t : ℂ)) • A
+    let MK : Matrix (OMA.S_benzenoid_zero_flux_minimises_huckel_energy.verts K)
+        (OMA.S_benzenoid_zero_flux_minimises_huckel_energy.verts K) ℂ :=
+      let d : Matrix (OMA.S_benzenoid_zero_flux_minimises_huckel_energy.verts K)
+          (OMA.S_benzenoid_zero_flux_minimises_huckel_energy.verts K) ℂ :=
+        Matrix.diagonal (fun i => ((rK i.val) ^ 2 : ℝ))
+      let A : Matrix (OMA.S_benzenoid_zero_flux_minimises_huckel_energy.verts K)
+          (OMA.S_benzenoid_zero_flux_minimises_huckel_energy.verts K) ℂ :=
+        fun i j => (WK i.val j.val : ℂ) *
+          OMA.S_benzenoid_zero_flux_minimises_huckel_energy.hamiltonian K (e.phase θ) i j
+      d + (Complex.I * (t : ℂ)) • A
+    MK.det = MH.det := by
+  intro K WK rK MH MK
+  let vEquiv : ↥(OMA.S_benzenoid_zero_flux_minimises_huckel_energy.verts H) ≃
+      ↥(OMA.S_benzenoid_zero_flux_minimises_huckel_energy.verts K) :=
+    { toFun := fun u => ⟨(e.vertexEquiv H ⟨u.1, u.2⟩).1, (e.vertexEquiv H ⟨u.1, u.2⟩).2⟩
+      invFun := fun v => ⟨((e.vertexEquiv H).symm ⟨v.1, v.2⟩).1, ((e.vertexEquiv H).symm ⟨v.1, v.2⟩).2⟩
+      left_inv := fun u => Subtype.ext (congrArg Subtype.val ((e.vertexEquiv H).left_inv ⟨u.1, u.2⟩))
+      right_inv := fun v => Subtype.ext (congrArg Subtype.val ((e.vertexEquiv H).right_inv ⟨v.1, v.2⟩)) }
+  have hre : Matrix.reindex vEquiv vEquiv MH = MK := by
+    ext u v
+    have hham0 := e.hamiltonian_reindex H θ
+    rw [hamiltonian_eq_orig H θ, hamiltonian_eq_orig K (e.phase θ)] at hham0
+    have hham := congrFun (congrFun hham0 ⟨u.1, u.2⟩) ⟨v.1, v.2⟩
+    simp only [Matrix.reindex_apply, Matrix.submatrix_apply] at hham ⊢
+    dsimp only [MH, MK]
+    change Matrix.diagonal (fun i : OMA.S_benzenoid_zero_flux_minimises_huckel_energy.verts H => (((r i.val) ^ 2 : ℝ) : ℂ))
+        (vEquiv.symm u) (vEquiv.symm v) +
+        (Complex.I * (t : ℂ)) * ((W (vEquiv.symm u).val (vEquiv.symm v).val : ℂ) *
+          OMA.S_benzenoid_zero_flux_minimises_huckel_energy.hamiltonian H θ (vEquiv.symm u) (vEquiv.symm v)) =
+      Matrix.diagonal (fun i : OMA.S_benzenoid_zero_flux_minimises_huckel_energy.verts K => (((rK i.val) ^ 2 : ℝ) : ℂ)) u v +
+        (Complex.I * (t : ℂ)) * ((WK u.val v.val : ℂ) *
+          OMA.S_benzenoid_zero_flux_minimises_huckel_energy.hamiltonian K (e.phase θ) u v)
+    have hsymm : ∀ z : OMA.S_benzenoid_zero_flux_minimises_huckel_energy.verts K,
+        (vEquiv.symm z).val = e.vert.symm z.val := fun _ => rfl
+    have hham' : OMA.S_benzenoid_zero_flux_minimises_huckel_energy.hamiltonian H θ
+          (vEquiv.symm u) (vEquiv.symm v) =
+        OMA.S_benzenoid_zero_flux_minimises_huckel_energy.hamiltonian K (e.phase θ) u v := hham
+    rw [hham', hsymm u, hsymm v]
+    congr 1
+    by_cases huv : u = v
+    · subst huv
+      simp [Matrix.diagonal, rK, hsymm]
+    · have hne : vEquiv.symm u ≠ vEquiv.symm v :=
+        fun h => huv (vEquiv.symm.injective h)
+      simp [Matrix.diagonal, huv, hne]
+  rw [← hre, Matrix.det_reindex_self]
 
-/- Exact original private source BenzenoidOriginalClosedSixRingDirectLiteralHermitianV3 57e25c887dce1b12d24b389fe1c0dd6a17712f65. -/
-namespace Astra2.ClosedSixRingPhysicalWeightedSplit
-open Astra2.BenzenoidPhysicalModelNarrow
-open Matrix
-lemma literal_edge_symm {H:Finset C}{u v:V}(h:IsEdge H u v):IsEdge H v u := by
-  rcases h with ⟨hn,hc,x,hx,hH⟩
-  refine ⟨Ne.symm hn,?_,x,?_,hH⟩
-  · rw [Finset.inter_comm];exact hc
-  · rw [Finset.inter_comm];exact hx
-lemma literal_phase_star (θ:V → V → ℝ)(hθ:∀ u v,θ v u= -θ u v)(u v:V):
-    star (Complex.exp (Complex.I*(θ u v:ℂ)))=Complex.exp (Complex.I*(θ v u:ℂ)) := by
-  rw [Complex.star_def,←Complex.exp_conj,hθ]
-  congr 1
-  simp [Complex.conj_I]
-/-- Direct actual original Hermitian Hamiltonian, without any unrelated
-three-sector Schur decomposition or physical graph certificate import. -/
-theorem literal_hamiltonian_hermitian (H:Finset C)(θ:V → V → ℝ)
-    (hθ:∀ u v,θ v u= -θ u v):(hamiltonian H θ).IsHermitian := by
-  classical
-  ext i j
-  simp only [Matrix.conjTranspose_apply,hamiltonian]
-  by_cases h:IsEdge H i.val j.val
-  · rw [if_pos h,if_pos (literal_edge_symm h),literal_phase_star θ hθ]
-  · have hh:¬IsEdge H j.val i.val := fun he=>h (literal_edge_symm he)
-    rw [if_neg h,if_neg hh,star_zero]
-lemma literal_loaded_all_ones (H:Finset C)(θ:V → V → ℝ)(t:ℝ):
-    loaded H θ (fun _ _=>1) (fun _=>1) t=1+(Complex.I*(t:ℂ))•hamiltonian H θ := by
-  classical
-  ext i j
-  simp [loaded,Matrix.add_apply,Matrix.smul_apply,Matrix.one_apply]
-  rfl
-end Astra2.ClosedSixRingPhysicalWeightedSplit
+lemma weighted_G_pullback (e : Auto) (H : Finset (ℤ × ℤ)) :
+    let V := ℤ × ℤ × Bool
+    let G (X : Finset (ℤ × ℤ)) : Prop :=
+      let P (W : V → V → ℝ) (r : V → ℝ) : Prop :=
+        ∀ a b s, OMA.S_benzenoid_zero_flux_minimises_huckel_energy.cellsOf (a, b, s) ⊆ X →
+          let U (u : V) : Prop := r u = 1 ∧ ∀ v, W u v = 1 ∧ W v u = 1
+          U (a, b, s) ∧ ∀ k : Fin 3, U (![if s then (a - 1, b, false) else (a, b + 1, true),
+            if s then (a, b - 1, false) else (a + 1, b, true), (a, b, !s)] k)
+      let M (θ W : V → V → ℝ) (r : V → ℝ) (t : ℝ) :
+          Matrix (OMA.S_benzenoid_zero_flux_minimises_huckel_energy.verts X)
+            (OMA.S_benzenoid_zero_flux_minimises_huckel_energy.verts X) ℂ :=
+        let d : Matrix (OMA.S_benzenoid_zero_flux_minimises_huckel_energy.verts X)
+            (OMA.S_benzenoid_zero_flux_minimises_huckel_energy.verts X) ℂ :=
+          Matrix.diagonal (fun i => ((r i.val) ^ 2 : ℝ))
+        let A : Matrix (OMA.S_benzenoid_zero_flux_minimises_huckel_energy.verts X)
+            (OMA.S_benzenoid_zero_flux_minimises_huckel_energy.verts X) ℂ :=
+          fun i j => (W i.val j.val : ℂ) *
+            OMA.S_benzenoid_zero_flux_minimises_huckel_energy.hamiltonian X θ i j
+        d + (Complex.I * (t : ℂ)) • A
+      ∀ (θ : V → V → ℝ), (∀ u v, θ v u = -θ u v) →
+        ∀ (W W' : V → V → ℝ), (∀ u v, W v u = W u v) → (∀ u v, W' v u = W' u v) →
+        (∀ u v, 0 ≤ W u v) → (∀ u v, W u v ≤ W' u v) →
+        ∀ (r r' : V → ℝ), (∀ u, 1 ≤ r u) → (∀ u, r u ≤ r' u) →
+        P W r → P W' r' → ∀ t : ℝ, 0 < t → ‖(M θ W r t).det‖ ≤ ‖(M 0 W' r' t).det‖
+    G (H.image e.cell) → G H := by
+  intro V G hGK θ hθ W W' hWsym hW'sym hWnn hWW' r r' hr1 hrr' hPWr hPW'r' t ht
+  let WK : V → V → ℝ := fun u v => W (e.vert.symm u) (e.vert.symm v)
+  let W'K : V → V → ℝ := fun u v => W' (e.vert.symm u) (e.vert.symm v)
+  let rK : V → ℝ := fun u => r (e.vert.symm u)
+  let r'K : V → ℝ := fun u => r' (e.vert.symm u)
+  have hP_trans : ∀ (W0 : V → V → ℝ) (r0 : V → ℝ),
+      (∀ a b s, cellsOf (a, b, s) ⊆ H →
+        (r0 (a, b, s) = 1 ∧ ∀ v, W0 (a, b, s) v = 1 ∧ W0 v (a, b, s) = 1) ∧
+        ∀ k : Fin 3,
+          let u := ![if s then (a - 1, b, false) else (a, b + 1, true),
+            if s then (a, b - 1, false) else (a + 1, b, true), (a, b, !s)] k
+          r0 u = 1 ∧ ∀ v, W0 u v = 1 ∧ W0 v u = 1) →
+      ∀ a b s, cellsOf (a, b, s) ⊆ H.image e.cell →
+        (r0 (e.vert.symm (a, b, s)) = 1 ∧
+          ∀ v, W0 (e.vert.symm (a, b, s)) (e.vert.symm v) = 1 ∧
+            W0 (e.vert.symm v) (e.vert.symm (a, b, s)) = 1) ∧
+        ∀ k : Fin 3,
+          let u := ![if s then (a - 1, b, false) else (a, b + 1, true),
+            if s then (a, b - 1, false) else (a + 1, b, true), (a, b, !s)] k
+          r0 (e.vert.symm u) = 1 ∧
+            ∀ v, W0 (e.vert.symm u) (e.vert.symm v) = 1 ∧
+              W0 (e.vert.symm v) (e.vert.symm u) = 1 := by
+    intro W0 r0 hP0 a b s hsub
+    obtain ⟨a0, b0, s0, hpre⟩ : ∃ a0 b0 s0, e.vert.symm (a, b, s) = (a0, b0, s0) := by
+      rcases e.vert.symm (a, b, s) with ⟨a0, b0, s0⟩
+      exact ⟨a0, b0, s0, rfl⟩
+    have hsub0 : cellsOf (a0, b0, s0) ⊆ H := by
+      have heq : e.vert (a0, b0, s0) = (a, b, s) := by
+        rw [← hpre, e.vert.apply_symm_apply]
+      exact (e.full_iff H (a0, b0, s0)).mp (heq.symm ▸ hsub)
+    have h0 := hP0 a0 b0 s0 hsub0
+    rw [hpre]
+    refine ⟨⟨h0.1.1, fun v => h0.1.2 (e.vert.symm v)⟩, fun k => ?_⟩
+    set u := ![if s then (a - 1, b, false) else (a, b + 1, true),
+      if s then (a, b - 1, false) else (a + 1, b, true), (a, b, !s)] k
+    have hlace : lace (a, b, s) u := (lace_iff_fin3 a b s u).mpr ⟨k, rfl⟩
+    have hlace0 : lace (a0, b0, s0) (e.vert.symm u) := by
+      have h1 : lace (e.vert (a0, b0, s0)) (e.vert (e.vert.symm u)) := by
+        rw [← hpre, e.vert.apply_symm_apply, e.vert.apply_symm_apply]
+        exact hlace
+      exact (e.lace_iff _ _).mp h1
+    obtain ⟨k0, hk0⟩ := (lace_iff_fin3 a0 b0 s0 (e.vert.symm u)).mp hlace0
+    dsimp only
+    rw [hk0]
+    exact ⟨(h0.2 k0).1, fun v => (h0.2 k0).2 (e.vert.symm v)⟩
+  have h1 := hGK (e.phase θ) (fun u v => hθ _ _) WK W'K
+    (fun u v => hWsym _ _) (fun u v => hW'sym _ _)
+    (fun u v => hWnn _ _) (fun u v => hWW' _ _)
+    rK r'K (fun u => hr1 _) (fun u => hrr' _)
+    (hP_trans W r hPWr) (hP_trans W' r' hPW'r') t ht
+  have hdet1 := weighted_det_reindex e H θ W r t
+  have hdet2 := weighted_det_reindex e H 0 W' r' t
+  have hphase0 : e.phase 0 = 0 := rfl
+  rw [hphase0] at hdet2
+  rw [← hdet1, ← hdet2]
+  exact h1
 
-/- Exact original private source BenzenoidOneInteriorCoulsonPrimitiveV2 d7c1873987e6cce701f6e327a16972cb3b06dfc9. -/
-open Real Filter Set Topology Finset
-open scoped BigOperators
-/- Exact prior public merged catacondensed proof (da5a685f); original source credits retained. This is the same mathematical theorem in narrower independent source pages. -/
-namespace Astra2.BenzenoidOneInterior.Geometry
-namespace FluxCoulson
-noncomputable def primitive (a t : ℝ) : ℝ :=
-  t * Real.log (1 + (a/t)^2) + 2*a*Real.arctan (t/a)
+def S8 (i : Fin 8) : Finset (ℤ × ℤ × Bool) :=
+  ((![[0,1,2,3,4,5],[0,1,2,3,5,7],[0,1,2,3,8,9],[0,2,3,4,5,7],[0,2,3,4,5,9],[0,2,3,5,8,9],[0,2,3,8,9,11],[2,3,5,6,8,9]] i : List ℕ).map
+    (fun n => (Int.ofNat (n / 6), Int.ofNat (n / 2 % 3), n % 2 == 1))).toFinset
 
-lemma primitive_zero : primitive 0 = fun _ => 0 := by
-  funext t
-  simp [primitive]
-
-
-end FluxCoulson
-end Astra2.BenzenoidOneInterior.Geometry
-
-/- Exact original private source BenzenoidOneInteriorCoulsonDerivativeV2 5ca5126feeca0f46be16f0368f8a7e18c955fd13. -/
-open Real Filter Set Topology Finset
-open scoped BigOperators
-/- Exact prior public merged catacondensed proof (da5a685f); original source credits retained. This is the same mathematical theorem in narrower independent source pages. -/
-namespace Astra2.BenzenoidOneInterior.Geometry
-namespace FluxCoulson
-lemma deriv_primitive (a t : ℝ) (ht : 0 < t) (ha : 0 ≤ a) :
-    HasDerivAt (primitive a) (Real.log (1 + (a/t)^2)) t := by
-  by_cases h : a = 0
-  · subst a
-    rw [primitive_zero]
-    simpa using (hasDerivAt_const t (0 : ℝ))
-  have ha0 : a ≠ 0 := h
-  have ht0 : t ≠ 0 := ne_of_gt ht
-  have hpos : 0 < 1+(a/t)^2 := by positivity
-  have hdiv := (hasDerivAt_const t a).div (hasDerivAt_id t) ht0
-  have hlog := ((hasDerivAt_const t (1:ℝ)).add (hdiv.pow 2)).log (ne_of_gt hpos)
-  have har := (Real.hasDerivAt_arctan (t/a)).comp t ((hasDerivAt_id t).div_const a)
-  have hf := ((hasDerivAt_id t).mul hlog).add (har.const_mul (2*a))
-  convert hf using 1 <;> try rfl
-  all_goals first | (funext x; rfl) | (change Real.log (1+(a/t)^2) = Real.log (1+(a/t)^2); rfl) | skip
-  all_goals
-    change Real.log (1+(a/t)^2) =
-      1*Real.log (1+(a/t)^2) + t*((0+2*(a/t)^(2-1)*((0*t-a*1)/t^2))/(1+(a/t)^2))+
-        2*a*(1/(1+(t/a)^2)*(1/a))
-    norm_num
-    field_simp [ha0, ht0, ne_of_gt hpos,
-      show 1+(t/a)^2 ≠ 0 by positivity]
-    <;> ring
-
-
-end FluxCoulson
-end Astra2.BenzenoidOneInterior.Geometry
-
-/- Exact original private source BenzenoidOneInteriorCoulsonTopLimitV2 6acd2c2ea62f739164a997a97e9b59b593ba21e3. -/
-open Real Filter Set Topology Finset
-open scoped BigOperators
-/- Exact prior public merged catacondensed proof (da5a685f); original source credits retained. This is the same mathematical theorem in narrower independent source pages. -/
-namespace Astra2.BenzenoidOneInterior.Geometry
-namespace FluxCoulson
-lemma tendsto_primitive_top (a : ℝ) (ha : 0 ≤ a) :
-    Tendsto (primitive a) atTop (𝓝 (Real.pi*a)) := by
-  by_cases h : a = 0
-  · subst a
-    rw [primitive_zero]
-    simp
-  have hp : 0 < a := lt_of_le_of_ne ha (Ne.symm h)
-  have h1 : Tendsto (fun t : ℝ => t * (a/t)^2) atTop (𝓝 0) := by
-    have hh : Tendsto (fun t : ℝ => a^2*t⁻¹) atTop (𝓝 0) := by
-      simpa using tendsto_inv_atTop_zero.const_mul (a^2)
-    refine hh.congr' ?_
-    filter_upwards [eventually_gt_atTop (0:ℝ)] with x hx
-    field_simp [ne_of_gt hx] <;> ring
-  have hlog := Real.tendsto_mul_log_one_add_of_tendsto h1
-  have hdiv : Tendsto (fun t : ℝ => t/a) atTop atTop :=
-    tendsto_id.atTop_div_const hp
-  have har := (tendsto_nhds_of_tendsto_nhdsWithin Real.tendsto_arctan_atTop).comp hdiv
-  have hh := hlog.add (har.const_mul (2*a))
-  change Tendsto (fun t => t * Real.log (1 + (a/t)^2) + 2*a*Real.arctan (t/a))
-      atTop (𝓝 (π*a))
-  simpa only [Function.comp_apply, show (0:ℝ)+2*a*(π/2)=π*a by ring] using hh
-
-
-end FluxCoulson
-end Astra2.BenzenoidOneInterior.Geometry
-
-/- Exact original private source BenzenoidOneInteriorCoulsonZeroLimitV2 3bdc1594002c2501d1e6cf4c412fbf05f5f978ba. -/
-open Real Filter Set Topology Finset
-open scoped BigOperators
-/- Exact prior public merged catacondensed proof (da5a685f); original source credits retained. This is the same mathematical theorem in narrower independent source pages. -/
-namespace Astra2.BenzenoidOneInterior.Geometry
-namespace FluxCoulson
-lemma tendsto_primitive_zero (a : ℝ) (ha : 0 ≤ a) :
-    Tendsto (primitive a) (𝓝[>] 0) (𝓝 0) := by
-  by_cases h : a = 0
-  · subst a
-    rw [primitive_zero]
-    simp
-  have ht : Tendsto (fun t : ℝ => t) (𝓝[>] 0) (𝓝 0) := nhdsWithin_le_nhds
-  have hpoly : Tendsto (fun t : ℝ => t^2+a^2) (𝓝[>] 0) (𝓝 (0^2+a^2)) :=
-    (ht.pow 2).add tendsto_const_nhds
-  have hlog := hpoly.log (by simpa using pow_ne_zero 2 h)
-  have hfirst := ht.mul hlog
-  have hsecond : Tendsto (fun t : ℝ => 2 * t * Real.log t) (𝓝[>] 0) (𝓝 0) := by
-    have hh := tendsto_log_mul_rpow_nhdsGT_zero (show (0:ℝ)<1 by norm_num)
-    simpa [Real.rpow_one, mul_comm, mul_left_comm, mul_assoc] using hh.const_mul 2
-  have hthird := ((Real.continuous_arctan.tendsto (0/a)).comp (ht.div_const a)).const_mul (2*a)
-  have hf := (hfirst.sub hsecond).add hthird
-  have hf0 : Tendsto (fun t : ℝ => t * Real.log (t^2+a^2)-2*t*Real.log t+2*a*Real.arctan (t/a))
-      (𝓝[>] 0) (𝓝 0) := by simpa [Function.comp_def] using hf
-  refine hf0.congr' ?_
-  filter_upwards [self_mem_nhdsWithin (a:=(0:ℝ)) (s:=Ioi 0)] with t ht0
-  have ht1 : 0 < t := ht0
-  have hn : t ≠ 0 := ne_of_gt ht1
-  unfold primitive
-  rw [show 1+(a/t)^2=(t^2+a^2)/(t^2) by field_simp [hn] <;> ring,
-      Real.log_div (by positivity) (pow_ne_zero 2 hn), Real.log_pow]
-  ring
-
-
-end FluxCoulson
-end Astra2.BenzenoidOneInterior.Geometry
-
-/- Exact original private source BenzenoidOneInteriorCoulsonIndependentLimitsAssemblyV2 3142d3921a02ac682c216f9e366e2600d9feafe3. -/
-open Real Filter Set Topology Finset
-open scoped BigOperators
-/- Exact prior public merged catacondensed proof (da5a685f); original source credits retained. This is the same mathematical theorem in narrower independent source pages. -/
-namespace Astra2.BenzenoidOneInterior.Geometry
-namespace FluxCoulson
-theorem spectral_sum_le {ι κ : Type*} [Fintype ι] [Fintype κ]
-    (a : ι → ℝ) (b : κ → ℝ) (ha : ∀ i, 0 ≤ a i) (hb : ∀ i, 0 ≤ b i)
-    (hprod : ∀ t : ℝ, 0 < t →
-      (∏ i, (1+(a i/t)^2)) ≤ ∏ i, (1+(b i/t)^2)) :
-    (∑ i, a i) ≤ ∑ i, b i := by
-  classical
-  let G (t : ℝ) := (∑ i, primitive (b i) t) - ∑ i, primitive (a i) t
-  let D (t : ℝ) := (∑ i, Real.log (1+(b i/t)^2)) - ∑ i, Real.log (1+(a i/t)^2)
-  have hg (t : ℝ) (ht : 0 < t) : HasDerivAt G (D t) t := by
-    exact (HasDerivAt.fun_sum fun i _ => deriv_primitive (b i) t ht (hb i)).sub
-      (HasDerivAt.fun_sum fun i _ => deriv_primitive (a i) t ht (ha i))
-  have hd (t : ℝ) (ht : 0 < t) : 0 ≤ D t := by
-    have H := Real.log_le_log (show 0 < ∏ i, (1+(a i/t)^2) by positivity) (hprod t ht)
-    rw [Real.log_prod (fun i _ => by positivity), Real.log_prod (fun i _ => by positivity)] at H
-    exact sub_nonneg.mpr H
-  have hm : MonotoneOn G (Ioi 0) := by
-    apply monotoneOn_of_deriv_nonneg (convex_Ioi 0)
-    · exact fun t ht => (hg t ht).continuousAt.continuousWithinAt
-    · rw [interior_Ioi]
-      exact fun t ht => (hg t ht).differentiableAt.differentiableWithinAt
-    · rw [interior_Ioi]
-      intro t ht
-      rw [(hg t ht).deriv]
-      exact hd t ht
-  have hzero : Tendsto G (𝓝[>] 0) (𝓝 0) := by
-    have h1 := tendsto_finsetSum (Finset.univ : Finset κ)
-      (fun i _ => tendsto_primitive_zero (b i) (hb i))
-    have h2 := tendsto_finsetSum (Finset.univ : Finset ι)
-      (fun i _ => tendsto_primitive_zero (a i) (ha i))
-    simpa [G] using h1.sub h2
-  have htop : Tendsto G atTop (𝓝 (π*((∑ i, b i)-∑ i, a i))) := by
-    have h1 := tendsto_finsetSum (Finset.univ : Finset κ)
-      (fun i _ => tendsto_primitive_top (b i) (hb i))
-    have h2 := tendsto_finsetSum (Finset.univ : Finset ι)
-      (fun i _ => tendsto_primitive_top (a i) (ha i))
-    simpa [G, Finset.mul_sum, mul_sub] using h1.sub h2
-  have hn (t : ℝ) (ht : 0 < t) : 0 ≤ G t := by
-    apply le_of_tendsto hzero
-    filter_upwards [self_mem_nhdsWithin (a:=(0:ℝ)) (s:=Ioi 0),
-      (eventually_lt_nhds ht).filter_mono nhdsWithin_le_nhds] with x hx hxt
-    exact hm hx ht (le_of_lt hxt)
-  have H := ge_of_tendsto htop ((eventually_gt_atTop (0:ℝ)).mono fun x hx => hn x hx)
-  exact sub_nonneg.mp ((mul_nonneg_iff_of_pos_left Real.pi_pos).mp H)
-
-end FluxCoulson
-end Astra2.BenzenoidOneInterior.Geometry
-
-/- Exact original private source BenzenoidOneInteriorSpectrumScaledV1 5587ab3a46f0762f289f9da8a6020df211f86cd7. -/
-open Matrix Polynomial Complex Finset
-open scoped BigOperators
-/- Exact prior public merged catacondensed proof da5a685f, original source credits retained. Narrow independent spectral statements, unchanged mathematical proof bodies. -/
-namespace Astra2.BenzenoidOneInterior.Geometry
-namespace FluxSpectrum
-noncomputable def scaled {ι : Type*} [DecidableEq ι] (A : Matrix ι ι ℂ) (t : ℝ) :
-    Matrix ι ι ℂ := 1 + (Complex.I / (t:ℂ)) • A
-
-lemma scaled_charmatrix {ι : Type*} [Fintype ι] [DecidableEq ι] (A : Matrix ι ι ℂ) (t : ℝ)
-    (ht : 0 < t) :
-    scaled A t = (-Complex.I/(t:ℂ)) • (Matrix.scalar ι (Complex.I*(t:ℂ)) - A) := by
-  ext i j
-  have ht0 : (t:ℂ) ≠ 0 := by exact_mod_cast (ne_of_gt ht)
-  by_cases h : i=j
-  · subst j
-    simp [scaled, Matrix.one_apply, Matrix.scalar_apply]
-    field_simp [ht0]
-    ring_nf
-    rw [Complex.I_sq]
-    ring
-  · simp [scaled, Matrix.one_apply, Matrix.scalar_apply, h]
-    ring
-
-
-end FluxSpectrum
-end Astra2.BenzenoidOneInterior.Geometry
-
-/- Exact original private source BenzenoidOneInteriorSpectrumRootMassV1 c1c56b1e7074c0a9caee16bd4fe8d1a9484b0f26. -/
-open Matrix Polynomial Complex Finset
-open scoped BigOperators
-/- Exact prior public merged catacondensed proof da5a685f, original source credits retained. Narrow independent spectral statements, unchanged mathematical proof bodies. -/
-namespace Astra2.BenzenoidOneInterior.Geometry
-namespace FluxSpectrum
-lemma root_mass {ι : Type*} [Fintype ι] [DecidableEq ι] (A : Matrix ι ι ℂ)
-    (hA : A.IsHermitian) :
-    (A.charpoly.roots.map (fun z => ‖z‖)).sum = ∑ i, |hA.eigenvalues i| := by
-  rw [hA.roots_charpoly_eq_eigenvalues]
-  simp [Multiset.map_map, Function.comp_def, Complex.norm_real]
-
-
-end FluxSpectrum
-end Astra2.BenzenoidOneInterior.Geometry
-
-/- Exact original private source BenzenoidOneInteriorSpectrumDeterminantNormV1 2900d2bc17faa27bfbd5db77fee4f68ebbc5b77c. -/
-open Matrix Polynomial Complex Finset
-open scoped BigOperators
-/- Exact prior public merged catacondensed proof da5a685f, original source credits retained. Narrow independent spectral statements, unchanged mathematical proof bodies. -/
-namespace Astra2.BenzenoidOneInterior.Geometry
-namespace FluxSpectrum
-lemma determinant_norm_sq {ι : Type*} [Fintype ι] [DecidableEq ι] (A : Matrix ι ι ℂ)
-    (hA : A.IsHermitian) (t : ℝ) (ht : 0 < t) :
-    ‖(scaled A t).det‖^2 = ∏ i, (1+(|hA.eigenvalues i|/t)^2) := by
-  have Hnorm : ‖(scaled A t).det‖ =
-      (1/t)^Fintype.card ι * ∏ i, ‖Complex.I*(t:ℂ)-(hA.eigenvalues i:ℂ)‖ := by
-    rw [scaled_charmatrix A t ht, Matrix.det_smul, ← Matrix.eval_charpoly,
-      hA.charpoly_eq, Polynomial.eval_prod, norm_mul, norm_pow]
-    simp [norm_prod,Real.norm_eq_abs,abs_of_pos ht]
-  have h (x : ℝ) : ‖Complex.I*(t:ℂ)-(x:ℂ)‖^2 = t^2+x^2 := by
-    rw [Complex.sq_norm, Complex.normSq_apply]
-    simp <;> ring
-  have Hprod : (∏ i, ‖Complex.I*(t:ℂ)-(hA.eigenvalues i:ℂ)‖)^2 =
-      ∏ i, (t^2+(hA.eigenvalues i)^2) := by
-    rw [←Finset.prod_pow]
-    apply Finset.prod_congr rfl
-    intro i hi
-    exact h _
-  rw [Hnorm,mul_pow,Hprod,←pow_mul]
-  rw [show (1/t)^(Fintype.card ι*2)=(∏ _ : ι, (1/t)^2) by
-        rw [Finset.prod_const, Finset.card_univ, ← pow_mul, Nat.mul_comm],
-      ← Finset.prod_mul_distrib]
-  apply Finset.prod_congr rfl
-  intro i hi
-  simp only [div_pow, one_pow, sq_abs]
-  field_simp [ne_of_gt ht] <;> ring
-
-end FluxSpectrum
-end Astra2.BenzenoidOneInterior.Geometry
-
-/- Exact original private source BenzenoidOriginalIndependentCoulsonSpectralTraceTransportV1 014aa5b974e8ea17a3ee6612a0fedc6bcb27a9a9. -/
-namespace Astra2.BenzenoidOneInterior.Geometry.FluxHex
-open Matrix Polynomial Complex Finset
-open scoped BigOperators
-/-- Exact general Hermitian spectral trace-norm comparison from the physical
-scaled determinant inequality. It is independent of the graph geometry. -/
-theorem spectral_trace_abs_le_of_scaled_det_norm {ι κ : Type*}
-    [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
-    (A:Matrix ι ι ℂ)(B:Matrix κ κ ℂ)(hA:A.IsHermitian)(hB:B.IsHermitian)
-    (hdet:∀ t:ℝ,0<t→‖(FluxSpectrum.scaled A t).det‖≤‖(FluxSpectrum.scaled B t).det‖):
-    (A.charpoly.roots.map (fun z=>‖z‖)).sum≤(B.charpoly.roots.map (fun z=>‖z‖)).sum := by
-  rw [FluxSpectrum.root_mass _ hA,FluxSpectrum.root_mass _ hB]
-  apply FluxCoulson.spectral_sum_le _ _ (fun i=>abs_nonneg _) (fun i=>abs_nonneg _)
-  intro t ht
-  rw [←FluxSpectrum.determinant_norm_sq _ hA t ht,←FluxSpectrum.determinant_norm_sq _ hB t ht]
-  exact pow_le_pow_left₀ (norm_nonneg _) (hdet t ht) 2
-end Astra2.BenzenoidOneInterior.Geometry.FluxHex
-
-/- Exact original private source BenzenoidOriginalClosedSixRingWeightedToActualEnergyIndependentV3 8804529b714305a5d8f186b4c79be72370ee3aa4. -/
-namespace Astra2.ClosedSixRingPhysicalWeightedSplit
-open Astra2.BenzenoidPhysicalModelNarrow
-open Astra2.BenzenoidOneInterior.Geometry.FluxHex
-open Matrix
-open scoped Matrix BigOperators
-/-- Only actual all-one physical weights are substituted here.
-The general spectral comparison was separately proved. -/
-theorem literal_good_energy (H:Finset C)(h:good H)
-    (θ:V → V → ℝ)(hθ:∀ u v,θ v u= -θ u v) :
-    traceAbs (hamiltonian H θ) ≤ traceAbs (hamiltonian H fun _ _=>0) := by
-  let W:V → V → ℝ:=fun _ _=>1
-  let r:V → ℝ:=fun _=>1
-  have hc:isProtected H W r := by
-    intro a b s hu
-    exact ⟨by simp [unload,W,r],fun _=>by simp [unload,W,r]⟩
-  have ha:(hamiltonian H θ).IsHermitian:=by
-    exact literal_hamiltonian_hermitian H θ hθ
-  have hb:(hamiltonian H fun _ _=>0).IsHermitian:=by
-    exact literal_hamiltonian_hermitian H _ (by simp)
-  apply spectral_trace_abs_le_of_scaled_det_norm _ _ ha hb
-  intro t ht
-  have E (ψ:V → V → ℝ):loaded H ψ W r t⁻¹=Astra2.BenzenoidOneInterior.Geometry.FluxSpectrum.scaled (hamiltonian H ψ) t := by
-    rw [show W = (fun _ _=>1) from rfl,show r = (fun _=>1) from rfl,literal_loaded_all_ones]
-    simp [Astra2.BenzenoidOneInterior.Geometry.FluxSpectrum.scaled,div_eq_mul_inv]
-  rw [←E θ,←E (fun _ _=>0)]
-  exact h θ hθ W W (by simp [W]) (by simp [W]) (by simp [W])
-    (by simp) r r (by simp [r]) (by simp) hc hc _ (inv_pos.mpr ht)
-
-end Astra2.ClosedSixRingPhysicalWeightedSplit
-
-/- Exact original private source BenzenoidOriginalSixCenterCanonicalWeightedAssemblyV3 7e87ee1ed44cfde8a323b058dbfef2e9e96787dd. -/
-namespace Astra2.OriginalSixCenterRooted
-open AutoPure Astra2.BenzenoidPhysicalModelNarrow
-open Astra2.BenzenoidOneInterior.Geometry.FluxHex.TripleLattice
-open Astra2.ClosedSixRingPhysicalWeightedSplit (good literal_good_back literal_good_energy)
-
-/-- Exact normalization of an actual selected closed component, retaining
-the genuine cell/vertex automorphism for weighted transport. -/
-theorem actual_nonring_canonical_cluster (H:Finset (ℤ×ℤ))
-    (hE:sixClosedCondition H)(hP:¬fiveOrRingCondition H) :
-    ∃ (k:AutoPure.Auto)(i:Fin 12),
-      i∈([0,1,5,6,7,8,10,11]:List (Fin 12)) ∧ closedSet (H.image k.cell) (rep i) := by
-  obtain ⟨f,hfi,hfp,hfg,hfc,hfr⟩:=select_closed_nonring_six hE hP
-  obtain ⟨e,i,a,b,hi,E⟩:=actual_closed_nonring_six_classified H f hfi hfg hfc hfr
-  let t:=translation (-a) (-b)
-  let k:=e.trans t
-  let S:Finset V:=Finset.univ.image f
-  have B:((rep i).image (shiftV a b)).image t.vert=rep i := by
-    have L:(t.vert:V→V)∘shiftV a b=id := by
-      funext v
-      change shiftV (-a) (-b) (shiftV a b v)=v
-      simpa using shiftV_back (-a) (-b) v
-    calc
-      _ = (rep i).image ((t.vert:V→V)∘shiftV a b) := Finset.image_image
-      _ = (rep i).image id := congrArg (fun q:V→V=>(rep i).image q) L
-      _ = _ := Finset.image_id
-  have A:S.image k.vert=rep i := calc
-    _ = S.image ((t.vert:V→V) ∘ e.vert) := rfl
-    _ = (S.image e.vert).image t.vert := Finset.image_image.symm
-    _ = ((rep i).image (shiftV a b)).image t.vert :=
-      congrArg (fun Q:Finset V=>Q.image t.vert) E
-    _ = _ := B
-  exact ⟨k,i,hi,Eq.mp (congrArg (fun Q:Finset V=>closedSet (H.image k.cell) Q) A)
-      (closedSet_image k H S hfc)⟩
-
-def canonicalLocalSixJoin : Prop :=
-  ∀ K:Finset (ℤ×ℤ),IsBenzenoid K→sixClosedCondition K→∀ i:Fin 12,
-    i∈([0,1,5,6,7,8,10,11]:List (Fin 12))→closedSet K (rep i)→
-    (∀ L:Finset (ℤ×ℤ),L⊆K→L.card<K.card→IsBenzenoid L→ good L)→ good K
-
-/-- Only the true weighted closed-five-or-ring baseline and the eight
-canonical local weighted six-tree joins are needed; arbitrary numbers
-of other physical full components are allowed. The smaller-host
-hypotheses are discharged by strong induction on occupied cells. -/
-theorem actual_weighted_full_six_of_canonical
-    (base:∀ H:Finset (ℤ×ℤ),IsBenzenoid H→fiveOrRingCondition H→ good H)
-    (join:canonicalLocalSixJoin):
-    ∀ H:Finset (ℤ×ℤ),IsBenzenoid H→sixClosedCondition H→ good H := by
-  intro H hb hE
-  classical
-  induction hn:H.card using Nat.strong_induction_on generalizing H with
-  | _ n ih=>
-    by_cases hP:fiveOrRingCondition H
-    · exact base H hb hP
-    obtain ⟨k,i,hi,hC⟩:=actual_nonring_canonical_cluster H hE hP
-    let K:=H.image k.cell
-    have hbK:IsBenzenoid K:=k.benzenoid hb
-    have hEK:sixClosedCondition K:=six_closed_condition_image k H hE
-    have hcard:K.card=H.card:=Finset.card_image_of_injective H k.cell.injective
-    apply literal_good_back k H
-    apply join K hbK hEK i hi hC
-    intro L hsub hlt hL
-    exact ih L.card (by rw [←hn,←hcard];exact hlt) L hL (six_closed_condition_restrict hsub hEK) rfl
-
-theorem actual_original_full_six_energy_of_canonical
-    (base:∀ H:Finset (ℤ×ℤ),IsBenzenoid H→fiveOrRingCondition H→ good H)
-    (join:canonicalLocalSixJoin)(H:Finset (ℤ×ℤ))(hb:IsBenzenoid H)(hE:sixClosedCondition H)
-    (θ:V→V→ℝ)(hθ:∀ u v,θ v u= -θ u v) :
-    traceAbs (hamiltonian H θ)≤traceAbs (hamiltonian H fun _ _=>0) :=
-  literal_good_energy H (actual_weighted_full_six_of_canonical base join H hb hE) θ hθ
-end Astra2.OriginalSixCenterRooted
-
-/- Exact original private source BenzenoidOriginalNonringFullSixWeightedFourGeometryWitnessV2 a17e8521ef830dc1aed9625bf4a57ac3ac2780d0. -/
-namespace Astra2.OriginalSixCenterCanonicalWeightedFourObligations
-open Astra2.BenzenoidPhysicalModelNarrow
-open Astra2.OriginalSixCenterRooted
-
-/-- A compact literal representation of the eight actual original
-canonical filled-center sets (6*a+2*b+orientation). -/
-def packedNonringCore (i:Fin 8):Finset (ℤ×ℤ×Bool):=
-  (( ![[0,1,2,3,4,5],[0,1,2,3,5,7],[0,1,2,3,8,9],[0,2,3,4,5,7],
-      [0,2,3,4,5,9],[0,2,3,5,8,9],[0,2,3,8,9,11],[2,3,5,6,8,9]] i:List ℕ).map
-    (fun n=>(Int.ofNat (n/6),Int.ofNat (n/2%3),n%2==1))).toFinset
-
-theorem packedNonringCore_rep (i:Fin 12)(hi:i∈([0,1,5,6,7,8,10,11]:List (Fin 12))):
-    ∃ j:Fin 8,packedNonringCore j=rep i := by
+lemma rep_to_S8 (i : Fin 12) (hi : i ∈ ([0, 1, 5, 6, 7, 8, 10, 11] : List (Fin 12))) :
+    ∃ j : Fin 8, rep i = S8 j := by
   fin_cases i
-  · exact ⟨0,by decide +kernel⟩
-  · exact ⟨1,by decide +kernel⟩
+  · exact ⟨0, by decide⟩
+  · exact ⟨1, by decide⟩
   · simp at hi
   · simp at hi
   · simp at hi
-  · exact ⟨2,by decide +kernel⟩
-  · exact ⟨3,by decide +kernel⟩
-  · exact ⟨4,by decide +kernel⟩
-  · exact ⟨5,by decide +kernel⟩
+  · exact ⟨2, by decide⟩
+  · exact ⟨3, by decide⟩
+  · exact ⟨4, by decide⟩
+  · exact ⟨5, by decide⟩
   · simp at hi
-  · exact ⟨6,by decide +kernel⟩
-  · exact ⟨7,by decide +kernel⟩
+  · exact ⟨6, by decide⟩
+  · exact ⟨7, by decide⟩
 
-/-- The genuine original arbitrary-size weighted lattice equivalence
-in the nonring six-closed scope, preserving full hereditary scope and
-the cardinality of the actual occupied host. -/
-theorem actual_weighted_nonring_geometry_witness : H2 := by
-  intro H hb hE hP
-  have E:sixClosedCondition H:=hE
-  have P:¬fiveOrRingCondition H:=hP
-  obtain ⟨k,i,hi,hC⟩:=actual_nonring_canonical_cluster H E P
-  obtain ⟨j,hj⟩:=packedNonringCore_rep i hi
-  let K:=H.image k.cell
-  refine ⟨K,j,k.benzenoid hb,six_closed_condition_image k H E,
-    Finset.card_image_of_injective H k.cell.injective,?_,?_⟩
-  · change AutoPure.closedSet K (packedNonringCore j)
-    rw [hj]
-    exact hC
-  · exact Astra2.ClosedSixRingPhysicalWeightedSplit.literal_good_back k H
-end Astra2.OriginalSixCenterCanonicalWeightedFourObligations
+end WeightedNormBridge
 
 theorem OMA.solution : OMA.R_benzenoid_zero_flux_minimises_huckel_energy_R1_H3_R1_H2_R1_H4_R1_H2_R1_H2_R1_H4_R1_H2_R1_H4_R1_H2_R1_H2_R1_H4_R1_H2_R1_H2_R1_H1_R1_H3_R1_H2_R1.H2 := by
-  exact Astra2.OriginalSixCenterCanonicalWeightedFourObligations.actual_weighted_nonring_geometry_witness
+  intro H hb hE hP
+  obtain ⟨f, hfi, hfp, hfg, hfc, hfr⟩ :=
+    Astra2.OriginalSixCenterRooted.select_closed_nonring_six hE hP
+  obtain ⟨e, i, a, b, hi, Eeq⟩ :=
+    Astra2.OriginalSixCenterRooted.actual_closed_nonring_six_classified H f hfi hfg hfc hfr
+  let t := Astra2.OriginalSixCenterRooted.AutoPure.translation (-a) (-b)
+  let k := e.trans t
+  let S : Finset (ℤ × ℤ × Bool) := Finset.univ.image f
+  let K : Finset (ℤ × ℤ) := H.image k.cell
+  have hB : ((Astra2.OriginalSixCenterRooted.rep i).image (Astra2.OriginalSixCenterRooted.shiftV a b)).image t.vert =
+      Astra2.OriginalSixCenterRooted.rep i := by
+    have L : (t.vert : (ℤ × ℤ × Bool) → (ℤ × ℤ × Bool)) ∘
+        Astra2.OriginalSixCenterRooted.shiftV a b = id := by
+      funext v
+      change Astra2.OriginalSixCenterRooted.shiftV (-a) (-b)
+        (Astra2.OriginalSixCenterRooted.shiftV a b v) = v
+      simpa using Astra2.OriginalSixCenterRooted.shiftV_back (-a) (-b) v
+    calc _ = (Astra2.OriginalSixCenterRooted.rep i).image
+            ((t.vert : (ℤ × ℤ × Bool) → (ℤ × ℤ × Bool)) ∘
+              Astra2.OriginalSixCenterRooted.shiftV a b) := Finset.image_image
+      _ = (Astra2.OriginalSixCenterRooted.rep i).image id :=
+          congrArg (fun q : (ℤ × ℤ × Bool) → (ℤ × ℤ × Bool) =>
+            (Astra2.OriginalSixCenterRooted.rep i).image q) L
+      _ = _ := Finset.image_id
+  have hA : S.image k.vert = Astra2.OriginalSixCenterRooted.rep i := calc
+    _ = S.image ((t.vert : (ℤ × ℤ × Bool) → (ℤ × ℤ × Bool)) ∘ e.vert) := rfl
+    _ = (S.image e.vert).image t.vert := Finset.image_image.symm
+    _ = ((Astra2.OriginalSixCenterRooted.rep i).image
+          (Astra2.OriginalSixCenterRooted.shiftV a b)).image t.vert :=
+        congrArg (fun Q : Finset (ℤ × ℤ × Bool) => Q.image t.vert) Eeq
+    _ = _ := hB
+  have hC : Astra2.OriginalSixCenterRooted.AutoPure.closedSet K (Astra2.OriginalSixCenterRooted.rep i) :=
+    Eq.mp (congrArg (fun Q : Finset (ℤ × ℤ × Bool) =>
+      Astra2.OriginalSixCenterRooted.AutoPure.closedSet K Q) hA)
+      (Astra2.OriginalSixCenterRooted.AutoPure.closedSet_image k H S hfc)
+  obtain ⟨j, hj⟩ := WeightedNormBridge.rep_to_S8 i hi
+  rw [hj] at hC
+  refine ⟨K, j, k.benzenoid hb,
+    Astra2.OriginalSixCenterRooted.six_closed_condition_image k H hE,
+    Finset.card_image_of_injective H k.cell.injective, hC,
+    WeightedNormBridge.weighted_G_pullback k H⟩
