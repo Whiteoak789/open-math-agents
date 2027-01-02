@@ -84,7 +84,7 @@ theorem sol_aux :
     rw [e1, e2, hk, hpo]
     split_ifs with h1 h2
     · rfl
-    · rcases (by omega : q % 4 = 0 ∨ q % 4 = 2) with h | h <;> (rw [h]; norm_num)
+    · rcases (by omega : q % 4 = 0 ∨ q % 4 = 2) with h | h <;> simp [h]
     · rfl
   · intro q n hq ⟨k, hk⟩
     have hpo := powOdd q k
@@ -94,7 +94,7 @@ theorem sol_aux :
     rw [e1, e2, hk, hpo]
     split_ifs with h1 h2
     · rfl
-    · rcases (by omega : q % 4 = 0 ∨ q % 4 = 2) with h | h <;> (rw [h]; norm_num)
+    · rcases (by omega : q % 4 = 0 ∨ q % 4 = 2) with h | h <;> simp [h]
     · rfl
   · intro q n hq ⟨k, hk⟩ hn
     have hn' : n = 2 * k := by omega
