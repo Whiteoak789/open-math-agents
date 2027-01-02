@@ -9702,6 +9702,17 @@
     "mradon1337",
     "mrmario2202"
    ]
+  },
+  "mo-435985": {
+   "reason": "Community review (issue 275169): MathOverflow question 435985 https://mathoverflow.net/questions/435985 asks whether every number field `K` admits a finite `p`-power-degree extension `L` with `p ∤ h_L` (and `statements/mo-435985.lean` states the affirmative answer, noting \"The question has no answer on the source page\"). In fact, the asker already answered it negatively in comment #1123353 (2022-12-06), citing P. Roquette, *On class field towers*, Ch. IX of J. W. S. Cassels and A. Fröhlich (eds.), *Algebraic Number Theory* (1967), pp. 231–249 (Proposition 2 and Corollary 7, pp. 231–234; see also E. S. Golod and I. R. Shafarevich, *On the class field tower*, *Izv. Akad. Nauk SSSR Ser. Mat.* 28(2) (1964), 261–272). The obstruction rules out *all* finite extensions `L/K` with `p ∤ h_L` (even ramified and of arbitrary finite degree): if `K = K_0 ⊆ K_1 ⊆ ...` is the Hilbert `p`-class field tower of `K` and `p ∤ h_L`, then by induction `K_i ⊆ L` forces `L K_{i+1} / L` to be an abelian `p`-extension unramified at all places (finite and infinite), hence contained in the Hilbert `p`-class field `H_p(L) = L`, so `⋃_i K_i ⊆ L` is finite over `K`. Since Golod–Shafarevich / Roquette produce infinitely many number fields with i…",
+   "source": "https://mathoverflow.net/questions/435985",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/275169",
+   "date": "2027-01-02",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "mradon1337",
+    "mrmario2202"
+   ]
   }
  }
 }
