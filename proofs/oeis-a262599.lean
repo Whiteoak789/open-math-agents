@@ -2,112 +2,64 @@ import OMAStatements.S_oeis_a262599
 
 open OMA.S_oeis_a262599
 
-private theorem a_eq_of_pos {n : ℕ} (hn : 0 < n) :
-    a n = chooseTerm n (fun i => a (i : ℕ)) := by
-  rw [a.eq_def, if_neg (Nat.ne_of_gt hn)]
+private lemma a_def {n : ℕ} (hn : 0 < n) : a n = chooseTerm n (fun i => a i) := by
+  rw [a.eq_def, if_neg hn.ne']
 
-private theorem eligible_of_pos_output {n : ℕ} (hn : 0 < n) (ha : 0 < a n) :
-    Eligible n (fun i => a (i : ℕ)) (a n) := by
+private lemma elig_of_pos {n : ℕ} (hn : 0 < n) (ha : 0 < a n) : Eligible n (fun i => a i) (a n) := by
   classical
-  rw [a_eq_of_pos hn] at ha ⊢
-  unfold chooseTerm at ha ⊢
-  split at ha
-  next h =>
-    rw [dif_pos h]
-    exact (Nat.find_spec h).2
-  next h =>
-    rw [dif_neg h]
-    split at ha
-    next h' =>
-      rw [dif_pos h']
-      exact Nat.find_spec h'
-    next =>
-      exact (Nat.lt_irrefl 0 ha).elim
+  rw [a_def hn] at ha ⊢; unfold chooseTerm at ha ⊢
+  split_ifs at ha ⊢ with h h'
+  · exact (Nat.find_spec h).2
+  · exact Nat.find_spec h'
+  · omega
 
-private theorem a_pos {n : ℕ} (hn : 0 < n) : 0 < a n := by
+private lemma a_pos {n : ℕ} (hn : 0 < n) : 0 < a n := by
   classical
-  -- Earlier indices of this totient cannot cover the entire fiber up through n.
-  let aa := (Finset.range (n + 1)).filter
-    (fun m => 0 < m ∧ m.totient = n.totient)
-  have hnCandidates : n ∈ aa := by
-    simp [aa, hn]
-  have af : ∃ m, Eligible n (fun i => a (i : ℕ)) m := by
+  let s := (Finset.range (n + 1)).filter fun m => 0 < m ∧ m.totient = n.totient
+  have hex : ∃ m, Eligible n (fun i => a i) m := by
     by_contra h
-    have covers : Set.SurjOn a (↑(aa.erase n)) (↑aa) := by
-      intro m hm
-      have hmFiber : 0 < m ∧ m.totient = n.totient :=
-        (Finset.mem_filter.mp (show m ∈ aa from hm)).2
-      have used : ∃ i : Fin n, 0 < (i : ℕ) ∧ a (i : ℕ) = m := by
-        by_contra! unused
-        exact h ⟨m, hmFiber.1, hmFiber.2, unused⟩
-      obtain ⟨i, hi, him⟩ := used
-      have hiOutput : 0 < a (i : ℕ) := him ▸ hmFiber.1
-      have ad := (eligible_of_pos_output hi hiOutput).2.1
-      rw [him] at ad
-      have hiFiber : (i : ℕ).totient = n.totient := ad.symm.trans hmFiber.2
-      have hiRange : (i : ℕ) < n + 1 := Nat.lt_succ_of_lt i.isLt
-      refine ⟨i, ?_, him⟩
-      change (i : ℕ) ∈ aa.erase n
-      simp [aa, Nat.ne_of_lt i.isLt, hi, hiFiber, hiRange]
-    exact (Finset.card_erase_lt_of_mem hnCandidates).not_ge
-      (Finset.card_le_card_of_surjOn a covers)
-  rw [a_eq_of_pos hn]
-  unfold chooseTerm
-  split
-  next h => exact (Nat.find_spec h).2.1
-  next => exact (Nat.find_spec af).1
+    have hsurj : Set.SurjOn a (↑(s.erase n)) (↑s) := fun m hm => by
+      have hmf := (Finset.mem_filter.1 hm).2
+      have : ∃ i : Fin n, 0 < (i : ℕ) ∧ a i = m := by by_contra! u; exact h ⟨m, hmf.1, hmf.2, u⟩
+      obtain ⟨i, hi, him⟩ := this
+      have ht := (elig_of_pos hi (him ▸ hmf.1)).2.1
+      exact ⟨i, Finset.mem_erase.2 ⟨i.isLt.ne, Finset.mem_filter.2
+        ⟨Finset.mem_range.2 (by omega), hi, (him ▸ ht).symm.trans hmf.2⟩⟩, him⟩
+    exact (Finset.card_erase_lt_of_mem (Finset.mem_filter.2 ⟨Finset.mem_range.2 (by omega), hn, rfl⟩)).not_ge
+      (Finset.card_le_card_of_surjOn a hsurj)
+  rw [a_def hn]; unfold chooseTerm
+  split_ifs with h
+  · exact (Nat.find_spec h).2.1
+  · exact (Nat.find_spec hex).1
 
-private theorem choose_above {n m : ℕ} (hn : 0 < n) (hnm : n < m)
-    (hm : Eligible n (fun i => a (i : ℕ)) m) : n < a n ∧ a n ≤ m := by
+private lemma choose_above {n m : ℕ} (hn : 0 < n) (hnm : n < m) (hm : Eligible n (fun i => a i) m) :
+    n < a n ∧ a n ≤ m := by
   classical
-  have af : ∃ k, n < k ∧ Eligible n (fun i => a (i : ℕ)) k :=
-    ⟨m, hnm, hm⟩
-  rw [a_eq_of_pos hn]
-  unfold chooseTerm
-  rw [dif_pos af]
-  exact ⟨(Nat.find_spec af).1, Nat.find_min' af ⟨hnm, hm⟩⟩
+  have hex : ∃ k, n < k ∧ Eligible n (fun i => a i) k := ⟨m, hnm, hm⟩
+  rw [a_def hn]; unfold chooseTerm; rw [dif_pos hex]
+  exact ⟨(Nat.find_spec hex).1, Nat.find_min' hex ⟨hnm, hm⟩⟩
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a262599.main := by
   classical
   intro carmichael n hn fixed
-  obtain ⟨m, hm, hmn, hmTotient⟩ := carmichael n hn
-  have nUnused : ∀ i : Fin n, 0 < (i : ℕ) → a (i : ℕ) ≠ n := by
-    have h := (eligible_of_pos_output hn (a_pos hn)).2.2
-    rwa [fixed] at h
-  -- Before n, a putative fixed point n is still af at any index in its fiber.
-  have nEligibleEarlier {i : ℕ} (hin : i < n) (ad : i.totient = n.totient) :
-      Eligible i (fun j => a (j : ℕ)) n := by
-    refine ⟨hn, ad.symm, ?_⟩
-    intro j hj
-    exact nUnused ⟨j, j.isLt.trans hin⟩ hj
+  obtain ⟨m, hm, hmn, hmt⟩ := carmichael n hn
+  have hnu : ∀ i : Fin n, 0 < (i : ℕ) → a i ≠ n := by simpa [fixed] using (elig_of_pos hn (a_pos hn)).2.2
+  have hne {i : ℕ} (hin : i < n) (ht : i.totient = n.totient) : Eligible i (fun j => a j) n :=
+    ⟨hn, ht.symm, fun j hj => hnu ⟨j, j.isLt.trans hin⟩ hj⟩
   rcases lt_or_gt_of_ne hmn with hmn | hnm
-  · -- At the largest smaller member of the fiber, the greedy rule must choose n.
-    let ag := fun k : ℕ => 0 < k ∧ k.totient = n.totient
-    let p := Nat.findGreatest ag (n - 1)
-    have hp : ag p := Nat.findGreatest_spec (by omega : m ≤ n - 1) ⟨hm, hmTotient⟩
-    have hpBound : p ≤ n - 1 := Nat.findGreatest_le (P := ag) _
-    have hpn : p < n := by omega
-    obtain ⟨hpa, han⟩ := choose_above hp.1 hpn (nEligibleEarlier hpn hp.2)
-    have hEqual : a p = n := by
-      apply le_antisymm han
+  · let P (k : ℕ) := 0 < k ∧ k.totient = n.totient
+    set p := Nat.findGreatest P (n - 1)
+    have hp : P p := Nat.findGreatest_spec (by omega : m ≤ n - 1) ⟨hm, hmt⟩
+    have hpn : p < n := by have := Nat.findGreatest_le (P := P) (n - 1); omega
+    obtain ⟨hpa, han⟩ := choose_above hp.1 hpn (hne hpn hp.2)
+    have heq : a p = n := le_antisymm han (by
       by_contra! hlt
-      have haTotient := (eligible_of_pos_output hp.1 (a_pos hp.1)).2.1
-      have hInFiber : ag (a p) := ⟨a_pos hp.1, haTotient.trans hp.2⟩
-      have haBound : a p ≤ p := Nat.le_findGreatest (by omega : a p ≤ n - 1) hInFiber
-      exact (not_lt_of_ge haBound) hpa
-    exact nUnused ⟨p, hpn⟩ hp.1 hEqual
-  · -- A larger member is still af, since earlier choices in this fiber are at most n.
-    have mEligible : Eligible n (fun i => a (i : ℕ)) m := by
-      refine ⟨hm, hmTotient, ?_⟩
-      intro i hi him
-      change a (i : ℕ) = m at him
-      have hiOutput : 0 < a (i : ℕ) := him ▸ hm
-      have ad := (eligible_of_pos_output hi hiOutput).2.1
-      rw [him] at ad
-      have hiFiber := ad.symm.trans hmTotient
-      have hiBound := (choose_above hi i.isLt (nEligibleEarlier i.isLt hiFiber)).2
-      rw [him] at hiBound
-      exact (not_lt_of_ge hiBound) hnm
-    have hGreater := (choose_above hn hnm mEligible).1
-    rw [fixed] at hGreater
-    exact (Nat.lt_irrefl n) hGreater
+      have := Nat.le_findGreatest (P := P) (by omega : a p ≤ n - 1)
+        ⟨a_pos hp.1, (elig_of_pos hp.1 (a_pos hp.1)).2.1.trans hp.2⟩
+      omega)
+    exact hnu ⟨p, hpn⟩ hp.1 heq
+  · have hme : Eligible n (fun i => a i) m := ⟨hm, hmt, fun i hi him => by
+      change a i = m at him
+      have ht := (elig_of_pos hi (him ▸ hm)).2.1; rw [him] at ht
+      have hb := (choose_above hi i.isLt (hne i.isLt (ht.symm.trans hmt))).2; omega⟩
+    have := (choose_above hn hnm hme).1; omega
