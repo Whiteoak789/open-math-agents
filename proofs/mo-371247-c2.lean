@@ -1,80 +1,71 @@
 import OMAStatements.S_mo_371247_c2
+-- Upstream: lefttosolve statements/mo-371247-c2.lean (declaration OMA.S_mo_371247_c2.main)
+-- Credit: @TataSatyaPratheek
+-- Idea: take the classical periodic Green kernel K(x,y) = (x-y)(x-y-2π)/(4π) as the dy-coefficient;
+-- since u = f' satisfies u'' = -λu and f is periodic, K·u has an explicit antiderivative (FTC).
 
-open OMA.S_mo_371247_c2
-open MeasureTheory
+namespace OMA.MO371247C2
 
-namespace OMA.P_mo_371247_c2
+open Real
 
-noncomputable def weight (L y x : ℝ) : ℝ :=
-  (x - y) * (x - y - L) / 2
+noncomputable def kerB (x y : ℝ) : ℝ := (x - y) * (x - y - 2 * π) / (4 * π)
 
-theorem weight_hasDerivAt (L y x : ℝ) :
-    HasDerivAt (weight L y) (x - y - L / 2) x := by
-  have h := (hasDerivAt_id' x).sub (hasDerivAt_const x y)
-  have h' : HasDerivAt (weight L y) ((x - y - L + (x - y)) / 2) x := by
-    change HasDerivAt (fun z : ℝ => (z - y) * (z - y - L) / 2) _ x
-    simpa only [Pi.mul_def, Pi.sub_def, sub_zero, one_mul, mul_one] using
-      (h.mul (h.sub (hasDerivAt_const x L))).div_const 2
-  rw [show x - y - L / 2 = (x - y - L + (x - y)) / 2 by ring]
-  exact h'
+noncomputable def gam : ℝ → ℝ → ℝ × ℝ := fun x y => (0, -kerB x y)
 
-end OMA.P_mo_371247_c2
+end OMA.MO371247C2
 
-open OMA.P_mo_371247_c2
-
+open OMA.S_mo_371247_c2 OMA.MO371247C2 Real ContDiff in
 theorem OMA.solution : type_of% @OMA.S_mo_371247_c2.main := by
-  let L : ℝ := 2 * Real.pi
-  have hL : 0 < L := mul_pos (by norm_num) Real.pi_pos
-  refine ⟨fun x y => (0, -(weight L y x / L)), fun _ _ _ => rfl, ?_⟩
-  intro f lam hf hp hlam he y
-  let g := weight L y
-  let k : ℝ → ℝ := fun x => x - y - L / 2
-  let F : ℝ → ℝ := fun x =>
-    (k x * deriv f x - g x * deriv (deriv f) x - f x) / (L * lam)
-  have h₁ : ContDiff ℝ 1 f := hf.of_le le_top
-  have h₂ : ContDiff ℝ 2 f := hf.of_le le_top
-  have h₃ : ContDiff ℝ 3 f := hf.of_le le_top
-  have hv : ContDiff ℝ 2 (deriv f) := h₃.deriv'
-  have hdv := hv.differentiable_deriv_two
-  have hu : ContDiff ℝ 1 (deriv f) := h₂.deriv'
-  have huv := hu.differentiable (by norm_num)
-  have hfv := h₁.differentiable (by norm_num)
-  have hperiod : f (y + L) = f y := hp y
-  have huperiod : deriv f (y + L) = deriv f y := by
-    rw [← deriv_comp_add_const]
-    exact congrArg (fun u : ℝ → ℝ => deriv u y) (funext hp)
-  have hF (x : ℝ) : HasDerivAt F (g x / L * deriv f x) x := by
-    have hk : HasDerivAt k 1 x := by
-      simpa only [k, Pi.sub_def, sub_zero] using
-        (((hasDerivAt_id' x).sub (hasDerivAt_const x y)).sub
-          (hasDerivAt_const x (L / 2)))
-    have hg : HasDerivAt g (k x) x := weight_hasDerivAt L y x
-    have hdf := (hfv x).hasDerivAt
-    have hdu := (huv x).hasDerivAt
-    have hs : deriv (deriv (deriv f)) x = -(lam * deriv f x) := by
-      have hx := he x
-      unfold laplace at hx
-      linarith
-    have h := (((hk.mul hdu).sub (hg.mul (hdv x).hasDerivAt)).sub hdf).div_const (L * lam)
-    have heq :
-        (1 * deriv f x + k x * deriv (deriv f) x -
-          (k x * deriv (deriv f) x + g x * deriv (deriv (deriv f)) x) -
-          deriv f x) / (L * lam) = g x / L * deriv f x := by
-      rw [hs]
-      field_simp [hL.ne', hlam.ne'] <;> ring
-    rw [heq] at h
-    simpa only [F, Pi.sub_def, Pi.mul_def] using h
-  have hgc : Continuous g := continuous_iff_continuousAt.mpr
-    (fun x => (weight_hasDerivAt L y x).continuousAt)
-  have hi : IntervalIntegrable (fun x => g x / L * deriv f x) volume y (y + L) :=
-    ((hgc.div_const L).mul hu.continuous).intervalIntegrable _ _
-  have hleft : g y = 0 := by simp [g, weight]
-  have hright : g (y + L) = 0 := by simp [g, weight]
-  simp only [applyKernel, fiber, neg_neg]
-  rw [← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le
-    (le_add_of_nonneg_right hL.le)]
-  change (∫ x in y..y + L, g x / L * deriv f x) = _
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ => hF x) hi]
-  simp only [F, hleft, hright, huperiod, hperiod, zero_mul, sub_zero, k, add_sub_cancel_left]
-  field_simp [hL.ne', hlam.ne']
-  <;> ring
+  refine ⟨gam, fun y x _ => rfl, ?_⟩
+  intro f lam hf hfp hlam heig y
+  have hinf : ContDiff ℝ ∞ f := hf.of_le le_top
+  obtain ⟨hd0, h1⟩ := contDiff_infty_iff_deriv.mp hinf
+  obtain ⟨hd1, h2⟩ := contDiff_infty_iff_deriv.mp h1
+  obtain ⟨hd2, _⟩ := contDiff_infty_iff_deriv.mp h2
+  have h3 : ∀ x, deriv (deriv (deriv f)) x = -(lam * deriv f x) := fun x => by
+    have := heig x
+    unfold laplace at this
+    linarith
+  have hpi : 0 < π := Real.pi_pos
+  have hlam0 : lam ≠ 0 := hlam.ne'
+  set G : ℝ → ℝ := fun x => -lam⁻¹ * ((x - y) * (x - y - 2 * π) / (4 * π) * deriv (deriv f) x
+      - ((x - y) - π) / (2 * π) * deriv f x + f x / (2 * π)) with hGdef
+  have hG : ∀ x, HasDerivAt G (kerB x y * deriv f x) x := by
+    intro x
+    have e1 : HasDerivAt (fun x : ℝ => x - y) 1 x := (hasDerivAt_id x).sub_const y
+    have hK := (e1.mul (e1.sub_const (2 * π))).div_const (4 * π)
+    have hK' := (e1.sub_const π).div_const (2 * π)
+    have hu : HasDerivAt (deriv f) (deriv (deriv f) x) x := (hd1 x).hasDerivAt
+    have hu' : HasDerivAt (deriv (deriv f)) (deriv (deriv (deriv f)) x) x := (hd2 x).hasDerivAt
+    have hf0 : HasDerivAt f (deriv f x) x := (hd0 x).hasDerivAt
+    have hGx := (((hK.mul hu').sub (hK'.mul hu)).add (hf0.div_const (2 * π))).const_mul (-lam⁻¹)
+    refine hGx.congr_deriv ?_
+    rw [h3 x]
+    simp only [Pi.mul_apply]
+    unfold kerB
+    have hinv : lam⁻¹ * lam = 1 := inv_mul_cancel₀ hlam0
+    linear_combination (x - y) * (x - y - 2 * π) / (4 * π) * deriv f x * hinv
+  have hcont : Continuous (fun x => kerB x y * deriv f x) := by
+    show Continuous (fun x => (x - y) * (x - y - 2 * π) / (4 * π) * deriv f x)
+    exact (((continuous_id.sub continuous_const).mul
+      ((continuous_id.sub continuous_const).sub continuous_const)).div_const _).mul hd1.continuous
+  have hFTC := intervalIntegral.integral_eq_sub_of_hasDerivAt (a := y) (b := y + 2 * π)
+    (fun x _ => hG x) (hcont.intervalIntegrable _ _)
+  have hper : (fun x => f (x + 2 * π)) = f := funext hfp
+  have hup : deriv f (y + 2 * π) = deriv f y := by
+    rw [← deriv_comp_add_const, hper]
+  have hfy : f (y + 2 * π) = f y := hfp y
+  unfold applyKernel fiber
+  rw [← MeasureTheory.integral_Ioc_eq_integral_Ioo,
+    ← intervalIntegral.integral_of_le (by linarith)]
+  have hint : (∫ x in y..y + 2 * π, -(gam x y).2 * deriv f x)
+      = ∫ x in y..y + 2 * π, kerB x y * deriv f x := by
+    congr 1
+    funext x
+    simp [gam]
+  rw [hint, hFTC, hGdef]
+  simp only
+  rw [hup, hfy]
+  field_simp
+  ring
+
