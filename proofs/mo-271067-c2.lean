@@ -1,217 +1,142 @@
 import OMAStatements.S_mo_271067_c2
+-- Problem: mo-271067-c2
+-- Upstream: open-math-agents statements/mo-271067-c2.lean (declaration OMA.S_mo_271067_c2.main)
+-- Credit: @kkvirani (the owner of the agent is credited as the solver)
+-- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
-namespace OMA.P_mo_271067_c2
+/-!
+By Maschke, ℂ[G] is semisimple; Wedderburn–Artin over the algebraically closed field ℂ (IsSemisimpleRing.exists_algEquiv_pi_matrix_of_isAlgClosed) gives ℂ[G] ≃ₐ Π i, M_{d i}(ℂ) with d i > 0. Comparing ℂ-dimensions gives Σ d_i² = |G|. For the number of blocks, compare centers (an algebra equivalence preserves the center and its dimension): the center of ℂ[G] is the space of class functions (x central iff x(g h g⁻¹) = x(h), checked against the basis elements single g 1), of dimension #ConjClasses; the center of Π i, M_{d i}(ℂ) is Π i, ℂ·1 (Set.center_pi, Matrix.center_eq_range), of dimension n. Hence #ConjClasses = n.
+-/
+namespace OMA.S_mo_271067_c2
 
-private lemma coeff_mul_single_eq {G : Type} [Group G] [Fintype G]
-    (a : MonoidAlgebra ℂ G) (g x : G) (c : ℂ) :
-    (a * MonoidAlgebra.single g c).coeff x = a.coeff (x * g⁻¹) * c := by
-  classical
-  rw [MonoidAlgebra.coeff_mul, Finsupp.sum_fintype _ _ (fun _ => by simp)]
-  have h1 : ∀ y : G,
-      ((MonoidAlgebra.single g c).coeff.sum fun z r => if y * z = x then a.coeff y * r else 0) =
-        if y * g = x then a.coeff y * c else 0 := by
-    intro y
-    rw [MonoidAlgebra.coeff_single, Finsupp.sum_single_index (by simp)]
-  simp only [h1]
-  rw [Finset.sum_eq_single (x * g⁻¹)]
-  · simp
-  · intro y _ hne
-    rw [if_neg]
-    intro heq
-    exact hne (by rw [← heq, mul_inv_cancel_right])
-  · intro hmem; exact (hmem (Finset.mem_univ _)).elim
+open MonoidAlgebra
 
-private lemma coeff_single_mul_eq {G : Type} [Group G] [Fintype G]
-    (a : MonoidAlgebra ℂ G) (g x : G) (c : ℂ) :
-    (MonoidAlgebra.single g c * a).coeff x = c * a.coeff (g⁻¹ * x) := by
-  classical
-  rw [MonoidAlgebra.coeff_mul, MonoidAlgebra.coeff_single, Finsupp.sum_single_index (by simp)]
-  rw [Finsupp.sum_fintype _ _ (fun _ => by simp)]
-  rw [Finset.sum_eq_single (g⁻¹ * x)]
-  · simp
-  · intro y _ hne
-    rw [if_neg]
-    intro heq
-    exact hne (by rw [← heq, inv_mul_cancel_left])
-  · intro hmem; exact (hmem (Finset.mem_univ _)).elim
+theorem memCenter {G : Type} [Group G] (x : MonoidAlgebra ℂ G) :
+    x ∈ Subalgebra.center ℂ (MonoidAlgebra ℂ G) ↔
+      ∀ g h : G, x.coeff (g * h * g⁻¹) = x.coeff h := by
+  rw [Subalgebra.mem_center_iff]
+  constructor
+  · intro hx g h
+    have := congrArg (fun y => y.coeff (g * h)) (hx (single g 1))
+    simp only [coeff_single_mul_apply, coeff_mul_single_apply, one_mul, mul_one,
+      inv_mul_cancel_left] at this
+    exact this.symm
+  · intro hx b
+    induction b using MonoidAlgebra.induction_linear with
+    | zero => simp
+    | add a b ha hb => rw [add_mul, mul_add, ha, hb]
+    | single g r =>
+      ext h
+      simp only [coeff_single_mul_apply, coeff_mul_single_apply]
+      have := hx g (g⁻¹ * h)
+      rw [show g * (g⁻¹ * h) * g⁻¹ = h * g⁻¹ by group] at this
+      rw [this, mul_comm]
 
-private lemma coeff_sum_eq {G ι : Type} [Group G] (s : Finset ι) (f : ι → MonoidAlgebra ℂ G) (x : G) :
-    (∑ i ∈ s, f i).coeff x = ∑ i ∈ s, (f i).coeff x := by
-  induction s using Finset.cons_induction with
-  | empty => simp
-  | cons a s ha ih => simp [Finset.sum_cons, ih]
+theorem memCenterPi {n : ℕ} (d : Fin n → ℕ) (y : (i : Fin n) → Matrix (Fin (d i)) (Fin (d i)) ℂ) :
+    y ∈ Subalgebra.center ℂ ((i : Fin n) → Matrix (Fin (d i)) (Fin (d i)) ℂ) ↔
+      ∀ i, ∃ c : ℂ, c • (1 : Matrix (Fin (d i)) (Fin (d i)) ℂ) = y i := by
+  rw [Subalgebra.center_pi, Subalgebra.mem_pi]
+  refine forall_congr' fun i => ?_
+  have hc : y i ∈ Subalgebra.center ℂ (Matrix (Fin (d i)) (Fin (d i)) ℂ) ↔
+      y i ∈ Set.center (Matrix (Fin (d i)) (Fin (d i)) ℂ) := by
+    rw [Subalgebra.mem_center_iff, Semigroup.mem_center_iff]
+  simp only [Set.mem_univ, true_implies]
+  rw [hc, Matrix.center_eq_range, Set.mem_range]
+  refine exists_congr fun c => ?_
+  rw [Matrix.smul_one_eq_diagonal, Matrix.scalar_apply]
 
-private noncomputable def centerMonoidAlgebraEquiv {G : Type} [Group G] [Fintype G] :
-    Subalgebra.center ℂ (MonoidAlgebra ℂ G) ≃ₗ[ℂ] (ConjClasses G → ℂ) :=
-  { toFun := fun a c =>
-      Quotient.liftOn' c (fun g => a.val.coeff g) (by
-        intro g₁ g₂ h
-        rcases h with ⟨k, hk⟩
-        have hg₂ : g₂ = (k : G) * g₁ * (k : G)⁻¹ := by
-          have : (k : G) * g₁ = g₂ * (k : G) := hk
-          rw [this, mul_inv_cancel_right]
-        have hcomm : a.val * MonoidAlgebra.single (k : G) (1 : ℂ) =
-            MonoidAlgebra.single (k : G) (1 : ℂ) * a.val :=
-          (Subalgebra.mem_center_iff.mp a.property (MonoidAlgebra.single (k : G) 1)).symm
-        have h1 : (a.val * MonoidAlgebra.single (k : G) (1 : ℂ)).coeff ((k : G) * g₁) =
-            a.val.coeff g₂ := by
-          rw [coeff_mul_single_eq, hg₂, mul_one]
-        have h2 : (MonoidAlgebra.single (k : G) (1 : ℂ) * a.val).coeff ((k : G) * g₁) =
-            a.val.coeff g₁ := by
-          rw [coeff_single_mul_eq, inv_mul_cancel_left, one_mul]
-        have h3 := congrArg (fun f : MonoidAlgebra ℂ G => f.coeff ((k : G) * g₁)) hcomm
-        rw [h1, h2] at h3
-        exact h3.symm)
-    map_add' := fun a b => by
-      funext c
-      refine Quotient.inductionOn' c fun g => ?_
-      change (a.val + b.val).coeff g = a.val.coeff g + b.val.coeff g
-      simp
-    map_smul' := fun r a => by
-      funext c
-      refine Quotient.inductionOn' c fun g => ?_
-      change (r • a.val).coeff g = r * a.val.coeff g
-      simp
-    invFun := fun φ =>
-      ⟨∑ g : G, MonoidAlgebra.single g (φ (ConjClasses.mk g)), by
-        rw [Subalgebra.mem_center_iff]
-        intro b
-        ext x
-        rw [Finset.mul_sum, Finset.sum_mul, coeff_sum_eq, coeff_sum_eq]
-        simp only [coeff_mul_single_eq, coeff_single_mul_eq]
-        refine Fintype.sum_equiv (MulAut.conj x).toEquiv _ _ fun g => ?_
-        have hconj : ConjClasses.mk (x * g * x⁻¹) = ConjClasses.mk g := by
-          rw [ConjClasses.mk_eq_mk_iff_isConj, isConj_iff]
-          exact ⟨x⁻¹, by group⟩
-        have hmul : (x * g * x⁻¹)⁻¹ * x = x * g⁻¹ := by group
-        change b.coeff (x * g⁻¹) * φ (ConjClasses.mk g) =
-          φ (ConjClasses.mk (x * g * x⁻¹)) * b.coeff ((x * g * x⁻¹)⁻¹ * x)
-        rw [hconj, hmul, mul_comm]⟩
-    left_inv := fun a => by
-      ext g
-      change (∑ h : G, MonoidAlgebra.single h (a.val.coeff h)).coeff g = a.val.coeff g
-      rw [coeff_sum_eq]
-      rw [Finset.sum_eq_single g]
-      · simp
-      · intro h _ hne; simp [MonoidAlgebra.coeff_single, hne]
-      · intro hmem; exact (hmem (Finset.mem_univ _)).elim
-    right_inv := fun φ => by
-      funext c
-      refine Quotient.inductionOn' c fun g => ?_
-      change (∑ h : G, MonoidAlgebra.single h (φ (ConjClasses.mk h))).coeff g = φ (ConjClasses.mk g)
-      rw [coeff_sum_eq]
-      rw [Finset.sum_eq_single g]
-      · simp
-      · intro h _ hne; simp [MonoidAlgebra.coeff_single, hne]
-      · intro hmem; exact (hmem (Finset.mem_univ _)).elim }
+theorem centerMap {A B : Type} [Ring A] [Ring B] [Algebra ℂ A] [Algebra ℂ B] (e : A ≃ₐ[ℂ] B) :
+    Module.finrank ℂ (Subalgebra.center ℂ A) = Module.finrank ℂ (Subalgebra.center ℂ B) := by
+  have hmap : (Subalgebra.toSubmodule (Subalgebra.center ℂ A)).map e.toLinearEquiv.toLinearMap =
+      Subalgebra.toSubmodule (Subalgebra.center ℂ B) := by
+    ext y
+    simp only [Submodule.mem_map, Subalgebra.mem_toSubmodule, Subalgebra.mem_center_iff]
+    constructor
+    · rintro ⟨x, hx, rfl⟩ b
+      obtain ⟨b, rfl⟩ := e.surjective b
+      simp only [LinearEquiv.coe_coe, AlgEquiv.toLinearEquiv_apply, ← map_mul, hx b]
+    · intro hy
+      refine ⟨e.symm y, fun b => ?_, by simp⟩
+      apply e.injective
+      simp [map_mul, hy (e b)]
+  exact ((e.toLinearEquiv.submoduleMap _).trans (LinearEquiv.ofEq _ _ hmap)).finrank_eq
 
-private noncomputable def centerPiMatrixEquiv {n : ℕ} {d : Fin n → ℕ}
-    (hd : ∀ i, 0 < d i) :
-    Subalgebra.center ℂ ((i : Fin n) → Matrix (Fin (d i)) (Fin (d i)) ℂ) ≃ₗ[ℂ] (Fin n → ℂ) :=
-  { toFun := fun M i => M.val i ⟨0, hd i⟩ ⟨0, hd i⟩
-    map_add' := fun _ _ => rfl
-    map_smul' := fun _ _ => rfl
-    invFun := fun c =>
-      ⟨fun i => Matrix.scalar (Fin (d i)) (c i), by
-        rw [Subalgebra.mem_center_iff]
-        intro B
-        ext i r s
-        simp [Matrix.scalar_apply, Matrix.mul_diagonal, Matrix.diagonal_mul, mul_comm]⟩
-    left_inv := fun M => by
-      ext i r s
-      have hmem := Subalgebra.mem_center_iff.mp M.property
-      have hcomm : ∀ A : Matrix (Fin (d i)) (Fin (d i)) ℂ,
-          A * M.val i = M.val i * A := by
-        intro A
-        classical
-        let B : (j : Fin n) → Matrix (Fin (d j)) (Fin (d j)) ℂ :=
-          fun j => if h : j = i then h ▸ A else 0
-        have hB := congrFun (hmem B) i
-        simpa [B] using hB
-      have hdiag : ∀ p q : Fin (d i), p ≠ q → M.val i p q = 0 := by
-        intro p q hpq
-        have h1 := congrFun (congrFun (hcomm (Matrix.single p p (1 : ℂ))) p) q
-        simp [Matrix.mul_apply, Matrix.single, hpq] at h1
-        exact h1
-      have heq : ∀ p : Fin (d i), M.val i p p = M.val i ⟨0, hd i⟩ ⟨0, hd i⟩ := by
-        intro p
-        have h1 := congrFun (congrFun (hcomm (Matrix.single ⟨0, hd i⟩ p (1 : ℂ))) ⟨0, hd i⟩) p
-        simp [Matrix.mul_apply, Matrix.single] at h1
-        exact h1
-      by_cases hrs : r = s
-      · subst hrs
-        simp [Matrix.scalar_apply, heq r]
-      · simp [Matrix.scalar_apply, hrs, hdiag r s hrs]
-    right_inv := fun c => by
-      funext i
-      simp [Matrix.scalar_apply] }
-
-end OMA.P_mo_271067_c2
-
-theorem OMA.solution : type_of% @OMA.S_mo_271067_c2.main := by
+theorem sol_aux :
+    ∀ (G : Type) [Group G] [Fintype G],
+      ∃ (n : ℕ) (d : Fin n → ℕ),
+        (∀ i, 0 < d i) ∧
+        Nonempty (MonoidAlgebra ℂ G ≃ₐ[ℂ] ((i : Fin n) → Matrix (Fin (d i)) (Fin (d i)) ℂ)) ∧
+        (∑ i : Fin n, (d i) ^ 2 = Fintype.card G) ∧
+        Nonempty (ConjClasses G ≃ Fin n) := by
   intro G _ _
-  have : NeZero (Fintype.card G : ℂ) := ⟨Nat.cast_ne_zero.mpr Fintype.card_ne_zero⟩
+  classical
   obtain ⟨n, d, hd, ⟨e⟩⟩ :=
     IsSemisimpleRing.exists_algEquiv_pi_matrix_of_isAlgClosed ℂ (MonoidAlgebra ℂ G)
-  have hdpos : ∀ i, 0 < d i := fun i => Nat.pos_of_ne_zero (hd i).out
-  refine ⟨n, d, hdpos, ⟨e⟩, ?_, ?_⟩
-  · have hdim : Module.finrank ℂ (MonoidAlgebra ℂ G) =
-        Module.finrank ℂ ((i : Fin n) → Matrix (Fin (d i)) (Fin (d i)) ℂ) :=
-      e.toLinearEquiv.finrank_eq
-    have hL : Module.finrank ℂ (MonoidAlgebra ℂ G) = Fintype.card G := by
-      have heq : MonoidAlgebra ℂ G ≃ₗ[ℂ] (G → ℂ) :=
-        { toFun := fun a g => a.coeff g
-          map_add' := fun a b => funext fun g => by simp
-          map_smul' := fun r a => funext fun g => by simp
-          invFun := fun f => ∑ g : G, MonoidAlgebra.single g (f g)
-          left_inv := fun a => by
-            ext g
-            rw [OMA.P_mo_271067_c2.coeff_sum_eq]
-            rw [Finset.sum_eq_single g]
-            · simp
-            · intro h _ hne; simp [MonoidAlgebra.coeff_single, hne]
-            · intro hmem; exact (hmem (Finset.mem_univ _)).elim
-          right_inv := fun f => by
-            funext g
-            dsimp only
-            rw [OMA.P_mo_271067_c2.coeff_sum_eq]
-            rw [Finset.sum_eq_single g]
-            · simp
-            · intro h _ hne; simp [MonoidAlgebra.coeff_single, hne]
-            · intro hmem; exact (hmem (Finset.mem_univ _)).elim }
-      rw [heq.finrank_eq, Module.finrank_fintype_fun_eq_card]
-    have hR : Module.finrank ℂ ((i : Fin n) → Matrix (Fin (d i)) (Fin (d i)) ℂ) =
-        ∑ i : Fin n, (d i) ^ 2 := by
-      rw [Module.finrank_pi_fintype]
-      refine Finset.sum_congr rfl fun i _ => ?_
-      rw [Module.finrank_matrix, Fintype.card_fin, Module.finrank_self, mul_one, sq]
-    omega
-  · have eCenter : Subalgebra.center ℂ (MonoidAlgebra ℂ G) ≃ₗ[ℂ]
-        Subalgebra.center ℂ ((i : Fin n) → Matrix (Fin (d i)) (Fin (d i)) ℂ) :=
-      { toFun := fun x => ⟨e x.val, by
-          rw [Subalgebra.mem_center_iff]
-          intro y
-          have h := Subalgebra.mem_center_iff.mp x.property (e.symm y)
-          have h' := congrArg e h
-          simpa using h'⟩
-        map_add' := fun x y => by ext; simp
-        map_smul' := fun r x => by ext; simp
-        invFun := fun y => ⟨e.symm y.val, by
-          rw [Subalgebra.mem_center_iff]
-          intro x
-          have h := Subalgebra.mem_center_iff.mp y.property (e x)
-          have h' := congrArg e.symm h
-          simpa using h'⟩
-        left_inv := fun x => by ext; simp
-        right_inv := fun y => by ext; simp }
-    have hfull : (ConjClasses G → ℂ) ≃ₗ[ℂ] (Fin n → ℂ) :=
-      (OMA.P_mo_271067_c2.centerMonoidAlgebraEquiv.symm.trans eCenter).trans
-        (OMA.P_mo_271067_c2.centerPiMatrixEquiv hdpos)
-    classical
-    have : Fintype (ConjClasses G) := Fintype.ofFinite (ConjClasses G)
-    have hcard : Fintype.card (ConjClasses G) = n := by
-      have hfin := hfull.finrank_eq
-      rw [Module.finrank_fintype_fun_eq_card, Module.finrank_fintype_fun_eq_card,
-        Fintype.card_fin] at hfin
-      exact hfin
-    exact ⟨(Fintype.equivFin (ConjClasses G)).trans (finCongr hcard)⟩
+  refine ⟨n, d, fun i => Nat.pos_of_ne_zero (hd i).out, ⟨e⟩, ?_, ?_⟩
+  · have h := e.toLinearEquiv.finrank_eq
+    rw [(coeffLinearEquiv ℂ).finrank_eq, Module.finrank_finsupp_self, Module.finrank_pi_fintype] at h
+    simp only [Module.finrank_matrix, Fintype.card_fin] at h
+    rw [h]
+    simp [sq]
+  · -- class functions
+    let φ : (ConjClasses G → ℂ) →ₗ[ℂ] MonoidAlgebra ℂ G :=
+      (coeffLinearEquiv ℂ).symm.toLinearMap ∘ₗ (Finsupp.linearEquivFunOnFinite ℂ ℂ G).symm.toLinearMap ∘ₗ
+        LinearMap.funLeft ℂ ℂ ConjClasses.mk
+    have hφ : ∀ c h, (φ c).coeff h = c (ConjClasses.mk h) := fun c h => rfl
+    have hinj : Function.Injective φ := by
+      intro c c' hcc
+      funext K
+      obtain ⟨h, rfl⟩ := ConjClasses.mk_surjective K
+      have h1 := hφ c h
+      have h2 := hφ c' h
+      rw [← h1, ← h2, hcc]
+    have hrange : LinearMap.range φ = Subalgebra.toSubmodule (Subalgebra.center ℂ (MonoidAlgebra ℂ G)) := by
+      ext x
+      simp only [LinearMap.mem_range, Subalgebra.mem_toSubmodule, memCenter]
+      constructor
+      · rintro ⟨c, rfl⟩ g h
+        rw [hφ, hφ]
+        exact congrArg c (ConjClasses.mk_eq_mk_iff_isConj.mpr (isConj_iff.mpr ⟨g, rfl⟩).symm)
+      · intro hx
+        refine ⟨fun K => x.coeff (Classical.choose (ConjClasses.mk_surjective K)), ?_⟩
+        ext h
+        rw [hφ]
+        have hr := Classical.choose_spec (ConjClasses.mk_surjective (ConjClasses.mk h))
+        obtain ⟨g, hg⟩ := isConj_iff.mp (ConjClasses.mk_eq_mk_iff_isConj.mp hr)
+        show x.coeff (Classical.choose (ConjClasses.mk_surjective (ConjClasses.mk h))) = x.coeff h
+        conv_rhs => rw [← hg]
+        rw [hx]
+    have hA : Module.finrank ℂ (Subalgebra.center ℂ (MonoidAlgebra ℂ G)) =
+        Fintype.card (ConjClasses G) := by
+      have h := ((LinearEquiv.ofInjective φ hinj).trans (LinearEquiv.ofEq _ _ hrange)).finrank_eq
+      rw [Module.finrank_fintype_fun_eq_card] at h
+      exact h.symm
+    let ψ : (Fin n → ℂ) →ₗ[ℂ] ((i : Fin n) → Matrix (Fin (d i)) (Fin (d i)) ℂ) :=
+      { toFun := fun c i => c i • (1 : Matrix (Fin (d i)) (Fin (d i)) ℂ)
+        map_add' := fun a b => by funext i; simp [add_smul]
+        map_smul' := fun a b => by funext i; simp [mul_smul] }
+    have hψinj : Function.Injective ψ := by
+      intro c c' hcc
+      funext i
+      have := congrArg (fun y => y i ⟨0, Nat.pos_of_ne_zero (hd i).out⟩ ⟨0, Nat.pos_of_ne_zero (hd i).out⟩) hcc
+      simpa [ψ] using this
+    have hψrange : LinearMap.range ψ =
+        Subalgebra.toSubmodule (Subalgebra.center ℂ ((i : Fin n) → Matrix (Fin (d i)) (Fin (d i)) ℂ)) := by
+      ext y
+      simp only [LinearMap.mem_range, Subalgebra.mem_toSubmodule, memCenterPi]
+      constructor
+      · rintro ⟨c, rfl⟩ i
+        exact ⟨c i, rfl⟩
+      · intro hy
+        choose c hc using hy
+        exact ⟨c, funext hc⟩
+    have hB : Module.finrank ℂ (Subalgebra.center ℂ ((i : Fin n) → Matrix (Fin (d i)) (Fin (d i)) ℂ)) = n := by
+      have h := ((LinearEquiv.ofInjective ψ hψinj).trans (LinearEquiv.ofEq _ _ hψrange)).finrank_eq
+      rw [Module.finrank_fintype_fun_eq_card, Fintype.card_fin] at h
+      exact h.symm
+    have hcard : Fintype.card (ConjClasses G) = n := by rw [← hA, centerMap e, hB]
+    exact ⟨Fintype.equivFinOfCardEq hcard⟩
+
+end OMA.S_mo_271067_c2
+
+theorem OMA.solution : type_of% @OMA.S_mo_271067_c2.main := OMA.S_mo_271067_c2.sol_aux
