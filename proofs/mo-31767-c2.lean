@@ -1,153 +1,124 @@
 import OMAStatements.S_mo_31767_c2
 
-open OMA.S_mo_31767_c2
-
 namespace OMA.P_mo_31767_c2
 
-def weight {n : ℕ} (x : Fin n → Fin 2) : ℕ := ∑ i, (x i : ℕ)
+open OMA.S_mo_31767_c2
 
-theorem weight_cons {n : ℕ} (a : Fin 2) (x : Fin n → Fin 2) :
-    weight (Fin.cons a x) = (a : ℕ) + weight x := by
-  simp only [weight, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ]
+lemma suf (n : ℕ) (x : Fin n → Fin 2) (i : Fin n) :
+    ∑ j ∈ Finset.Ici i, (x j : ℕ) = ∑ j, if i ≤ j then (x j : ℕ) else 0 := by
+  rw [← Finset.sum_filter]; congr 1; ext j; simp
 
-theorem rank_cons {n : ℕ} (a : Fin 2) (x : Fin n → Fin 2) :
-    lexIdx (n + 1) (Fin.cons a x) =
-      (a : ℕ) * Nat.choose n (weight (Fin.cons a x)) + lexIdx n x := by
+lemma wt_cons (n : ℕ) (a : Fin 2) (y : Fin n → Fin 2) :
+    ∑ i, ((Fin.cons a y : Fin (n+1) → Fin 2) i : ℕ) = (a : ℕ) + ∑ i, (y i : ℕ) := by
+  rw [Fin.sum_univ_succ]; simp
+
+lemma rec (n : ℕ) (a : Fin 2) (y : Fin n → Fin 2) :
+    lexIdx (n+1) (Fin.cons a y) = (a : ℕ) * Nat.choose n ((a : ℕ) + ∑ i, (y i : ℕ)) + lexIdx n y := by
   unfold lexIdx
+  simp only [suf]
   rw [Fin.sum_univ_succ]
-  have hi : Finset.Ici (0 : Fin (n + 1)) = Finset.univ := by
-    ext j
-    simp
-  simp only [Fin.val_zero, Nat.sub_zero, Nat.add_sub_cancel, Fin.cons_zero,
-    hi, Fin.sum_Ici_succ, Fin.cons_succ]
   congr 1
-  apply Finset.sum_congr rfl
-  intro i _
-  simp only [Fin.val_succ]
-  have h : n - ((i : ℕ) + 1) = n - 1 - (i : ℕ) := by omega
-  rw [h]
+  · simp [Fin.sum_univ_succ]
+  · refine Finset.sum_congr rfl fun j _ => ?_
+    simp only [Fin.sum_univ_succ, Fin.cons_succ, Fin.cons_zero, Fin.val_succ, Fin.succ_le_succ_iff]
+    have h1 : ¬ (j.succ ≤ (0 : Fin (n+1))) := by simp [Fin.le_def]
+    simp only [h1, if_false, zero_add]
+    congr 2
+    omega
 
-theorem rank_zero {n : ℕ} (x : Fin n → Fin 2) :
-    lexIdx (n + 1) (Fin.cons 0 x) = lexIdx n x := by
-  rw [rank_cons]
-  simp
-
-theorem rank_one {n k : ℕ} (x : Fin n → Fin 2) (hx : weight (Fin.cons 1 x) = k) :
-    lexIdx (n + 1) (Fin.cons 1 x) = Nat.choose n k + lexIdx n x := by
-  rw [rank_cons, hx]
-  simp
-
-theorem binary_cons {n : ℕ} (x : Fin (n + 1) → Fin 2) :
-    (∃ y : Fin n → Fin 2, x = Fin.cons 0 y) ∨
-    (∃ y : Fin n → Fin 2, x = Fin.cons 1 y) := by
-  have h : x 0 = 0 ∨ x 0 = 1 := by
-    have hb := (x 0).isLt
-    have hv : (x 0 : ℕ) = 0 ∨ (x 0 : ℕ) = 1 := by omega
-    exact hv.imp (fun h => Fin.ext h) (fun h => Fin.ext h)
-  rcases h with h | h
-  · exact Or.inl ⟨Fin.tail x, by rw [← h, Fin.cons_self_tail]⟩
-  · exact Or.inr ⟨Fin.tail x, by rw [← h, Fin.cons_self_tail]⟩
-
-theorem rank_bij (n k : ℕ) :
-    Set.BijOn (lexIdx n) {x | weight x = k} (Set.Iio (Nat.choose n k)) := by
-  induction n generalizing k with
-  | zero =>
-    have hw (x : Fin 0 → Fin 2) : weight x = 0 := by simp [weight]
-    have hr (x : Fin 0 → Fin 2) : lexIdx 0 x = 0 := by simp [lexIdx]
-    refine ⟨?_, fun _ _ _ _ _ => Subsingleton.elim _ _, ?_⟩
-    · intro x hx
-      change weight x = k at hx
-      subst k
-      simp [hw, hr]
-    · intro r hrange
-      change r < Nat.choose 0 k at hrange
-      cases k with
-      | zero =>
-        simp only [Nat.choose_zero_right] at hrange
-        let z : Fin 0 → Fin 2 := fun _ => 0
-        exact ⟨z, hw z, (hr z).trans (by omega)⟩
-      | succ k => simp at hrange
+lemma bound : ∀ (n : ℕ) (x : Fin n → Fin 2), lexIdx n x < Nat.choose n (∑ i, (x i : ℕ)) := by
+  intro n
+  induction n with
+  | zero => intro x; simp [lexIdx]
   | succ n ih =>
-    cases k with
-    | zero =>
-      have hw (x : Fin (n + 1) → Fin 2) (hx : weight x = 0) : x = fun _ => 0 := by
-        funext i
-        apply Fin.ext
-        exact (Finset.sum_eq_zero_iff_of_nonneg (fun _ _ => Nat.zero_le _)).mp hx i (Finset.mem_univ i)
-      refine ⟨?_, ?_, ?_⟩
-      · intro x hx
-        rw [hw x hx]
-        simp [lexIdx]
-      · intro x hx y hy _
-        exact (hw x hx).trans (hw y hy).symm
-      · intro r hr
-        change r < Nat.choose (n + 1) 0 at hr
-        simp only [Nat.choose_zero_right] at hr
-        exact ⟨fun _ => 0, by simp [weight], by simpa [lexIdx] using (show 0 = r by omega)⟩
-    | succ k =>
-      have h0 (x : Fin n → Fin 2) (hx : weight (Fin.cons 0 x) = k + 1) :
-          weight x = k + 1 := by simpa [weight_cons] using hx
-      have h1 (x : Fin n → Fin 2) (hx : weight (Fin.cons 1 x) = k + 1) :
-          weight x = k := by
-        simp only [weight_cons, Fin.val_one] at hx
-        omega
-      have upper0 (x : Fin n → Fin 2) (hx : weight (Fin.cons 0 x) = k + 1) :
-          lexIdx n x < Nat.choose n (k + 1) := (ih (k + 1)).1 (h0 x hx)
-      have upper1 (x : Fin n → Fin 2) (hx : weight (Fin.cons 1 x) = k + 1) :
-          lexIdx n x < Nat.choose n k := (ih k).1 (h1 x hx)
-      refine ⟨?_, ?_, ?_⟩
-      · intro x hx
-        change lexIdx (n + 1) x < Nat.choose (n + 1) (k + 1)
-        rw [Nat.choose_succ_succ']
-        rcases binary_cons x with ⟨y, rfl⟩ | ⟨y, rfl⟩
-        · rw [rank_zero]
-          have := upper0 y hx
-          omega
-        · rw [rank_one y hx]
-          have := upper1 y hx
-          omega
-      · intro x hx y hy eq
-        rcases binary_cons x with ⟨x, rfl⟩ | ⟨x, rfl⟩ <;>
-          rcases binary_cons y with ⟨y, rfl⟩ | ⟨y, rfl⟩
-        · rw [rank_zero, rank_zero] at eq
-          rw [(ih (k + 1)).2.1 (h0 x hx) (h0 y hy) eq]
-        · rw [rank_zero, rank_one y hy] at eq
-          have := upper0 x hx
-          omega
-        · rw [rank_one x hx, rank_zero] at eq
-          have := upper0 y hy
-          omega
-        · rw [rank_one x hx, rank_one y hy] at eq
-          rw [(ih k).2.1 (h1 x hx) (h1 y hy) (by omega)]
-      · intro r hr
-        change r < Nat.choose (n + 1) (k + 1) at hr
-        rw [Nat.choose_succ_succ'] at hr
-        by_cases h : r < Nat.choose n (k + 1)
-        · obtain ⟨x, hx, he⟩ := (ih (k + 1)).2.2 h
-          exact ⟨Fin.cons 0 x, by simpa [weight_cons] using hx, (rank_zero x).trans he⟩
-        · obtain ⟨x, hx, he⟩ := (ih k).2.2
-            (show r - Nat.choose n (k + 1) < Nat.choose n k by omega)
-          have hw : weight (Fin.cons 1 x) = k + 1 := by
-            change weight x = k at hx
-            simp [weight_cons, hx, Nat.add_comm]
-          exact ⟨Fin.cons 1 x, hw, (rank_one x hw).trans (by omega)⟩
+    intro x
+    rw [← Fin.cons_self_tail x, rec, wt_cons]
+    have h := ih (Fin.tail x)
+    generalize x 0 = a
+    generalize lexIdx n (Fin.tail x) = L at h
+    generalize ∑ i, (Fin.tail x i : ℕ) = w at h
+    fin_cases a
+    · have : n.choose w ≤ (n + 1).choose w := Nat.choose_le_succ n w
+      simp only [Fin.zero_eta, Fin.isValue, Fin.val_zero, zero_mul, zero_add]
+      omega
+    · have : (n + 1).choose (w + 1) = n.choose w + n.choose (w + 1) := Nat.choose_succ_succ n w
+      simp only [Fin.mk_one, Fin.isValue, Fin.val_one]
+      rw [add_comm 1 w]
+      omega
+
+lemma inj : ∀ (n : ℕ) (x y : Fin n → Fin 2), ∑ i, (x i : ℕ) = ∑ i, (y i : ℕ) →
+    lexIdx n x = lexIdx n y → x = y := by
+  intro n
+  induction n with
+  | zero => intro x y _ _; funext i; exact i.elim0
+  | succ n ih =>
+    intro x y hw hl
+    rw [← Fin.cons_self_tail x, ← Fin.cons_self_tail y] at hw hl ⊢
+    rw [rec, rec] at hl
+    rw [wt_cons, wt_cons] at hw
+    have bx := bound n (Fin.tail x)
+    have by' := bound n (Fin.tail y)
+    have key : x 0 = y 0 := by
+      generalize x 0 = a at hw hl
+      generalize y 0 = b at hw hl
+      fin_cases a <;> fin_cases b <;> simp_all <;> omega
+    rw [key] at hw hl ⊢
+    have hw' : ∑ i, (Fin.tail x i : ℕ) = ∑ i, (Fin.tail y i : ℕ) := by omega
+    rw [hw'] at hl
+    have hl' : lexIdx n (Fin.tail x) = lexIdx n (Fin.tail y) := by omega
+    rw [ih _ _ hw' hl']
+
+lemma surj : ∀ (n k m : ℕ), m < Nat.choose n k →
+    ∃ x : Fin n → Fin 2, ∑ i, (x i : ℕ) = k ∧ lexIdx n x = m := by
+  intro n
+  induction n with
+  | zero =>
+    intro k m hm
+    have hk : k = 0 := by
+      rcases Nat.eq_zero_or_pos k with h | h
+      · exact h
+      · rw [Nat.choose_eq_zero_of_lt h] at hm; omega
+    subst hk
+    refine ⟨fun i => i.elim0, by simp, ?_⟩
+    simp at hm; simp [lexIdx]; omega
+  | succ n ih =>
+    intro k m hm
+    by_cases h : m < Nat.choose n k
+    · obtain ⟨y, hy, hl⟩ := ih k m h
+      refine ⟨Fin.cons 0 y, ?_, ?_⟩
+      · rw [wt_cons]; simp [hy]
+      · rw [rec]; simp [hl]
+    · obtain ⟨k', rfl⟩ : ∃ k', k = k' + 1 := by
+        rcases k with _ | k'
+        · simp at hm h; omega
+        · exact ⟨k', rfl⟩
+      have hc : (n + 1).choose (k' + 1) = n.choose k' + n.choose (k' + 1) :=
+        Nat.choose_succ_succ n k'
+      have hm' : m < n.choose k' + n.choose (k' + 1) := hc ▸ hm
+      have h' : n.choose (k' + 1) ≤ m := Nat.le_of_not_lt h
+      clear hm hc
+      obtain ⟨y, hy, hl⟩ := ih k' (m - Nat.choose n (k' + 1)) (by omega)
+      refine ⟨Fin.cons 1 y, ?_, ?_⟩
+      · rw [wt_cons]; simp [hy]; omega
+      · rw [rec]; simp [hy, hl]; rw [add_comm 1 k']; omega
 
 end OMA.P_mo_31767_c2
 
-open OMA.P_mo_31767_c2
-
+/-- Recursion on the first bit: index(a,y) = a*C(n, wt) + index(y); induct on n. -/
 theorem OMA.solution : type_of% @OMA.S_mo_31767_c2.main := by
   intro n k _
-  have h := rank_bij n k
   refine ⟨?_, ?_, ?_⟩
   · intro x hx
-    have hb : lexIdx n x < Nat.choose n k := h.1 hx
-    change 1 ≤ lexIdx n x + 1 ∧ lexIdx n x + 1 ≤ Nat.choose n k
+    simp only [Set.mem_setOf_eq] at hx
+    have := OMA.P_mo_31767_c2.bound n x
+    rw [hx] at this
+    simp only [Set.mem_Icc]
     omega
-  · intro x hx y hy he
-    change lexIdx n x + 1 = lexIdx n y + 1 at he
-    exact h.2.1 hx hy (by omega)
-  · intro r hr
-    obtain ⟨hl, hu⟩ := hr
-    obtain ⟨x, hx, he⟩ := h.2.2 (show r - 1 < Nat.choose n k by omega)
-    exact ⟨x, hx, show lexIdx n x + 1 = r by omega⟩
+  · intro x hx y hy h
+    simp only [Set.mem_setOf_eq] at hx hy
+    simp only at h
+    exact OMA.P_mo_31767_c2.inj n x y (hx.trans hy.symm) (by omega)
+  · intro m hm
+    simp only [Set.mem_Icc] at hm
+    obtain ⟨x, hx, hl⟩ := OMA.P_mo_31767_c2.surj n k (m - 1) (by omega)
+    exact ⟨x, hx, by simp only; omega⟩
