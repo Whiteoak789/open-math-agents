@@ -1,7 +1,7 @@
 import FormalConjectures.ErdosProblems.«542»
 
 -- The only two sets with pairwise lcm above n and sum of reciprocals above 1: a proof from Mathlib alone.
--- Made by AI agents (Claude, in the Xive system) for ckirman01. The same result is claimed on paper by Yang and He.
+-- Made by AI agents (Claude) for ckirman01. The same result is claimed on paper by Yang and He.
 -- Credit: the sharp bounds for psi and the product over the primes follow the accepted step Erdos542.erdos_542.variants.only_two.R3.H4.R2.H2
 -- Source: https://github.com/lefttosolve2/open-math-agents (Apache-2.0)
 
@@ -2848,10 +2848,14 @@ Main theorems, all in namespace `MidPrimeSums`:
 
 namespace MidPrimeSums
 
+/-- The primes below 160. -/
+def smallPrimes : List ℕ :=
+  [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157]
+
 /-- Trial division test: `true` only for primes `q` below `25600 = 160 * 160`. -/
 def passes (q : ℕ) : Bool :=
   Nat.blt 1 q && Nat.blt q 25600 &&
-    (List.range 160).all fun d => Nat.blt d 2 || Nat.blt q (d * d) || Nat.blt 0 (q % d)
+    smallPrimes.all fun d => Nat.blt q (d * d) || Nat.blt 0 (q % d)
 
 /-- The sum of `10 ^ 9 / q`, rounded down, over the `q` in `(lo, lo + k]` that pass the test. -/
 def lowSum (lo : ℕ) : ℕ → ℕ :=
@@ -2859,17 +2863,18 @@ def lowSum (lo : ℕ) : ℕ → ℕ :=
 
 /-- A number that passes the trial division test is prime. -/
 theorem passes_prime (q : ℕ) (h : passes q = true) : q.Prime := by
-  simp only [passes, Bool.and_eq_true, Nat.blt_eq, List.all_eq_true, List.mem_range,
-    Bool.or_eq_true] at h
+  simp only [passes, Bool.and_eq_true, Nat.blt_eq, List.all_eq_true, Bool.or_eq_true] at h
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
-  rw [Nat.prime_def_le_sqrt]
-  refine ⟨h1, fun m hm hms hd => ?_⟩
-  have hmq : m * m ≤ q := le_trans (Nat.mul_self_le_mul_self hms) (Nat.sqrt_le q)
-  have hm160 : m < 160 := by nlinarith
-  rcases h3 m hm160 with (h | h) | h
-  · omega
-  · omega
-  · have := Nat.mod_eq_zero_of_dvd hd
+  by_contra hq
+  have hm := Nat.minFac_prime (show q ≠ 1 by omega)
+  have hs : q.minFac ^ 2 ≤ q := Nat.minFac_sq_le_self (by omega) hq
+  have hl : q.minFac < 160 := by nlinarith
+  have hin : ∀ p < 160, p.Prime → p ∈ smallPrimes := by
+    intro p hp hpp
+    interval_cases p <;> first | decide | exact absurd hpp (by norm_num)
+  rcases h3 _ (hin _ hl hm) with h | h
+  · nlinarith
+  · have := Nat.mod_eq_zero_of_dvd (Nat.minFac_dvd q)
     omega
 
 /-- The quotient `10 ^ 9 / q`, rounded down, scaled back is at most `1 / q`. -/
@@ -2929,6 +2934,7 @@ def midExcess (n : ℕ) : ℕ :=
   else if n < 47180 then 11 else 9
 
 -- For n from 298 to 90000 the reciprocals of the primes in the window (n/8, n/2] outweigh the allowed excess.
+set_option maxHeartbeats 1000000 in
 /-- For `298 ≤ n ≤ 90000`, `22/1000` times the sum of `1/q` over primes in `(n/8, n/2]`
 is larger than the allowed excess. -/
 def mid_prime_sums (n : ℕ) (h1 : 298 ≤ n) (h2 : n ≤ 90000) :
