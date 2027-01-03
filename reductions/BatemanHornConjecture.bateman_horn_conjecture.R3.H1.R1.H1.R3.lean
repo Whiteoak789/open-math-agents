@@ -1,0 +1,28 @@
+import OMAReductions.R_BatemanHornConjecture_bateman_horn_conjecture_R3_H1_R1
+
+namespace OMA.R_BatemanHornConjecture_bateman_horn_conjecture_R3_H1_R1_H1_R3
+
+open BatemanHornConjecture Polynomial Asymptotics Filter Topology
+
+def H1 : Prop :=
+  ∀ (polys : Finset ℤ[X]),
+    polys.Nonempty →
+    (∀ f ∈ polys, BunyakovskyCondition f) →
+    SchinzelCondition polys →
+    ∃ C : ℝ, 0 < C ∧ Tendsto (BatemanHornPartialProduct polys) atTop (𝓝 C) ∧
+      ∀ ε > (0 : ℝ), ∃ X : ℝ, ∀ x ≥ X,
+        |(CountSimultaneousPrimes polys x : ℝ) -
+          C / DegreesProduct polys * x / (Real.log x) ^ polys.card| ≤
+          (ε / 2) * |C / DegreesProduct polys * x / (Real.log x) ^ polys.card|
+
+def H2 : Prop :=
+  ∀ ε : ℝ, 0 < ε → ε / 2 ≤ ε
+
+theorem main : H1 → H2 → OMA.R_BatemanHornConjecture_bateman_horn_conjecture_R3_H1_R1.H1 := by
+  intro h1 h2 polys hne hbun hsch
+  obtain ⟨C, hCpos, hCtend, hbound⟩ := h1 polys hne hbun hsch
+  refine ⟨C, hCpos, hCtend, fun ε hε => ?_⟩
+  obtain ⟨X, hX⟩ := hbound ε hε
+  exact ⟨X, fun x hx => le_trans (hX x hx) (mul_le_mul_of_nonneg_right (h2 ε hε) (abs_nonneg _))⟩
+
+end OMA.R_BatemanHornConjecture_bateman_horn_conjecture_R3_H1_R1_H1_R3
