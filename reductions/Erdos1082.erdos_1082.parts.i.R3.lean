@@ -412,7 +412,7 @@ lemma many (hA : NonTrilinear (A : Set ℝ²)) (sub : C ⊆ A) :
   have : C.card ≤ C.card * C.card := Nat.le_mul_self _
   omega
 
-lemma hits (hp : p ∈ A) (sub : C ⊆ A) : ((C.erase p).image (dist p)) ⊆ distanceSet A := by
+lemma hits {p : ℝ²} (hp : p ∈ A) (sub : C ⊆ A) : ((C.erase p).image (dist p)) ⊆ distanceSet A := by
   intro r hr
   obtain ⟨x,hx,rfl⟩ := mem_image.mp hr
   exact mem_image.mpr ⟨(p,x),mem_offDiag.mpr ⟨hp,sub (mem_erase.mp hx).2,(mem_erase.mp hx).1.symm⟩,rfl⟩
