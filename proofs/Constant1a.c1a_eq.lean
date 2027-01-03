@@ -1,35 +1,50 @@
-/-
-SPDX-License-Identifier: Apache-2.0
-Copyright 2026 @deetilya
-Proof and rational series by @deetilya.
-The step-function bound below is adapted from @JaviSoto's Constant1a.mem_Ico_c1a,
-and the normalization from @JasperFrancois's Constant1a.mem_Ioc_c1a,
-both at open-math-agents commit 3a940323db2d.
--/
-
 import FormalConjectures.OptimizationConstants.«1a»
-import Mathlib
 
 /-!
-A finite formula with a quantitative error bound.
+# A series for Tao's autoconvolution constant 1a with an explicit error bound
 
-Put k = d+1 and N = k(k+1). Enumerate polynomials with N coefficients in
-{0,...,N} whose coefficient sum is at least dN. Let B be the smallest
-possible largest coefficient of the square. We prove
-  2 B / (N (d+2)^2) ≤ C1a ≤ 2 B / (N d^2).
-For the lower estimate, slide a window of width k mesh spaces over a
-probability density. Split one window into k slices. On each antidiagonal,
-a slice and the opposite window add into an interval of width k+1.
-For fixed slice offset the slices are disjoint, so Fubini bounds the whole
-antidiagonal. Rounding down loses at most one unit per coefficient.
--/
+Here is the value in terms of finite integer counts. For m ≥ 1 put
+N = m², L = m(m+1), K = (m+1)², S = m²(m+1). For each integer
+0 ≤ t < L²m² count words v of length L on {0,...,Km} satisfying
 
-/-
-The step-function argument in the first namespace comes from the upper
-certificate by JaviSoto, based on work of Willy Nilsson (PR #6085)
-and Will Kirschenman (optimization-certificates, c1ead4cfdde623a57d3a60f8b8abe56337095927).
-The original certificate also credits Josh Hurst (c1a-n262144-lean,
-4a317a4f5819308ed7fbb91332a78479e9554ae6). Its license follows.
+  ∑ᵢ vᵢ ≥ S,  and every coefficient of (∑ᵢ vᵢ Xⁱ)² is at most t.
+
+Let M be the number of these t with count zero, and U(m) = 2LM/S².
+Start at R₀ = 2, and put Rₙ₊₁ = min(Rₙ, U(2ⁿ)). Then the answer is
+
+    2 − ∑_{n≥0} (Rₙ − Rₙ₊₁).
+
+Every summand is a nonnegative rational given by finite arithmetic.
+The remainder after including index n is at most 8/(2ⁿ+1).
+The counts are large, with (Km+1)ᴸ candidate words per threshold.
+We make no claim of practical efficiency, sharper numerical records
+or a simplification to familiar constants.
+
+Why the method works:
+
+* M is the smallest passing threshold. The constant word m ensures the
+  finite cutoff is valid. The step-function construction gives C ≤ U(m).
+* Divide the original half-unit interval into N cells of width h=1/(2N).
+  If aᵢ is the integral of f on cell i and H the continuous peak, each
+  sum of aᵢaⱼ along m consecutive antidiagonals is ≤ (m+1)hH. Indeed the
+  corresponding convolutions add to at most the full autoconvolution
+  and are supported in an interval of this length.
+* Spread each cell mass over m consecutive positions by adding m shifts
+  of the array. Every convolution coefficient of the new array is then
+  at most m(m+1)hH. Multiply by K divided by the original mass and round
+  down. At most L units of mass are lost, leaving at least Km−L=S.
+* The resulting integer certificate gives the opposite bound
+  (m/(m+1))⁴ U(m) ≤ C. The estimates hold simultaneously at every m,
+  with no regularity-dependent constant for f.
+
+## Reused upper estimate
+
+The analytic step-function upper argument below comes from
+proofs/Constant1a.mem_Ico_c1a.lean (JaviSoto after Willy Nilsson,
+using Will Kirschenman's optimization-certificates,
+commit c1ead4cfdde623a57d3a60f8b8abe56337095927). No large numerical
+witness or packed-digit code is needed.
+
 
 MIT License
 
@@ -56,7 +71,9 @@ SOFTWARE.
 -/
 
 namespace C1aUpper
+
 open Finset
+
 /-- Discrete autoconvolution of `a` restricted to indices `< N`. -/
 def conv (N : ℕ) (a : ℕ → ℕ) (m : ℕ) : ℕ :=
   ∑ i ∈ range N, ∑ j ∈ range N, if i + j = m then a i * a j else 0
@@ -300,578 +317,585 @@ theorem C1a_le_of_steps (N : ℕ) (hN : 0 < N) (a : ℕ → ℕ) (M S0 : ℕ) (h
 
 end C1aUpper
 
-namespace C1aLower
-open MeasureTheory Set Real
+/- Binning an arbitrary admissible function. -/
 
-lemma integral_mul_sq_le {μ : Measure ℝ} {u v : ℝ → ℝ}
-    (hu : Integrable (fun x => u x ^ 2) μ)
-    (hv : Integrable (fun x => v x ^ 2) μ)
-    (huv : Integrable (fun x => u x * v x) μ) :
-    (∫ x, u x * v x ∂μ) ^ 2 ≤ (∫ x, u x ^ 2 ∂μ) * (∫ x, v x ^ 2 ∂μ) := by
-  set A := ∫ x, u x ^ 2 ∂μ
-  set B := ∫ x, u x * v x ∂μ
-  set C := ∫ x, v x ^ 2 ∂μ
-  have hA0 : 0 ≤ A := integral_nonneg (fun x => sq_nonneg (u x))
-  have hquad : ∀ c : ℝ, 0 ≤ c ^ 2 * A - 2 * c * B + C := by
-    intro c
-    have h0 : 0 ≤ ∫ x, (c * u x - v x) ^ 2 ∂μ := integral_nonneg (fun x => sq_nonneg _)
-    have h12 : Integrable (fun x => c ^ 2 * u x ^ 2 - 2 * c * (u x * v x)) μ :=
-      (hu.const_mul (c ^ 2)).sub (huv.const_mul (2 * c))
-    have hpt : (fun x => (c * u x - v x) ^ 2) =
-        fun x => (c ^ 2 * u x ^ 2 - 2 * c * (u x * v x)) + v x ^ 2 := by
-      ext x; ring
-    rw [hpt, integral_add h12 hv, integral_sub (hu.const_mul _) (huv.const_mul _),
-      integral_const_mul, integral_const_mul] at h0
-    exact h0
-  rcases eq_or_lt_of_le hA0 with hAeq | hApos
-  · have hB0 : B = 0 := by
-      by_contra hBne
-      have hq := hquad ((C + 1) / (2 * B))
-      rw [← hAeq, mul_zero, zero_sub] at hq
-      have hsimp : 2 * ((C + 1) / (2 * B)) * B = C + 1 := by
-        field_simp
-      linarith
-    rw [hB0, ← hAeq]
-    norm_num
-  · have hq := hquad (B / A)
-    have hsimp : (B / A) ^ 2 * A - 2 * (B / A) * B + C = (A * C - B ^ 2) / A := by
-      field_simp
+noncomputable section
+namespace SidonSeries
+open MeasureTheory Finset C1aUpper
+
+def mass (f : ℝ → ℝ) : ℝ := ∫ x in (-1/4)..(1/4), f x
+def profile (f : ℝ → ℝ) (t : ℝ) : ℝ := ∫ x, f (t-x) * f x
+def peak (f : ℝ → ℝ) := sSup {profile f t | t ∈ Set.Icc (-1/2 : ℝ) (1/2)}
+
+variable {f : ℝ → ℝ} {h : ℝ} {N : ℕ}
+
+lemma peak_bdd (hf : MemLp f 2) : BddAbove {profile f t | t ∈ Set.Icc (-1/2 : ℝ) (1/2)} := by
+  refine ⟨(∫ x, f x ^ 2) + ∫ x, f x ^ 2,?_⟩
+  rintro _ ⟨t,_,rfl⟩
+  have h1 : Integrable (fun x => f (t-x)^2) :=
+    (hf.comp_measurePreserving (Measure.measurePreserving_sub_left volume t)).integrable_sq
+  have h2 : Integrable (fun x => f (t-x)*f x) :=
+    (hf.comp_measurePreserving (Measure.measurePreserving_sub_left volume t)).integrable_mul hf
+  apply (integral_mono h2 (h1.add hf.integrable_sq)
+    (fun x => by
+      simp only [Pi.add_apply]
+      nlinarith [sq_nonneg (f (t-x)-f x),sq_nonneg (f x),sq_nonneg (f (t-x))])).trans_eq
+  simp only [Pi.add_apply,integral_add h1 hf.integrable_sq]
+  exact congrArg (· + ∫ x, f x^2) (integral_sub_left_eq_self (fun x => f x^2) volume t)
+
+lemma profile_le (hf : MemLp f 2) {t : ℝ} (ht : t ∈ Set.Icc (-1/2 : ℝ) (1/2)) :
+    profile f t ≤ peak f := le_csSup (peak_bdd hf) ⟨_,ht,rfl⟩
+
+lemma peak_nn (h0 : 0 ≤ f) (hf : MemLp f 2) : 0 ≤ peak f :=
+  (integral_nonneg (fun x => mul_nonneg (h0 (0-x)) (h0 x))).trans
+    (profile_le hf (t:=0) (by constructor <;> norm_num))
+
+lemma mass_nn (h0 : 0 ≤ f) : 0 ≤ mass f := by
+  rw [mass,intervalIntegral.integral_of_le (by norm_num)]
+  exact integral_nonneg h0
+
+def piece (h : ℝ) (f : ℝ → ℝ) (i : ℕ) := (cell h i).indicator f
+def weight (h : ℝ) (f : ℝ → ℝ) (i : ℕ) : ℝ := ∫ x, piece h f i x
+
+lemma piece_int (hf : MemLp f 2) (h : ℝ) (i : ℕ) : Integrable (piece h f i) := by
+  apply (integrable_indicator_iff (cell_meas h i)).mpr
+  unfold cell
+  exact (hf.restrict _).integrable (by norm_num)
+
+lemma weight_nn (h0 : 0 ≤ f) (h : ℝ) (i : ℕ) : 0 ≤ weight h f i :=
+  integral_nonneg (Set.indicator_nonneg (fun x _ => h0 x))
+
+lemma total_weight (hf : MemLp f 2) (hh : 0 < h) (hn : (N:ℝ)*h = 1/2) :
+    ∑ i ∈ range N, weight h f i = mass f := by
+  let a (i : ℕ) : ℝ := -1/4 + i*h
+  have hi (i : ℕ) : a i ≤ a (i+1) := by unfold a; push_cast; linarith
+  have he (i) : cell h i = Set.Ioc (a i) (a (i+1)) := by simp [a,cell]
+  have hm (i : ℕ) : IntegrableOn f (Set.Ioc (a i) (a (i+1))) := by
+    rw [← he]
+    exact (integrable_indicator_iff (cell_meas h i)).mp (piece_int hf h i)
+  have hv (i) : weight h f i = ∫ x in a i..a (i+1), f x := by
+    rw [weight,piece,integral_indicator (cell_meas h i),he,intervalIntegral.integral_of_le (hi i)]
+  simp_rw [hv]
+  rw [intervalIntegral.sum_integral_adjacent_intervals (fun i _ =>
+    (intervalIntegrable_iff_integrableOn_Ioc_of_le (hi i)).mpr (hm i))]
+  have hN : a N = 1/4 := by unfold a; linarith
+  rw [hN,show a 0 = -1/4 by simp [a]]
+  rfl
+
+def cross (h : ℝ) (f : ℝ → ℝ) (p : ℕ × ℕ) :=
+  convolution (piece h f p.1) (piece h f p.2) (ContinuousLinearMap.mul ℝ ℝ) volume
+
+lemma int_cross (hf : MemLp f 2) (h : ℝ) (p : ℕ × ℕ) :
+    Integrable (cross h f p) :=
+  Integrable.integrable_convolution _ (piece_int hf h _) (piece_int hf h _)
+
+lemma integral_cross (hf : MemLp f 2) (h : ℝ) (p : ℕ × ℕ) :
+    (∫ t, cross h f p t) = weight h f p.1 * weight h f p.2 :=
+  integral_convolution (ContinuousLinearMap.mul ℝ ℝ) (piece_int hf h _) (piece_int hf h _)
+
+def input (h : ℝ) (f : ℝ → ℝ) (t : ℝ) (p : ℕ × ℕ) (x : ℝ) :=
+  piece h f p.1 x * piece h f p.2 (t-x)
+
+lemma int_input (hf : MemLp f 2) (h t : ℝ) (p : ℕ × ℕ) : Integrable (input h f t p) :=
+  (hf.indicator (cell_meas h p.1)).integrable_mul
+    ((hf.indicator (cell_meas h p.2)).comp_measurePreserving
+      (Measure.measurePreserving_sub_left volume t))
+
+lemma active {p : ℕ × ℕ} {t x : ℝ} (hne : input h f t p x ≠ 0) :
+    x ∈ cell h p.1 ∧ t-x ∈ cell h p.2 := by
+  constructor
+  · by_contra ha; simp [input,piece,ha] at hne
+  · by_contra ha; simp [input,piece,ha] at hne
+
+lemma pointwise_bound (h0 : 0 ≤ f) (hh : 0 < h) (t x : ℝ) (E : Finset (ℕ × ℕ)) :
+    ∑ p ∈ E, input h f t p x ≤ f (t-x)*f x := by
+  by_cases ha : ∃ p ∈ E, input h f t p x ≠ 0
+  · obtain ⟨p,hp,hn⟩ := ha
+    obtain ⟨hx,hy⟩ := active hn
+    rw [sum_eq_single_of_mem p hp]
+    · simp [input,piece,hx,hy,mul_comm]
+    · intro q _ hqp
+      by_contra hq
+      obtain ⟨hx',hy'⟩ := active hq
+      apply hqp
+      apply Prod.ext
+      · by_contra hne; exact Set.disjoint_left.mp (cell_disj hh hne) hx' hx
+      · by_contra hne; exact Set.disjoint_left.mp (cell_disj hh hne) hy' hy
+  · push Not at ha
+    rw [sum_eq_zero ha]
+    exact mul_nonneg (h0 _) (h0 _)
+
+lemma cross_le (h0 : 0 ≤ f) (hf : MemLp f 2) (hh : 0 < h) (t : ℝ) (E : Finset (ℕ × ℕ)) :
+    ∑ p ∈ E, cross h f p t ≤ profile f t := by
+  have hi := int_input hf h t
+  change ∑ p ∈ E, (∫ x, input h f t p x) ≤ _
+  rw [← integral_finsetSum E (fun i _ => hi i)]
+  have h2 : Integrable (fun x => f (t-x)*f x) :=
+    (hf.comp_measurePreserving (Measure.measurePreserving_sub_left volume t)).integrable_mul hf
+  exact integral_mono (integrable_finsetSum E (fun i _ => hi i)) h2
+    (fun x => pointwise_bound h0 hh t x E)
+
+end SidonSeries
+end
+
+/- Sums along m consecutive antidiagonals are bounded by an interval of length (m+1)h. -/
+
+noncomputable section
+namespace SidonSeries
+open MeasureTheory Finset C1aUpper
+
+def band (N m k r : ℕ) : Finset (ℕ × ℕ) :=
+  ((range N) ×ˢ (range N)).filter fun p => ∃ s ∈ range m, p.1 + p.2 + r + s = k
+
+def start (h : ℝ) (m k r : ℕ) := -1/2 + ((k:ℝ)-r-m+1)*h
+
+variable {f : ℝ → ℝ} {h t : ℝ} {N m k r : ℕ}
+
+lemma band_support (hh : 0 < h) (hn : (N:ℝ)*h = 1/2) {p : ℕ × ℕ}
+    (hp : p ∈ band N m k r) (hne : cross h f p t ≠ 0) :
+    t ∈ Set.Icc (-1/2 : ℝ) (1/2) ∧
+    t ∈ Set.Ioc (start h m k r) (start h m k r + ((m:ℝ)+1)*h) := by
+  have hex : ∃ x, input h f t p x ≠ 0 := by
+    by_contra! hall
+    apply hne
+    change (∫ x, input h f t p x) = 0
+    simp [hall]
+  obtain ⟨x,hx⟩ := hex
+  obtain ⟨h1,h2⟩ := active hx
+  simp only [cell,Set.mem_Ioc] at h1 h2
+  obtain ⟨hp,s,hs,he⟩ := mem_filter.mp hp
+  obtain ⟨hi,hj⟩ := mem_product.mp hp
+  have hi' : ((p.1:ℝ)+1)*h ≤ (N:ℝ)*h :=
+    mul_le_mul_of_nonneg_right (by exact_mod_cast (mem_range.mp hi : p.1+1 ≤ N)) hh.le
+  have hj' : ((p.2:ℝ)+1)*h ≤ (N:ℝ)*h :=
+    mul_le_mul_of_nonneg_right (by exact_mod_cast (mem_range.mp hj : p.2+1 ≤ N)) hh.le
+  constructor
+  · constructor
+    · linarith [mul_nonneg (Nat.cast_nonneg (α:=ℝ) p.1) hh.le,
+        mul_nonneg (Nat.cast_nonneg (α:=ℝ) p.2) hh.le]
+    · linarith
+  · subst k
+    simp only [start,Set.mem_Ioc,Nat.cast_add]
+    have hs' : ((s:ℝ)+1)*h ≤ (m:ℝ)*h :=
+      mul_le_mul_of_nonneg_right (by exact_mod_cast (mem_range.mp hs : s+1 ≤ m)) hh.le
+    constructor <;> linarith [mul_nonneg (Nat.cast_nonneg (α:=ℝ) s) hh.le]
+
+lemma band_weight (h0 : 0 ≤ f) (hf : MemLp f 2) (hh : 0 < h) (hn : (N:ℝ)*h = 1/2)
+    (m k r : ℕ) :
+    ∑ p ∈ band N m k r, weight h f p.1 * weight h f p.2 ≤ ((m:ℝ)+1)*h*peak f := by
+  let E := band N m k r
+  let I := Set.Ioc (start h m k r) (start h m k r + ((m:ℝ)+1)*h)
+  let g (t) := ∑ p ∈ E, cross h f p t
+  have hm : MeasurableSet I := measurableSet_Ioc
+  have hi : Integrable (I.indicator fun _ => peak f) := by
+    rw [integrable_indicator_iff hm]
+    unfold I
+    exact integrableOn_const (by simp [Real.volume_Ioc])
+  have hu (t : ℝ) : g t ≤ I.indicator (fun _ => peak f) t := by
+    by_cases hne : ∃ p ∈ E, cross h f p t ≠ 0
+    · obtain ⟨p,hp,hp'⟩ := hne
+      obtain ⟨ht,ht'⟩ := band_support hh hn hp hp'
+      rw [Set.indicator_of_mem (show t ∈ I from ht')]
+      exact (cross_le h0 hf hh t E).trans (profile_le hf ht)
+    · push Not at hne
+      rw [show g t = 0 from sum_eq_zero hne]
+      exact Set.indicator_nonneg (fun _ _ => peak_nn h0 hf) _
+  have hg : Integrable g := integrable_finsetSum E (fun p _ => int_cross hf h p)
+  calc
+    _ = ∫ t, g t := by
+      unfold g
+      rw [integral_finsetSum E (fun p _ => int_cross hf h p)]
+      simp_rw [integral_cross hf]
+      rfl
+    _ ≤ _ := integral_mono hg hi hu
+    _ = _ := by
+      rw [integral_indicator hm,setIntegral_const,smul_eq_mul]
+      unfold I
+      rw [Real.volume_real_Ioc_of_le (by apply le_add_of_nonneg_right; positivity)]
       ring
-    rw [hsimp] at hq
-    have hnonneg : 0 ≤ A * C - B ^ 2 := (div_nonneg_iff.mp hq).elim
-      (fun h => h.1) (fun h => absurd h.2 (not_le.mpr hApos))
-    linarith
 
-lemma integral_mul_le_sqrt_mul_sqrt {μ : Measure ℝ} {u v : ℝ → ℝ}
-    (hu : Integrable (fun x => u x ^ 2) μ)
-    (hv : Integrable (fun x => v x ^ 2) μ)
-    (huv : Integrable (fun x => u x * v x) μ) :
-    ∫ x, u x * v x ∂μ ≤ Real.sqrt ((∫ x, u x ^ 2 ∂μ) * (∫ x, v x ^ 2 ∂μ)) :=
-  Real.le_sqrt_of_sq_le (integral_mul_sq_le hu hv huv)
+lemma band_sum (h0 : 0 ≤ f) (hf : MemLp f 2) (hh : 0 < h) (hn : (N:ℝ)*h = 1/2)
+    (m k r : ℕ) :
+    (∑ i ∈ range N, ∑ j ∈ range N, ∑ s ∈ range m,
+      if i+j+r+s = k then weight h f i * weight h f j else 0) ≤ ((m:ℝ)+1)*h*peak f := by
+  apply le_trans _ (band_weight h0 hf hh hn m k r)
+  rw [band,sum_filter,sum_product]
+  apply sum_le_sum
+  intro i _
+  apply sum_le_sum
+  intro j _
+  by_cases he : ∃ s ∈ range m, i+j+r+s = k
+  · rw [if_pos he]
+    obtain ⟨s,hs,rfl⟩ := he
+    rw [sum_eq_single_of_mem s hs,if_pos rfl]
+    intro u _ hne
+    exact if_neg (by omega)
+  · rw [if_neg he]
+    exact le_of_eq (sum_eq_zero fun s hs => if_neg fun h => he ⟨s,hs,h⟩)
 
-noncomputable def conv (h : ℝ → ℝ) (t : ℝ) : ℝ := ∫ x, h (t - x) * h x
+end SidonSeries
+end
 
-lemma conv_eq_zero_of_lt {h : ℝ → ℝ} (hh_supp : ∀ x, 1 / 4 < |x| → h x = 0)
-    {t : ℝ} (ht : 1 / 2 < |t|) : conv h t = 0 := by
-  unfold conv
-  have hzero : (fun x => h (t - x) * h x) = 0 := by
-    ext x
-    by_cases hx : 1 / 4 < |x|
-    · simp [hh_supp x hx]
-    · have htx : 1 / 4 < |t - x| := by
-        have htri : |t| ≤ |t - x| + |x| := by
-          simpa [sub_add_cancel] using abs_add_le (t - x) x
-        linarith
-      simp [hh_supp (t - x) htx]
-  rw [hzero]
+/- Smooth by all shifts from zero to m−1, before rounding. -/
+
+noncomputable section
+namespace SidonSeries
+open MeasureTheory Finset
+
+def smooth (N m : ℕ) (a : ℕ → ℝ) (u : ℕ) :=
+  ∑ r ∈ range m, ∑ i ∈ range N, if i+r = u then a i else 0
+
+def diagonal (L : ℕ) (b : ℕ → ℝ) (k : ℕ) :=
+  ∑ i ∈ range L, ∑ j ∈ range L, if i+j = k then b i * b j else 0
+
+variable {N m L : ℕ} {f : ℝ → ℝ} {h : ℝ}
+
+lemma smooth_nonneg {a : ℕ → ℝ} (ha : ∀ i, 0 ≤ a i) (u : ℕ) : 0 ≤ smooth N m a u :=
+  sum_nonneg fun _ _ => sum_nonneg fun i _ => by split <;> simp [ha]
+
+lemma pushed (hL : N+m = L) (a g : ℕ → ℝ) :
+    ∑ u ∈ range L, smooth N m a u * g u =
+      ∑ r ∈ range m, ∑ i ∈ range N, a i * g (i+r) := by
+  unfold smooth
+  simp_rw [sum_mul]
+  rw [sum_comm]
+  apply sum_congr rfl
+  intro r hr
+  rw [sum_comm]
+  apply sum_congr rfl
+  intro i hi
+  have hm : i+r ∈ range L := mem_range.mpr (by
+    have := mem_range.mp hr
+    have := mem_range.mp hi
+    omega)
+  rw [sum_eq_single_of_mem (i+r) hm,if_pos rfl]
+  intro u _ hne
+  rw [if_neg (Ne.symm hne),zero_mul]
+
+lemma smooth_mass (hL : N+m = L) (a : ℕ → ℝ) :
+    ∑ u ∈ range L, smooth N m a u = (m:ℝ) * ∑ i ∈ range N, a i := by
+  simpa using pushed hL a (fun _ => 1)
+
+lemma diagonal_trans (hL : N+m = L) (a : ℕ → ℝ) (k : ℕ) :
+    diagonal L (smooth N m a) k =
+    ∑ r ∈ range m, ∑ i ∈ range N, ∑ j ∈ range N, ∑ s ∈ range m,
+      if i+j+r+s = k then a i * a j else 0 := by
+  let b := smooth N m a
+  let g (u : ℕ) := ∑ v ∈ range L, b v * (if u+v = k then 1 else 0)
+  have h1 : diagonal L b k = ∑ u ∈ range L, b u * g u := by
+    simp [g,diagonal,mul_sum]
+  rw [h1,pushed hL a g]
+  apply sum_congr rfl
+  intro r _
+  apply sum_congr rfl
+  intro i _
+  unfold g b
+  rw [pushed hL a (fun v => if i+r+v = k then 1 else 0),sum_comm]
+  simp_rw [mul_sum]
+  apply sum_congr rfl
+  intro j _
+  apply sum_congr rfl
+  intro s _
+  rw [show i+r+(j+s) = i+j+r+s by omega]
   simp
 
-lemma conv_integrable_mul {h : ℝ → ℝ} (hh_l2 : MemLp h 2) (t : ℝ) :
-    Integrable (fun x => h (t - x) * h x) :=
-  (hh_l2.comp_measurePreserving (Measure.measurePreserving_sub_left volume t)).integrable_mul hh_l2
+lemma smooth_diagonal_le (h0 : 0 ≤ f) (hf : MemLp f 2) (hh : 0 < h) (hn : (N:ℝ)*h = 1/2)
+    (hL : N+m = L) (k : ℕ) :
+    diagonal L (smooth N m (weight h f)) k ≤ (m:ℝ) * (((m:ℝ)+1)*h*peak f) := by
+  rw [diagonal_trans hL]
+  apply (sum_le_sum (s:=range m) fun r _ => band_sum h0 hf hh hn m k r).trans_eq
+  simp
 
-lemma conv_le_sq {h : ℝ → ℝ} (hh_l2 : MemLp h 2) (t : ℝ) :
-    conv h t ≤ ∫ x, h x ^ 2 := by
-  unfold conv
-  have h1 : Integrable (fun x => h (t - x) ^ 2) :=
-    (hh_l2.comp_measurePreserving (Measure.measurePreserving_sub_left volume t)).integrable_sq
-  have h2 : Integrable (fun x => h x ^ 2) := hh_l2.integrable_sq
-  have hcs := integral_mul_le_sqrt_mul_sqrt h1 h2 (conv_integrable_mul hh_l2 t)
-  have heq : (∫ x, h (t - x) ^ 2) = ∫ x, h x ^ 2 :=
-    integral_sub_left_eq_self (fun x => h x ^ 2) volume t
-  rw [heq, ← sq, Real.sqrt_sq (integral_nonneg (fun x => sq_nonneg (h x)))] at hcs
-  exact hcs
+lemma smooth_profile (h0 : 0 ≤ f) (hf : MemLp f 2) (hN : 0 < N) (hL : N+m = L) :
+    ∃ b : ℕ → ℝ, (∀ i, 0 ≤ b i) ∧ (∑ i ∈ range L, b i) = m * mass f ∧
+      ∀ k, diagonal L b k ≤ (m:ℝ) * (((m:ℝ)+1)*(1/(2*N))*peak f) := by
+  let h : ℝ := 1/(2*N)
+  have hh : 0 < h := by unfold h; positivity
+  have hn : (N:ℝ) * h = 1/2 := by unfold h; field_simp
+  refine ⟨smooth N m (weight h f),smooth_nonneg (weight_nn h0 h),?_,
+    smooth_diagonal_le h0 hf hh hn hL⟩
+  rw [smooth_mass hL,total_weight hf hh hn]
 
-lemma C1a_set_bddAbove : BddAbove
-    {C : ℝ | ∀ ⦃f : ℝ → ℝ⦄, 0 ≤ f → MemLp f 2 →
-      C * (∫ x in (-1 / 4 : ℝ)..(1 / 4), f x) ^ 2 ≤
-        sSup {∫ x, f (t - x) * f x | t ∈ Set.Icc (-1 / 2 : ℝ) (1 / 2)}} := by
-  refine ⟨2, fun C hC => ?_⟩
-  let f0 : ℝ → ℝ := Set.indicator (Set.Icc (-1 / 4 : ℝ) (1 / 4)) (fun _ => (1 : ℝ))
-  have hf0_0 : 0 ≤ f0 := fun x => Set.indicator_nonneg (fun _ _ => zero_le_one) x
-  have hf0_int : Integrable f0 :=
-    (integrableOn_const measure_Icc_lt_top.ne).integrable_indicator measurableSet_Icc
-  have hf0_sq : (fun x => f0 x ^ 2) = f0 := by
-    ext x
-    by_cases hx : x ∈ Set.Icc (-1 / 4 : ℝ) (1 / 4)
-    · simp only [f0, Set.indicator_of_mem hx, one_pow]
-    · simp only [f0, Set.indicator_of_notMem hx, zero_pow (by norm_num : 2 ≠ 0)]
-  have hf0_l2 : MemLp f0 2 :=
-    (memLp_two_iff_integrable_sq (measurable_const.indicator measurableSet_Icc).aestronglyMeasurable).mpr
-      (by rw [hf0_sq]; exact hf0_int)
-  have hI : (∫ x in (-1 / 4 : ℝ)..(1 / 4), f0 x) = 1 / 2 := by
-    rw [intervalIntegral.integral_of_le (by norm_num), ← integral_Icc_eq_integral_Ioc,
-      setIntegral_indicator measurableSet_Icc, Set.inter_self, setIntegral_const,
-      Real.volume_real_Icc_of_le (by norm_num), smul_eq_mul, mul_one]
-    norm_num
-  have hconv_le : ∀ t, (∫ x, f0 (t - x) * f0 x) ≤ 1 / 2 := by
-    intro t
-    calc (∫ x, f0 (t - x) * f0 x) ≤ ∫ x, f0 x ^ 2 := conv_le_sq hf0_l2 t
-      _ = ∫ x, f0 x := by rw [hf0_sq]
-      _ = 1 / 2 := by
-          rw [integral_indicator measurableSet_Icc, setIntegral_const,
-            Real.volume_real_Icc_of_le (by norm_num), smul_eq_mul, mul_one]
-          norm_num
-  have hsup_le : sSup {∫ x, f0 (t - x) * f0 x | t ∈ Set.Icc (-1 / 2 : ℝ) (1 / 2)} ≤ 1 / 2 := by
-    have hne : {∫ x, f0 (t - x) * f0 x | t ∈ Set.Icc (-1 / 2 : ℝ) (1 / 2)}.Nonempty :=
-      ⟨∫ x, f0 (0 - x) * f0 x, 0, ⟨by norm_num, by norm_num⟩, rfl⟩
-    apply csSup_le hne
-    rintro y ⟨t, _, rfl⟩
-    exact hconv_le t
-  have hC0 := hC hf0_0 hf0_l2
-  rw [hI] at hC0
-  linarith
+end SidonSeries
+end
 
-lemma C1a_ge_of_normalized_bound {C0 : ℝ} (_hC0_nonneg : 0 ≤ C0)
-    (hbound : ∀ h : ℝ → ℝ, Measurable h → (∀ x, 0 ≤ h x) → (∀ x, 1 / 4 < |x| → h x = 0) →
-      MemLp h 2 → Integrable h → (∫ x, h x = 1) →
-      ∀ M_sup : ℝ, (∀ t ∈ Set.Icc (-1 / 2 : ℝ) (1 / 2), conv h t ≤ M_sup) → C0 ≤ M_sup) :
-    C0 ≤ Constant1a.C1a := by
-  unfold Constant1a.C1a
-  apply le_csSup C1a_set_bddAbove
-  intro f hf0 hfl2
-  let S_f : Set ℝ := {∫ x, f (t - x) * f x | t ∈ Set.Icc (-1 / 2 : ℝ) (1 / 2)}
-  have hSf_ne : S_f.Nonempty := ⟨∫ x, f (0 - x) * f x, 0, ⟨by norm_num, by norm_num⟩, rfl⟩
-  have hSf_bdd : BddAbove S_f := by
-    refine ⟨∫ x, f x ^ 2, ?_⟩
-    rintro y ⟨t, _, rfl⟩
-    exact conv_le_sq hfl2 t
-  have hSf_nonneg : 0 ≤ sSup S_f := by
-    have h0 : 0 ≤ ∫ x, f (0 - x) * f x := integral_nonneg (fun x => mul_nonneg (hf0 _) (hf0 _))
-    exact h0.trans (le_csSup hSf_bdd ⟨0, ⟨by norm_num, by norm_num⟩, rfl⟩)
-  set I := ∫ x in (-1 / 4 : ℝ)..(1 / 4), f x
-  have hI0 : 0 ≤ I := intervalIntegral.integral_nonneg (by norm_num) (fun x _ => hf0 x)
-  rcases eq_or_lt_of_le hI0 with hIeq | hIpos
-  · rw [← hIeq, zero_pow (by norm_num), mul_zero]
-    exact hSf_nonneg
-  · let g0 := hfl2.aestronglyMeasurable.mk f
-    let g : ℝ → ℝ := fun x => max 0 (g0 x)
-    have hg_meas : Measurable g :=
-      measurable_const.max hfl2.aestronglyMeasurable.stronglyMeasurable_mk.measurable
-    have hfg : f =ᵐ[volume] g := by
-      filter_upwards [hfl2.aestronglyMeasurable.ae_eq_mk] with x hx
-      dsimp only [g, g0]
-      rw [← hx]
-      exact (max_eq_right (hf0 x)).symm
-    have hgl2 : MemLp g 2 := hfl2.ae_eq hfg
-    let h : ℝ → ℝ := Set.indicator (Set.Icc (-1 / 4 : ℝ) (1 / 4)) (fun x => (1 / I) * g x)
-    have hh_meas : Measurable h := ((hg_meas.const_mul (1 / I)).indicator measurableSet_Icc)
-    have hh0 : ∀ x, 0 ≤ h x := fun x =>
-      Set.indicator_nonneg (fun _ _ => mul_nonneg (by positivity) (le_max_left _ _)) x
-    have hh_supp : ∀ x, 1 / 4 < |x| → h x = 0 := by
-      intro x hx
-      have hn : x ∉ Set.Icc (-1 / 4 : ℝ) (1 / 4) := by
-        simp only [Set.mem_Icc, not_and, not_le]
-        intro _
-        rcases le_or_gt 0 x with h1 | h1
-        · rwa [abs_of_nonneg h1] at hx
-        · rw [abs_of_neg h1] at hx; linarith
-      exact Set.indicator_of_notMem hn _
-    have hhg_le : ∀ x, h x ≤ (1 / I) * g x := fun x => by
-      by_cases hx : x ∈ Set.Icc (-1 / 4 : ℝ) (1 / 4)
-      · exact (Set.indicator_of_mem hx _).le
-      · rw [show h x = 0 from Set.indicator_of_notMem hx _]
-        exact mul_nonneg (by positivity) (le_max_left _ _)
-    have hh_l2 : MemLp h 2 :=
-      (hgl2.const_mul (1 / I)).mono' hh_meas.aestronglyMeasurable (ae_of_all _ (fun x => by
-        rw [Real.norm_of_nonneg (hh0 x)]
-        exact hhg_le x))
-    have hh_int : Integrable h := by
-      let ind : ℝ → ℝ := Set.indicator (Set.Icc (-1 / 4 : ℝ) (1 / 4)) (fun _ => (1 : ℝ))
-      have hind_int : Integrable ind :=
-        (integrableOn_const measure_Icc_lt_top.ne).integrable_indicator measurableSet_Icc
-      have hind_add : Integrable (fun x => ind x + h x ^ 2) := hind_int.add hh_l2.integrable_sq
-      refine hind_add.mono hh_meas.aestronglyMeasurable ?_
-      filter_upwards with x
-      rw [Real.norm_of_nonneg (hh0 x)]
-      have hsq0 : 0 ≤ h x ^ 2 := sq_nonneg _
-      have hind0 : 0 ≤ ind x := Set.indicator_nonneg (fun _ _ => zero_le_one) x
-      rw [Real.norm_of_nonneg (add_nonneg hind0 hsq0)]
-      by_cases hx : x ∈ Set.Icc (-1 / 4 : ℝ) (1 / 4)
-      · have hind_x : ind x = 1 := Set.indicator_of_mem hx _
-        rw [hind_x]
-        nlinarith [hh0 x]
-      · have hx0 : h x = 0 := Set.indicator_of_notMem hx _
-        rw [hx0]
-        linarith
-    have hh_one : ∫ x, h x = 1 := by
-      have hg_eq_f : (∫ x in Set.Icc (-1 / 4 : ℝ) (1 / 4), g x) =
-          ∫ x in Set.Icc (-1 / 4 : ℝ) (1 / 4), f x :=
-        setIntegral_congr_ae measurableSet_Icc (by filter_upwards [hfg] with x hx _; exact hx.symm)
-      have hg_int_Icc : (∫ x in Set.Icc (-1 / 4 : ℝ) (1 / 4), g x) = I := by
-        rw [hg_eq_f, integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le (by norm_num)]
-      rw [integral_indicator measurableSet_Icc, integral_const_mul, hg_int_Icc]
-      field_simp
-    have hM_bdd : ∀ t ∈ Set.Icc (-1 / 2 : ℝ) (1 / 2), conv h t ≤ sSup S_f / I ^ 2 := by
-      intro t ht
-      have hfg_sub : (fun x => f (t - x)) =ᵐ[volume] (fun x => g (t - x)) :=
-        (Measure.measurePreserving_sub_left volume t).quasiMeasurePreserving.ae_eq_comp hfg
-      have hint_fg : (∫ x, g (t - x) * g x) = ∫ x, f (t - x) * f x :=
-        integral_congr_ae (hfg_sub.mul hfg).symm
-      have hpt_le : ∀ x, (I * h (t - x)) * (I * h x) ≤ g (t - x) * g x := by
-        intro x
-        have h1 : I * h (t - x) ≤ g (t - x) := by
-          have := mul_le_mul_of_nonneg_left (hhg_le (t - x)) hI0
-          rwa [← mul_assoc, mul_one_div_cancel hIpos.ne', one_mul] at this
-        have h2 : I * h x ≤ g x := by
-          have := mul_le_mul_of_nonneg_left (hhg_le x) hI0
-          rwa [← mul_assoc, mul_one_div_cancel hIpos.ne', one_mul] at this
-        exact mul_le_mul h1 h2 (mul_nonneg hI0 (hh0 x)) (le_max_left _ _)
-      have hint_h : Integrable (fun x => (I * h (t - x)) * (I * h x)) := by
-        have : (fun x => (I * h (t - x)) * (I * h x)) = fun x => I ^ 2 * (h (t - x) * h x) := by
-          ext x; ring
-        rw [this]
-        exact (conv_integrable_mul hh_l2 t).const_mul _
-      have hint_g : Integrable (fun x => g (t - x) * g x) := conv_integrable_mul hgl2 t
-      have hconv_mul : I ^ 2 * conv h t ≤ sSup S_f := by
-        calc I ^ 2 * conv h t
-            = ∫ x, (I * h (t - x)) * (I * h x) := by
-                unfold conv; rw [← integral_const_mul]; congr 1; ext x; ring
-          _ ≤ ∫ x, g (t - x) * g x := integral_mono hint_h hint_g hpt_le
-          _ = ∫ x, f (t - x) * f x := hint_fg
-          _ ≤ sSup S_f := le_csSup hSf_bdd ⟨t, ht, rfl⟩
-      exact (le_div_iff₀ (sq_pos_of_pos hIpos)).mpr (by linarith)
-    have hC0_le := hbound h hh_meas hh0 hh_supp hh_l2 hh_int hh_one (sSup S_f / I ^ 2) hM_bdd
-    exact (le_div_iff₀ (sq_pos_of_pos hIpos)).mp hC0_le
-
-end C1aLower
+/- Finite counts and an elementary upper estimate. -/
 
 namespace SidonSeries
-open MeasureTheory Set Finset C1aLower
+open Finset C1aUpper
 
-noncomputable def grid (z h : ℝ) (i p : ℕ) : ℝ := z + i * h + p * h
+def width (m : ℕ) := m * (m+1)
+def scale (m : ℕ) := (m+1)^2
+def goal (m : ℕ) := m^2 * (m+1)
+def cap (m : ℕ) := scale m * m
+abbrev Vec (m : ℕ) := Fin (width m) → Fin (cap m+1)
 
-noncomputable def mass (f : ℝ → ℝ) (z h : ℝ) (k i : ℕ) : ℝ :=
-  ∫ x in grid z h i 0..grid z h i k, f x
+def readAt {m} (v : Vec m) (i : ℕ) : ℕ := if h : i < width m then (v ⟨i,h⟩).val else 0
 
-noncomputable def slice (f : ℝ → ℝ) (z h : ℝ) (i p : ℕ) : ℝ :=
-  ∫ x in grid z h i p..grid z h i (p+1), f x
+def score {m} (v : Vec m) : ℕ :=
+  (range (2*width m)).sup fun k => conv (width m) (readAt v) k
 
-lemma grid_le {h : ℝ} (hh : 0 < h) (z : ℝ) (i p : ℕ) :
-    grid z h i p ≤ grid z h i (p+1) := by
-  simp only [grid, Nat.cast_add, Nat.cast_one]
-  linarith
+def load {m} (v : Vec m) : ℕ := ∑ i ∈ range (width m), readAt v i
 
-lemma grid_span {h : ℝ} (hh : 0 < h) (z : ℝ) (i k : ℕ) :
-    grid z h i 0 ≤ grid z h i k := by
-  simp only [grid, Nat.cast_zero, zero_mul, add_zero]
-  exact le_add_of_nonneg_right (by positivity)
+def hits (m t : ℕ) : ℕ :=
+  (univ.filter fun v : Vec m => goal m ≤ load v ∧ score v ≤ t).card
 
-lemma slices {f : ℝ → ℝ} (hf : Integrable f) (z h : ℝ) (k i : ℕ) :
-    ∑ p ∈ range k, slice f z h i p = mass f z h k i :=
-  intervalIntegral.sum_integral_adjacent_intervals (a := grid z h i)
-    (fun _ _ => hf.intervalIntegrable)
+def cutoff (m : ℕ) := width m * (width m * (m*m))
 
-lemma sum_slices {f : ℝ → ℝ} (hf : Integrable f) (z h : ℝ) (N p : ℕ) :
-    ∑ i ∈ range N, slice f z h i p =
-      ∫ x in grid z h 0 p..grid z h N p, f x := by
-  have e : ∀ i : ℕ, grid z h i (p+1) = grid z h (i+1) p := by
-    intro i
-    unfold grid
-    push_cast
-    ring
-  simp only [slice, e]
-  exact intervalIntegral.sum_integral_adjacent_intervals (a := fun i => grid z h i p)
-    (fun _ _ => hf.intervalIntegrable)
+def tally (m : ℕ) := ((range (cutoff m)).filter fun t => hits m t = 0).card
 
-lemma total {f : ℝ → ℝ} (hf : Integrable f) (hs : ∀ x, 1 / 4 < |x| → f x = 0)
-    (ho : ∫ x, f x = 1) (z h : ℝ) (hh : 0 < h) (N k : ℕ)
-    (hz : z + k*h = -1/4) (hN : z + N*h = 1/4) :
-    ∑ i ∈ range N, mass f z h k i = (k : ℝ) := by
-  simp_rw [← slices hf]
-  rw [sum_comm]
-  calc
-    _ = ∑ _p ∈ range k, (1 : ℝ) := by
-      refine sum_congr rfl fun p hp => ?_
-      have hp' : (p : ℝ) ≤ k := by exact_mod_cast (mem_range.mp hp).le
-      have hl : grid z h 0 p ≤ -1/4 := by
-        simp only [grid, Nat.cast_zero, zero_mul, add_zero]
-        linarith [mul_le_mul_of_nonneg_right hp' hh.le]
-      have hr : 1/4 ≤ grid z h N p := by
-        unfold grid
-        linarith [show 0 ≤ (p : ℝ)*h by positivity]
-      rw [sum_slices hf, intervalIntegral.integral_of_le (by linarith),
-        ← integral_Icc_eq_integral_Ioc, ← ho]
-      apply setIntegral_eq_integral_of_forall_compl_eq_zero
-      intro x hx
-      apply hs
-      by_contra! h
-      obtain ⟨hl',hr'⟩ := abs_le.mp h
-      exact hx ⟨by linarith, by linarith⟩
-    _ = _ := by simp
+def upper (m : ℕ) : ℚ := (2 * (width m:ℚ) * tally m) / (goal m : ℚ)^2
 
-lemma strip {f : ℝ → ℝ} (hm : Measurable f)
-    (hf0 : ∀ x, 0 ≤ f x) (h2 : MemLp f 2) (M : ℝ) (hM : ∀ t, conv f t ≤ M)
-    (a b : ℝ) (hab : a ≤ b) :
-    Integrable (fun x => ∫ t in a..b, f (t-x) * f x) ∧
-    (∫ x, ∫ t in a..b, f (t-x) * f x) ≤ (b-a)*M := by
-  let F := fun (x t : ℝ) => f (t-x) * f x
-  have hp : Integrable (Function.uncurry F) (volume.prod (volume.restrict (Ioc a b))) := by
-    have hm' : Measurable (Function.uncurry F) :=
-      (hm.comp (measurable_snd.sub measurable_fst)).mul (hm.comp measurable_fst)
-    apply (integrable_prod_iff' hm'.aestronglyMeasurable).2
-    refine ⟨ae_of_all _ (fun t => conv_integrable_mul h2 t), ?_⟩
-    have hi : IntegrableOn (conv f) (Ioc a b) := by
-      have hm'' : Measurable (fun p : ℝ × ℝ => f (p.1-p.2) * f p.2) :=
-        (hm.comp (measurable_fst.sub measurable_snd)).mul (hm.comp measurable_snd)
-      have hmconv : Measurable (conv f) := hm''.stronglyMeasurable.integral_prod_right'.measurable
-      apply (integrableOn_const (C := M) measure_Ioc_lt_top.ne).mono' hmconv.aestronglyMeasurable
-      filter_upwards with t
-      rw [Real.norm_of_nonneg (show 0 ≤ conv f t from
-        integral_nonneg fun x => mul_nonneg (hf0 _) (hf0 _))]
-      exact hM t
-    have hn : ∀ t x, ‖f (t-x) * f x‖ = f (t-x) * f x :=
-      fun t x => Real.norm_of_nonneg (mul_nonneg (hf0 _) (hf0 _))
-    change Integrable (fun t => ∫ x, ‖f (t-x) * f x‖) (volume.restrict (Ioc a b))
-    simp_rw [hn]
-    exact hi
-  simp only [intervalIntegral.integral_of_le hab]
-  refine ⟨hp.integral_prod_left, ?_⟩
-  rw [integral_integral_swap hp]
-  calc
-    _ ≤ ∫ _t in Ioc a b, M :=
-      integral_mono hp.integral_prod_right (integrableOn_const measure_Ioc_lt_top.ne) hM
-    _ = _ := by rw [setIntegral_const, Real.volume_real_Ioc_of_le hab, smul_eq_mul]
+lemma hits_pos {m t : ℕ} : 0 < hits m t ↔ ∃ v : Vec m, goal m ≤ load v ∧ score v ≤ t := by
+  simp [hits,card_pos,Finset.Nonempty]
 
-lemma diagonal {f : ℝ → ℝ} (hm : Measurable f) (hf : Integrable f)
-    (hf0 : ∀ x, 0 ≤ f x) (h2 : MemLp f 2) (M : ℝ) (hM : ∀ t, conv f t ≤ M)
-    (z h : ℝ) (hh : 0 < h) (N k m p : ℕ) :
-    (∑ i ∈ range N, ∑ j ∈ range N,
-      if i+j = m then slice f z h i p * mass f z h k j else 0) ≤ (k+1 : ℝ)*h*M := by
-  let a := 2*z + m*h + p*h
-  let b := a + (k+1 : ℝ)*h
-  have hab : a ≤ b := le_add_of_nonneg_right (by positivity)
-  let g := fun x => ∫ t in a..b, f (t-x) * f x
-  obtain ⟨hgi,hgb⟩ := strip hm hf0 h2 M hM a b hab
-  have hg : ∀ x, 0 ≤ g x := fun x =>
-    intervalIntegral.integral_nonneg hab (fun _ _ => mul_nonneg (hf0 _) (hf0 _))
-  calc
-    _ ≤ ∑ i ∈ range N, slice g z h i p := by
-      refine sum_le_sum fun i _ => ?_
-      by_cases he : ∃ j ∈ range N, i+j = m
-      · obtain ⟨j,hj,e⟩ := he
-        rw [sum_eq_single_of_mem j hj (fun l _ hl => if_neg (by omega)), if_pos e]
-        unfold slice
-        rw [← intervalIntegral.integral_mul_const]
-        apply intervalIntegral.integral_mono_on (grid_le hh z i p)
-          ((hf.mul_const _).intervalIntegrable) hgi.intervalIntegrable
-        intro x hx
-        rw [intervalIntegral.integral_mul_const, intervalIntegral.integral_comp_sub_right, mul_comm]
-        apply mul_le_mul_of_nonneg_right _ (hf0 x)
-        apply intervalIntegral.integral_mono_interval _ (grid_span hh z j k) _
-          (ae_of_all _ hf0) hf.intervalIntegrable
-        · have hxl := hx.1
-          simp only [a, grid, ← e, Nat.cast_zero, zero_mul, add_zero] at hxl ⊢
-          push_cast
-          linarith
-        · have hxr := hx.2
-          simp only [b, a, grid, ← e] at hxr ⊢
-          push_cast at hxr ⊢
-          linarith
-      · rw [sum_eq_zero fun j hj => if_neg (fun e => he ⟨j,hj,e⟩)]
-        exact intervalIntegral.integral_nonneg (grid_le hh z i p) (fun x _ => hg x)
-    _ = ∫ x in grid z h 0 p..grid z h N p, g x := sum_slices hgi z h N p
-    _ ≤ ∫ x, g x := by
-      rw [intervalIntegral.integral_of_le]
-      · exact setIntegral_le_integral hgi (ae_of_all _ hg)
-      · simp only [grid, Nat.cast_zero, zero_mul, add_zero]
-        exact add_le_add_left (le_add_of_nonneg_right (by positivity)) _
-    _ ≤ (b-a)*M := hgb
-    _ = _ := by dsimp [b]; ring
+lemma width_pos {m : ℕ} (hm : 0 < m) : 0 < width m := by unfold width; positivity
+lemma goal_pos {m : ℕ} (hm : 0 < m) : 0 < goal m := by unfold goal; positivity
+lemma scale_pos (m : ℕ) : 0 < scale m := by unfold scale; positivity
+lemma width_eq (m : ℕ) : m^2 + m = width m := by unfold width; ring
+lemma cap_eq (m : ℕ) : cap m = goal m + width m := by unfold cap scale goal width; ring
 
-lemma smooth {f : ℝ → ℝ} (hm : Measurable f) (hf : Integrable f)
-    (hf0 : ∀ x, 0 ≤ f x) (h2 : MemLp f 2) (M : ℝ) (hM : ∀ t, conv f t ≤ M)
-    (z h : ℝ) (hh : 0 < h) (N k m : ℕ) :
-    (∑ i ∈ range N, ∑ j ∈ range N,
-      if i+j = m then mass f z h k i * mass f z h k j else 0) ≤
-        k * ((k+1 : ℝ)*h*M) := by
-  calc
-    _ = ∑ p ∈ range k, ∑ i ∈ range N, ∑ j ∈ range N,
-        if i+j = m then slice f z h i p * mass f z h k j else 0 := by
-      rw [sum_comm (s := range k)]
-      refine sum_congr rfl fun i _ => ?_
-      rw [sum_comm (s := range k)]
-      refine sum_congr rfl fun j _ => ?_
-      by_cases e : i+j = m
-      · simp only [if_pos e, ← sum_mul, slices hf]
-      · simp [e]
-    _ ≤ ∑ _p ∈ range k, (k+1 : ℝ)*h*M :=
-      sum_le_sum fun p _ => diagonal hm hf hf0 h2 M hM z h hh N k m p
-    _ = _ := by simp
-
-def size (d : ℕ) := (d+1)*(d+2)
-
-def extend {N : ℕ} (v : Fin N → Fin (N+1)) (i : ℕ) : ℕ :=
-  if hi : i < N then (v ⟨i,hi⟩).val else 0
-
-def peak (N : ℕ) (a : ℕ → ℕ) := (range (2*N)).sup (C1aUpper.conv N a)
-
-def candidates (d : ℕ) : Finset ℕ :=
-  (univ.filter fun v : Fin (size d) → Fin (size d + 1) =>
-    d * size d ≤ ∑ i ∈ range (size d), extend v i).image
-      (fun v => peak (size d) (extend v))
-
-lemma candidate {d : ℕ} {a : ℕ → ℕ} (ha : ∀ i, a i ≤ size d)
-    (hs : d * size d ≤ ∑ i ∈ range (size d), a i) :
-    peak (size d) a ∈ candidates d := by
-  let v : Fin (size d) → Fin (size d+1) := fun i => ⟨a i, Nat.lt_succ_of_le (ha i)⟩
-  have e : ∀ i ∈ range (size d), extend v i = a i := by
+lemma hits_cutoff (m : ℕ) : 0 < hits m (cutoff m) := by
+  have hc : m < cap m + 1 := by rw [cap_eq,← width_eq]; omega
+  let v : Vec m := fun _ => ⟨m,hc⟩
+  have he (i) (hi : i ∈ range (width m)) : readAt v i = m := dif_pos (mem_range.mp hi)
+  refine hits_pos.mpr ⟨v,?_,?_⟩
+  · unfold load
+    rw [sum_congr rfl he,sum_const,card_range,smul_eq_mul,goal,width]
+    exact le_of_eq (by ring)
+  · apply Finset.sup_le
+    intro k _
+    unfold conv
+    apply le_trans _ (show (∑ _i ∈ range (width m), ∑ _j ∈ range (width m), m*m) ≤ cutoff m
+      by simp [cutoff])
+    apply sum_le_sum
     intro i hi
-    simp [extend, mem_range.mp hi, v]
-  apply mem_image.mpr
-  refine ⟨v, mem_filter.mpr ⟨mem_univ _, ?_⟩, ?_⟩
-  · rwa [sum_congr rfl e]
-  · have he : C1aUpper.conv (size d) (extend v) = C1aUpper.conv (size d) a := by
-      ext m
-      unfold C1aUpper.conv
-      refine sum_congr rfl fun i hi => sum_congr rfl fun j hj => ?_
-      rw [e i hi, e j hj]
-    unfold peak
-    rw [he]
+    apply sum_le_sum
+    intro j hj
+    rw [he i hi,he j hj]
+    split <;> omega
 
-lemma exists_candidate (d : ℕ) : (candidates d).Nonempty := by
-  have hd : d ≤ size d := by unfold size; nlinarith
-  exact ⟨_, candidate (a := fun _ => d) (fun _ => hd) (by simp [mul_comm])⟩
+lemma tally_spec (m : ℕ) :
+    (∃ v : Vec m, goal m ≤ load v ∧ score v ≤ tally m) ∧
+    ∀ v : Vec m, goal m ≤ load v → tally m ≤ score v := by
+  have hex : ∃ t, 0 < hits m t := ⟨cutoff m,hits_cutoff m⟩
+  let a := Nat.find hex
+  have ha : 0 < hits m a := Nat.find_spec hex
+  have hle : a ≤ cutoff m := Nat.find_min' hex (hits_cutoff m)
+  have hmin (v : Vec m) (h : goal m ≤ load v) : a ≤ score v :=
+    Nat.find_min' hex (hits_pos.mpr ⟨v,h,le_rfl⟩)
+  have hE : ((range (cutoff m)).filter fun t => hits m t = 0) = range a := by
+    ext t
+    rw [mem_filter,mem_range,mem_range]
+    constructor
+    · rintro ⟨_,ht⟩
+      by_contra! h
+      obtain ⟨v,hv,hs⟩ := hits_pos.mp ha
+      exact (hits_pos.mpr ⟨v,hv,hs.trans h⟩).ne' ht
+    · intro h
+      exact ⟨h.trans_le hle,Nat.eq_zero_of_not_pos (Nat.find_min hex h)⟩
+  rw [tally,hE,card_range]
+  exact ⟨hits_pos.mp ha,hmin⟩
 
-def best (d : ℕ) : ℕ := (candidates d).min' (exists_candidate d)
-
-def approx (d : ℕ) : ℚ := 2 * (best d : ℚ) / ((size d : ℚ) * (d : ℚ)^2)
-
-lemma upper (d : ℕ) (hd : 0 < d) : Constant1a.C1a ≤ (approx d : ℝ) := by
-  have hb : best d ∈ candidates d := min'_mem _ _
-  obtain ⟨v,hv,he⟩ := mem_image.mp hb
-  have hn : 0 < size d := by unfold size; positivity
-  have h := C1aUpper.C1a_le_of_steps (size d) hn (extend v) (best d) (d*size d)
-    (by positivity) (mem_filter.mp hv).2 (fun m hm => by
-      rw [← he]
-      exact Finset.le_sup (f := C1aUpper.conv (size d) (extend v)) (mem_range.mpr hm))
-  refine h.trans_eq ?_
-  unfold approx
+lemma upper_bound {m : ℕ} (hm : 0 < m) : Constant1a.C1a ≤ (upper m : ℝ) := by
+  obtain ⟨v,hload,hscore⟩ := (tally_spec m).1
+  unfold upper
   push_cast
-  field_simp
+  apply C1a_le_of_steps _ (width_pos hm) (readAt v) _ _ (goal_pos hm) hload
+  intro k hk
+  exact (le_sup (s:=range (2*width m)) (f:=fun j => conv (width m) (readAt v) j)
+    (mem_range.mpr hk)).trans hscore
 
-lemma rounded (d : ℕ) (w : ℕ → ℝ) (hw : ∀ i, 0 ≤ w i) (hw' : ∀ i, w i ≤ 1)
-    (hs : ∑ i ∈ range (size d), w i = (d : ℝ)+1)
-    (B : ℝ) (hc : ∀ m : ℕ, (∑ i ∈ range (size d), ∑ j ∈ range (size d),
-      if i+j = m then w i * w j else 0) ≤ B) :
-    (best d : ℝ) ≤ (size d : ℝ)^2 * B := by
-  set N := size d
-  let a := fun i => ⌊(N : ℝ) * w i⌋₊
-  have hle : ∀ i, (a i : ℝ) ≤ N * w i := fun i =>
-    Nat.floor_le (mul_nonneg (Nat.cast_nonneg _) (hw i))
-  have ha : ∀ i, a i ≤ N := by
-    intro i
-    exact_mod_cast (hle i).trans (mul_le_of_le_one_right (Nat.cast_nonneg _) (hw' i))
-  have hs' : d * N ≤ ∑ i ∈ range N, a i := by
-    have h : ∑ i ∈ range N, (N : ℝ) * w i ≤ ∑ i ∈ range N, ((a i : ℝ)+1) :=
-      sum_le_sum fun i _ => (Nat.lt_floor_add_one _).le
-    rw [← mul_sum, hs, sum_add_distrib, sum_const, card_range, nsmul_eq_mul] at h
-    have hh : (d : ℝ) * N ≤ ∑ i ∈ range N, (a i : ℝ) := by linarith
-    exact_mod_cast hh
-  have hb : best d ≤ peak N a := min'_le _ _ (candidate ha hs')
-  obtain ⟨m,_,he⟩ := Finset.exists_mem_eq_sup (range (2*N))
-    (nonempty_range_iff.mpr (by unfold N size; positivity)) (C1aUpper.conv N a)
-  unfold peak at hb
-  rw [he] at hb
-  refine le_trans (Nat.cast_le.mpr hb) ?_
-  refine le_trans ?_ (mul_le_mul_of_nonneg_left (hc m) (sq_nonneg (N : ℝ)))
-  unfold C1aUpper.conv
-  push_cast
-  simp only [mul_sum]
-  refine sum_le_sum fun i _ => sum_le_sum fun j _ => ?_
-  split_ifs with e
-  · calc
-      _ ≤ ((N : ℝ)*w i) * ((N : ℝ)*w j) :=
-        mul_le_mul (hle i) (hle j) (Nat.cast_nonneg _) (mul_nonneg (Nat.cast_nonneg _) (hw i))
-      _ = _ := by ring
-  · simp
-
-lemma lower (d : ℕ) :
-    2 * (best d : ℝ) / ((size d : ℝ) * (d+2 : ℝ)^2) ≤ Constant1a.C1a := by
-  apply C1a_ge_of_normalized_bound (by positivity)
-  intro f hm hf0 hs h2 hf ho M hM
-  have hm0 : 0 ≤ M := (show 0 ≤ conv f 0 from
-    integral_nonneg fun x => mul_nonneg (hf0 _) (hf0 _)).trans (hM 0 ⟨by norm_num, by norm_num⟩)
-  have hm' : ∀ t, conv f t ≤ M := by
-    intro t
-    by_cases ht : |t| ≤ 1/2
-    · exact hM t (by simpa only [Set.mem_Icc, neg_div] using abs_le.mp ht)
-    rw [conv_eq_zero_of_lt hs (lt_of_not_ge ht)]
-    exact hm0
-  let h : ℝ := 1 / (2 * (d+1 : ℝ)^2)
-  let z : ℝ := -1/4 - (d+1 : ℝ)*h
-  have hh : 0 < h := by unfold h; positivity
-  have hz : z + ((d+1 : ℕ) : ℝ)*h = -1/4 := by unfold z; push_cast; ring
-  have hn : z + (size d : ℝ)*h = 1/4 := by
-    unfold z h size
-    push_cast
-    field_simp
-    ring
-  let w := mass f z h (d+1)
-  have hw : ∀ i, 0 ≤ w i := fun i =>
-    intervalIntegral.integral_nonneg (grid_span hh z i _) (fun _ _ => hf0 _)
-  have hw' : ∀ i, w i ≤ 1 := by
-    intro i
-    unfold w mass
-    rw [intervalIntegral.integral_of_le (grid_span hh z i _), ← ho]
-    exact setIntegral_le_integral hf (ae_of_all _ hf0)
-  have ht : ∑ i ∈ range (size d), w i = (d : ℝ)+1 := by
-    simpa only [Nat.cast_add, Nat.cast_one] using total hf hs ho z h hh _ _ hz hn
-  have hb := rounded d w hw hw' ht _ (smooth hm hf hf0 h2 M hm' z h hh (size d) (d+1))
-  have hn' : (0 : ℝ) < size d := by unfold size; positivity
-  rw [div_le_iff₀ (by positivity)]
-  refine (mul_le_mul_of_nonneg_left hb (by norm_num : (0 : ℝ) ≤ 2)).trans_eq ?_
-  unfold size h
-  push_cast
-  field_simp
-  ring
-
-/-- The truncation error has a geometric majorant at dyadic parameters. -/
-lemma error_bound (d : ℕ) (hd : 0 < d) :
-    (approx d : ℝ) - Constant1a.C1a ≤ 8 * Constant1a.C1a / d := by
-  have hd' : (1 : ℝ) ≤ d := by exact_mod_cast (show 1 ≤ d from hd)
-  have hn : (0 : ℝ) < size d := by unfold size; positivity
-  have hl := lower d
-  have hc : 0 ≤ Constant1a.C1a := le_trans (by positivity) hl
-  rw [div_le_iff₀ (by positivity)] at hl
-  unfold approx
-  push_cast
-  rw [sub_le_iff_le_add, div_le_iff₀ (by positivity)]
-  refine hl.trans ?_
-  calc
-    _ ≤ Constant1a.C1a * ((size d : ℝ) * ((d : ℝ)^2 + 8*d)) := by
-      exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (by linarith) hn.le) hc
-    _ = _ := by field_simp; ring
-
-def term (n : ℕ) : ℚ := approx (2^n)
-
-lemma summable_errors : Summable (fun n => (term n : ℝ) - Constant1a.C1a) := by
-  have hs := (summable_geometric_of_lt_one (by norm_num : (0 : ℝ) ≤ 1/2)
-    (by norm_num)).mul_left (8 * Constant1a.C1a)
-  refine Summable.of_nonneg_of_le (fun n => sub_nonneg.mpr (upper (2^n) (by positivity)))
-    (fun n => ?_) hs
-  change (term n : ℝ) - Constant1a.C1a ≤ 8 * Constant1a.C1a * ((1 : ℝ)/2)^n
-  rw [one_div, inv_pow, ← div_eq_mul_inv]
-  simpa only [term, Nat.cast_pow, Nat.cast_ofNat] using error_bound (2^n) (by positivity)
+lemma two_bound : Constant1a.C1a ≤ 2 := by
+  have h := C1a_le_of_steps 1 (by decide) (fun _ => 1) 1 1
+    (by decide) (by decide) (by intro k hk; interval_cases k <;> decide)
+  norm_num at h
+  exact h
 
 end SidonSeries
 
-/-- A series of rationals given entirely by finite integer arithmetic. -/
-noncomputable def OMA.answer : ℝ :=
-  (SidonSeries.term 0 : ℝ) + ∑' n : ℕ,
-    ((SidonSeries.term (n+1) : ℝ) - (SidonSeries.term n : ℝ))
+/- Integer quantization and the lower estimate valid for every admissible function. -/
 
-theorem OMA.solution : Constant1a.c1a_eq.answer = OMA.answer → type_of% @Constant1a.c1a_eq := by
+noncomputable section
+namespace SidonSeries
+open MeasureTheory Finset C1aUpper
+
+variable {m : ℕ} {A : ℝ} {b : ℕ → ℝ}
+
+lemma quantize (ha : 0 < A) (hb : ∀ i, 0 ≤ b i)
+    (hs : ∑ i ∈ range (width m), b i = m * A) :
+    ∃ v : Vec m, goal m ≤ load v ∧
+      ∀ i ∈ range (width m), (readAt v i:ℝ) * A ≤ (scale m:ℝ) * b i := by
+  let z (i : ℕ) := (scale m:ℝ) * b i / A
+  have hz (i) : 0 ≤ z i := div_nonneg (mul_nonneg (by positivity) (hb i)) ha.le
+  have htotal : ∑ i ∈ range (width m), z i = (cap m:ℝ) := by
+    unfold z
+    rw [← sum_div,← mul_sum,hs,cap,Nat.cast_mul]
+    field_simp
+  have hle (i : Fin (width m)) : ⌊z i⌋₊ < cap m + 1 := by
+    have h : z i ≤ (cap m:ℝ) :=
+      (single_le_sum (f:=z) (fun j _ => hz j) (mem_range.mpr i.isLt)).trans_eq htotal
+    exact Nat.lt_succ_of_le (Nat.cast_le.mp ((Nat.floor_le (hz i)).trans h))
+  let v : Vec m := fun i => ⟨⌊z i⌋₊,hle i⟩
+  have he (i) (hi : i ∈ range (width m)) : readAt v i = ⌊z i⌋₊ :=
+    dif_pos (mem_range.mp hi)
+  refine ⟨v,?_,?_⟩
+  · have h (i) (hi : i ∈ range (width m)) : z i ≤ (readAt v i : ℝ)+1 := by
+      rw [he i hi]; exact (Nat.lt_floor_add_one _).le
+    have hl := sum_le_sum h
+    rw [htotal,cap_eq,Nat.cast_add,sum_add_distrib,sum_const,card_range,nsmul_eq_mul,
+      mul_one] at hl
+    exact_mod_cast (le_of_add_le_add_right hl)
+  · intro i hi
+    rw [he i hi]
+    exact (le_div_iff₀ ha).mp (Nat.floor_le (hz i))
+
+lemma rounded_diagonal (v : Vec m) (hA : 0 < A)
+    (hl : ∀ i ∈ range (width m), (readAt v i:ℝ)*A ≤ (scale m:ℝ)*b i) (k : ℕ) :
+    (conv (width m) (readAt v) k : ℝ) * A^2 ≤
+      (scale m:ℝ)^2 * diagonal (width m) b k := by
+  unfold conv diagonal
+  push_cast
+  simp_rw [sum_mul,mul_sum]
+  apply sum_le_sum
+  intro i hi
+  apply sum_le_sum
+  intro j hj
+  split
+  · have h1 := hl i hi
+    have h2 := hl j hj
+    have h3 := mul_le_mul h1 h2 (by positivity) ((show 0 ≤ (readAt v i:ℝ)*A by positivity).trans h1)
+    linarith
+  · simp
+
+lemma tally_le_peak {f : ℝ → ℝ} (hm : 0 < m) (h0 : 0 ≤ f) (hf : MemLp f 2) :
+    (tally m:ℝ) * (mass f)^2 ≤
+      (scale m:ℝ)^2 * ((m:ℝ) * (((m:ℝ)+1)*(1/(2*(m:ℝ)^2))*peak f)) := by
+  rcases (mass_nn h0).eq_or_lt with hA|hA
+  · rw [← hA]
+    have := peak_nn h0 hf
+    simp only [zero_pow (by decide : 2 ≠ 0),mul_zero]
+    positivity
+  obtain ⟨b,hb,hs,hd⟩ := smooth_profile h0 hf (by positivity) (width_eq m)
+  obtain ⟨v,hv,hl⟩ := quantize hA hb hs
+  have hw := width_pos hm
+  obtain ⟨k,_,hk⟩ := exists_mem_eq_sup (range (2*width m)) (nonempty_range_iff.mpr
+    (by positivity)) (fun k => conv (width m) (readAt v) k)
+  have hmin : tally m ≤ conv (width m) (readAt v) k := ((tally_spec m).2 v hv).trans_eq hk
+  apply (mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hmin) (sq_nonneg _)).trans
+  apply (rounded_diagonal v hA hl k).trans
+  simpa only [Nat.cast_pow] using mul_le_mul_of_nonneg_left (hd k) (sq_nonneg (scale m:ℝ))
+
+def lower (m : ℕ) : ℚ :=
+  (2*(m:ℚ)^2*tally m) / ((scale m:ℚ)^2 * m * (m+1:ℚ))
+
+lemma admissible_bdd :
+    BddAbove {C : ℝ | ∀ ⦃f : ℝ → ℝ⦄, 0 ≤ f → MemLp f 2 → C * mass f ^ 2 ≤ peak f} := by
+  let h : ℝ := 1/(2*(1:ℕ))
+  let g := stepF 1 (fun _ => 1) h
+  refine ⟨4*peak g,?_⟩
+  intro C hC
+  have hh : mass g = 1/2 := by
+    simpa [mass,g,h] using stepF_integral 1 (by decide) (fun _ => 1)
+  have hu : C * (mass g)^2 ≤ peak g := hC (stepF_nonneg _ _ _) (stepF_memLp _ _ _)
+  rw [hh] at hu
+  linarith
+
+lemma lower_bound (hm : 0 < m) : (lower m : ℝ) ≤ Constant1a.C1a := by
+  apply le_csSup admissible_bdd
+  intro f h0 hf
+  have h := tally_le_peak hm h0 hf
+  unfold lower
+  push_cast
+  have hs := scale_pos m
+  field_simp at h ⊢
+  linarith
+
+end SidonSeries
+end
+
+/- An exact series of rationals with a certified geometric truncation error. -/
+
+namespace SidonSeries
+open Filter Finset
+
+def records : ℕ → ℚ
+  | 0 => 2
+  | n+1 => min (records n) (upper (2^n))
+
+def drop (n : ℕ) : ℚ := records n - records (n+1)
+
+lemma ratio (m : ℕ) (hm : 0 < m) :
+    ((m:ℝ)/(m+1:ℝ))^4 * (upper m:ℝ) = (lower m:ℝ) := by
+  unfold upper width goal lower scale
+  push_cast
+  field_simp
+
+lemma records_bound (n : ℕ) : Constant1a.C1a ≤ (records n : ℝ) ∧ (records n : ℝ) ≤ 2 := by
+  induction n with
+  | zero => simpa [records] using two_bound
+  | succ n ih =>
+    rw [records,Rat.cast_min]
+    exact ⟨le_min ih.1 (upper_bound (by positivity)),(min_le_left _ _).trans ih.2⟩
+
+lemma records_step (n : ℕ) : records (n+1) ≤ records n := by
+  rw [records]
+  exact min_le_left _ _
+
+lemma quartic (m : ℕ) : 1 - ((m:ℝ)/(m+1:ℝ))^4 ≤ 4 / (m+1:ℝ) := by
+  field_simp
+  nlinarith [show (0:ℝ) ≤ m by positivity,sq_nonneg (m:ℝ)]
+
+lemma records_accuracy (n : ℕ) :
+    (records (n+1):ℝ) - Constant1a.C1a ≤ 8 / ((2:ℝ)^n + 1) := by
+  let m : ℕ := 2^n
+  have hm : 0 < m := by unfold m; positivity
+  let x : ℝ := m / (m+1:ℝ)
+  have hx : x ≤ 1 := (div_le_one (by positivity)).mpr (by linarith)
+  have hx0 : 0 ≤ x := by unfold x; positivity
+  have h4 : 0 ≤ 1-x^4 := sub_nonneg.mpr (pow_le_one₀ hx0 hx)
+  have hu : (records (n+1):ℝ) ≤ upper m := by
+    rw [records,Rat.cast_min]
+    exact min_le_right _ _
+  have hl : x^4 * (records (n+1):ℝ) ≤ Constant1a.C1a :=
+    (mul_le_mul_of_nonneg_left hu (by positivity)).trans
+      ((ratio m hm).le.trans (lower_bound hm))
+  calc
+    _ ≤ (1-x^4)*(records (n+1):ℝ) := by linarith
+    _ ≤ (1-x^4)*2 := mul_le_mul_of_nonneg_left (records_bound _).2 h4
+    _ ≤ (4/(m+1:ℝ))*2 := mul_le_mul_of_nonneg_right (quartic m) (by norm_num)
+    _ = _ := by unfold m; push_cast; ring
+
+lemma records_limit : Tendsto (fun n => (records n:ℝ)) atTop (nhds Constant1a.C1a) := by
+  rw [← tendsto_add_atTop_iff_nat 1]
+  have h : Tendsto (fun n : ℕ => (8:ℝ) / (2^n+1)) atTop (nhds 0) :=
+    tendsto_const_nhds.div_atTop
+      (tendsto_atTop_mono (fun _ => le_add_of_nonneg_right (by norm_num : (0:ℝ) ≤ 1))
+        (tendsto_pow_atTop_atTop_of_one_lt (by norm_num : (1:ℝ) < 2)))
+  have h' : Tendsto (fun n : ℕ => Constant1a.C1a + 8 / (2^n+1)) atTop
+      (nhds Constant1a.C1a) := by simpa using h.const_add Constant1a.C1a
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h'
+    (fun _ => (records_bound _).1) (fun n => by linarith [records_accuracy n])
+
+lemma exact_series : HasSum (fun n => (drop n:ℝ)) (2 - Constant1a.C1a) := by
+  rw [hasSum_iff_tendsto_nat_of_nonneg (fun n => by
+    unfold drop
+    exact_mod_cast sub_nonneg.mpr (records_step n))]
+  have hsum (n) : ∑ i ∈ range n, (drop i:ℝ) = 2 - (records n:ℝ) := by
+    induction n with
+    | zero => simp [records]
+    | succ n ih =>
+      rw [sum_range_succ,ih,drop,Rat.cast_sub]
+      ring
+  simp_rw [hsum]
+  exact tendsto_const_nhds.sub records_limit
+
+end SidonSeries
+
+noncomputable def OMA.answer : ℝ := 2 - ∑' n, (SidonSeries.drop n : ℝ)
+
+theorem OMA.solution : Constant1a.c1a_eq.answer = OMA.answer →
+    type_of% @Constant1a.c1a_eq := by
   intro h
-  rw [h]
-  let e := fun n => (SidonSeries.term n : ℝ) - Constant1a.C1a
-  have hs : Summable e := SidonSeries.summable_errors
-  have ht : Summable (fun n => e (n+1)) := (summable_nat_add_iff 1).mpr hs
-  have he : ∀ n : ℕ, (SidonSeries.term (n+1) : ℝ) - (SidonSeries.term n : ℝ) =
-      e (n+1) - e n := fun n => by dsimp [e]; ring
-  unfold OMA.answer
-  simp_rw [he]
-  rw [ht.tsum_sub hs, hs.tsum_eq_zero_add]
-  change Constant1a.C1a = (SidonSeries.term 0 : ℝ) +
-    ((∑' n, e (n+1)) - (((SidonSeries.term 0 : ℝ) - Constant1a.C1a) + ∑' n, e (n+1)))
+  rw [h,OMA.answer,SidonSeries.exact_series.tsum_eq]
   ring
