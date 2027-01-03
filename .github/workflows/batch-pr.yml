@@ -26,7 +26,7 @@ on:
       dry_run: { description: "Check and report in the job log only (no merge, credit or comment)", type: boolean, default: false }
       credit_only: { description: "Send the credit of a batch already merged again (e.g. once the site lists statements it added); without a pull request, the held credit that became due", type: boolean, default: false }
       site_release: { description: "Receipt number of a site submission quarantined for lapsed claims: release it to the queue (docs/site-submissions.md); nothing else runs", required: false }
-      lane: { description: "A site lane alone (site-0 to site-6, tools/site_lane.sh) in its own concurrency group; started by the loop's shard 0 and by the lane's previous run. gate: the site gate's workers (site-gate.yml). mirror: the accept mirror (tools/accept_mirror.sh; off unless the variable SITE_ACCEPT_MIRROR is 1)", required: false }
+      lane: { description: "A site lane alone (site-0 to site-6, tools/site_lane.sh) in its own concurrency group; started by the loop's shard 0 and by the lane's previous run. gate: the site gate's workers (site-gate.yml). mirror: the accept mirror (tools/accept_mirror.sh; off unless the variable SITE_ACCEPT_MIRROR is 1). main-sync: the site's copy of main kept fresh (the job main_sync)", required: false }
       after_failure: { description: "A loop or site lane started once after its previous run failed before work (a clone or setup step): if this one fails so too, it does not restart after setup failure again", required: false }
       empties: { description: "A site lane's run under the site lane split: how many of the lane's runs in a row before it found nothing for the checking server (set by the lane's previous run; from 3 the lane's next run starts after a pause, and at SITE_LANE_MAX_EMPTIES (8) the lane stops starting itself)", required: false }
 permissions:
@@ -82,7 +82,7 @@ jobs:
     # the site lane split never takes such a run, so it is refused there too, never skipped without a word)
     # (the input lane=mirror: the accept mirror, the job accept_mirror below, instead; the same rule as gate)
     needs: turn   # (skipped for a site lane)
-    if: ${{ github.repository == 'lefttosolve2/open-math-agents' && (!cancelled() && (needs.turn.result == 'success' || inputs.lane) && (inputs.lane != 'gate' && inputs.lane != 'mirror' || inputs.pr || inputs.dry_run || inputs.credit_only || inputs.site_release) && !(inputs.lane && inputs.lane != 'gate' && inputs.lane != 'mirror' && vars.SITE_LANE_SPLIT == '1' && vars.RENTED_RUNNER_LABEL)) }}
+    if: ${{ github.repository == 'lefttosolve2/open-math-agents' && (!cancelled() && (needs.turn.result == 'success' || inputs.lane) && (inputs.lane != 'gate' && inputs.lane != 'mirror' && inputs.lane != 'main-sync' || inputs.pr || inputs.dry_run || inputs.credit_only || inputs.site_release) && !(inputs.lane && inputs.lane != 'gate' && inputs.lane != 'mirror' && inputs.lane != 'main-sync' && vars.SITE_LANE_SPLIT == '1' && vars.RENTED_RUNNER_LABEL)) }}
     runs-on: ubuntu-latest
     # A lane on a new checking server (SITE_AX_LANE, docs/checking-boxes.md: one lane, or several with commas): one job of
     # that lane at a time. Any other lane: a group of its own, which holds nothing back.
@@ -2002,6 +2002,83 @@ jobs:
       cancel-in-progress: false
     steps:
       - run: echo "no run waits in the group batch-pr any more"
+  # The site's copy of main kept fresh over GitHub's REST API (scripts/main_renew.py), with no clone and no Git: a run of this
+  # workflow with the input lane=main-sync, one at a time (the group batch-pr-main-sync), a pass every MAIN_RENEW_SECONDS
+  # (240) for four and a half hours, then its next run. Here, as the site takes the OIDC token of batch-pr.yml on main (lib/ghoidc.ts).
+  # 2 Jan: the copy was made only from the Git reads of the lanes and of shard 0; GitHub refused those from 22:20Z on, and an
+  # hour later the desk refused every claim. Those syncs stay: the site orders them all. Repository variable MAIN_RENEW=0: off.
+  # Every 15 minutes it also starts main-sync-lag.yml, the alarm, which GitHub's schedule starts hours apart.
+  main_sync:
+    name: main-sync
+    if: ${{ github.repository == 'lefttosolve2/open-math-agents' && github.ref == 'refs/heads/main' && vars.MAIN_RENEW != '0' && inputs.lane == 'main-sync' && !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    permissions:
+      contents: read
+      id-token: write   # the site's queue: main_state, main_sync
+      actions: write    # its next run, and the alarm
+    steps:
+      - name: Keep the site's copy of main fresh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          AT: ${{ github.sha }}
+          EVERY: ${{ vars.MAIN_RENEW_SECONDS || '240' }}
+          HOURS_S: "16200"
+        run: |
+          [[ $EVERY =~ ^[1-9][0-9]{1,3}$ ]] && (( EVERY >= 60 && EVERY <= 1200 )) || EVERY=240
+          t0=$(date +%s); d="$RUNNER_TEMP/renew"; mkdir -p "$d"
+          # main's own three files, at this run's commit
+          for f in scripts/main_renew.py tools/main_sync.py tools/prooflen.py; do
+            for t in 1 2 3 4 5 6; do
+              timeout 60 gh api -H 'Accept: application/vnd.github.raw' "repos/$REPO/contents/$f?ref=$AT" > "$d/${f##*/}" && python3 -I -m py_compile "$d/${f##*/}" && break
+              (( t < 6 )) || { echo "::error title=main_sync::$f could not be read"; exit 1; }
+              sleep $(( t * 10 ))
+            done
+          done
+          alarm=0 next=""
+          while :; do
+            p0=$(date +%s)
+            timeout -k 10 2460 python3 -I "$d/main_renew.py" || true   # (it says why; the alarm is main-sync-lag.yml)
+            now=$(date +%s)
+            if (( now - alarm >= 900 )) && timeout 60 gh workflow run main-sync-lag.yml -R "$REPO" --ref main; then alarm=$now; fi
+            # the next run, asked for until GitHub takes it; it waits for this one's end
+            if (( now - t0 >= HOURS_S )) && timeout 60 gh workflow run batch-pr.yml -R "$REPO" --ref main -f lane=main-sync; then
+              echo "the next run is asked for"; exit 0
+            fi
+            (( now - t0 < HOURS_S + 1800 )) || { echo "::error title=main_sync::the next run could not be started"; exit 1; }
+            w=$(( p0 + EVERY - $(date +%s) )); (( w >= 5 )) || w=5; sleep "$w"
+          done
+  # Every other run of this workflow (the loop's, each lane's) starts that one when none is going, and so does its own run
+  # when it failed. A few seconds; nothing needs this job.
+  main_sync_up:
+    needs: main_sync
+    if: ${{ github.repository == 'lefttosolve2/open-math-agents' && (!cancelled() && github.ref == 'refs/heads/main' && vars.MAIN_RENEW != '0' && (inputs.lane != 'main-sync' || needs.main_sync.result == 'failure')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: write
+    steps:
+      - name: Start the renewal of the site's copy of main
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ github.run_id }}
+          LANE: ${{ inputs.lane }}
+        run: |
+          [[ $LANE != main-sync ]] || sleep 60
+          for t in 1 2 3; do
+            # (a run that GitHub left queued for over 30 minutes does not count: Start the next loop)
+            if n=$(timeout 60 gh run list -R "$REPO" -w batch-pr.yml -L 100 --json databaseId,status,displayTitle,createdAt --jq \
+              "[.[] | select(.databaseId != $RUN and .status != \"completed\" and .displayTitle == \"batch-pr site lane main-sync\"
+                and ((.status == \"queued\" and ((.createdAt | fromdateiso8601) < (now - 1800))) | not))] | length") && [[ $n =~ ^[0-9]+$ ]]; then
+              if (( n > 0 )); then echo "main-sync: a run is queued or running"; exit 0; fi
+              if timeout 60 gh workflow run batch-pr.yml -R "$REPO" --ref main -f lane=main-sync; then echo "main-sync: started"; exit 0; fi
+            fi
+            (( t == 3 )) || sleep $(( t * 20 ))
+          done
+          echo "main-sync could not be started: left to the next run of this workflow" >&2
   # Each lane on a new checking server (the variable SITE_AX_LANE, docs/checking-boxes.md) must run: one of the first
   # SITE_LANE_COUNT lanes, with a run going or queued. Another name, no such run, or runs that GitHub does not list: red,
   # for that server would stay unused without a word. A job of its own that no other job needs: red here stops no shard,
@@ -2174,7 +2251,7 @@ jobs:
   # the claim back from the claim job's outputs. Otherwise (no split, or not a lane's run) none of these runs: the batch
   # job does. Every action pinned to a commit.
   site_claim:
-    if: ${{ github.repository == 'lefttosolve2/open-math-agents' && (inputs.lane && inputs.lane != 'gate' && inputs.lane != 'mirror' && vars.SITE_LANE_SPLIT == '1' && vars.RENTED_RUNNER_LABEL) }}
+    if: ${{ github.repository == 'lefttosolve2/open-math-agents' && (inputs.lane && inputs.lane != 'gate' && inputs.lane != 'mirror' && inputs.lane != 'main-sync' && vars.SITE_LANE_SPLIT == '1' && vars.RENTED_RUNNER_LABEL) }}
     runs-on: ubuntu-latest
     # (the claim's tries for an empty answer, 300 s apart: below; site-2 and up: 35 more, the longest clone slot wait,
     # which the claim's 100 minutes do not count: CLAIM_T0 moves by the wait)

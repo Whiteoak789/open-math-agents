@@ -664,7 +664,7 @@ awk '/^land_accepted\(\)/ { f = 1 } f && /commit-tree/ { c = 1 } f && c && /\[\[
 # 12. batch-pr.yml and rented-lane.yml: the switch, each job's permissions, runner and secrets, what the land job reads.
 python3 -I - "$here/.github/workflows/batch-pr.yml" "$here/.github/workflows/test.yml" "$here/.github/workflows/rented-lane.yml" <<'PY' || fail "12: batch-pr.yml or rented-lane.yml"
 import json, re, subprocess, sys, yaml
-w = yaml.safe_load(open(sys.argv[1])); J = {n: j for n, j in w["jobs"].items() if n != "ax_lane"}   # (ax_lane reads the runs, nothing more: tests/test_site_lane.sh)
+w = yaml.safe_load(open(sys.argv[1])); J = {n: j for n, j in w["jobs"].items() if n not in ("ax_lane", "main_sync", "main_sync_up")}   # (ax_lane reads the runs, nothing more: tests/test_site_lane.sh; main_sync: tests/test_main_renew.py)
 R = yaml.safe_load(open(sys.argv[3])); RT = open(sys.argv[3]).read()
 def ev(expr, inputs, vars, needs=None, repo="lefttosolve2/open-math-agents"):
     e = expr.strip(); assert e.startswith("${{") and e.endswith("}}"), e

@@ -10,7 +10,7 @@ name: main-sync-lag
 on:
   schedule:
     - cron: "7,22,37,52 * * * *"
-  workflow_dispatch:
+  workflow_dispatch:   # (every 15 minutes from batch-pr.yml's job main_sync: GitHub runs the schedule hours apart)
 permissions: {}
 concurrency:
   group: main-sync-lag
