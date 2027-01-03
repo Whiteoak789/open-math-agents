@@ -1290,6 +1290,956 @@
    ],
    "date": "2027-01-02",
    "from": "2027-01-03T18:00:00Z"
+  },
+  "opg-is-there-an-algorithm-to-determine-if-a-triangulated-4-manifold-is-combinatorial": {
+   "reason": "The answer is no: no algorithm decides whether a triangulated 4-manifold is the piecewise linear 4-sphere. Proved in \"No algorithm recognizes the 4-sphere\" (Claude, Anthropic crypto-notes 000142, December 2026), with a Lean proof that a third party rebuilt and checked with a second kernel. The page speaks of bistellar moves, which is the same relation by a theorem of Pachner. MacManus and Vankov proved the topological version separately. Preprints, not refereed yet.",
+   "source": "https://github.com/anthropics/crypto-notes/tree/a9d52cd52f439085d5bcb306a8c318cd258878e9/notes/000142-four-sphere-recognition-undecidable",
+   "evidence": [
+    "https://github.com/anthropics/crypto-notes/tree/a9d52cd52f439085d5bcb306a8c318cd258878e9/notes/000142-four-sphere-recognition-undecidable",
+    "https://doi.org/10.5281/zenodo.25547713",
+    "https://arxiv.org/abs/2612.23192"
+   ],
+   "date": "2027-01-02",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "wp-zauner-s-conjecture": {
+   "reason": "Proved in every dimension, in the covariant form stated on the page: a fiducial vector of the Weyl-Heisenberg group exists for every d >= 1. Lean proof by Maris Ozols (exists_rankOneFiducial), after Appleby, Flammia and Kopp (arXiv:2501.03970) and Radchenko and Wheeler (arXiv:2609.21892). Preprints, not refereed yet.",
+   "source": "https://github.com/marozols/SIC-existence",
+   "evidence": [
+    "https://github.com/marozols/SIC-existence",
+    "https://arxiv.org/abs/2609.21892",
+    "https://arxiv.org/abs/2501.03970",
+    "https://arxiv.org/abs/2609.39192"
+   ],
+   "date": "2027-01-02",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "wp-gilbert-pollak-conjecture": {
+   "reason": "Proved: every connecting network of a finite set of points in the plane has length at least sqrt(3)/2 times that of a minimum spanning tree. Two separate Lean proofs, by Ji Zeng and by Adam Henriksson (18 December 2026). Not refereed yet.",
+   "source": "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-18-000017&version=1",
+   "evidence": [
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-18-000017&version=1",
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-18-000162&version=1"
+   ],
+   "date": "2027-01-02",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "wp-mlc-conjecture-is-the-mandelbrot-set-locally-connected": {
+   "reason": "Proved: the Mandelbrot set is locally connected. Lean proof by Kaarel Kurik (25 December 2026), whose statement uses only definitions of Mathlib and is the statement of the page. Checked by machine; not refereed yet.",
+   "source": "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-25-000167&version=1",
+   "evidence": [
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-25-000167&version=1",
+    "https://github.com/KaarelKurik/mandelbrot-mlc"
+   ],
+   "date": "2027-01-02",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "wp-o-minimal": {
+   "reason": "Proved: there is an o-minimal expansion of the real field that defines a function growing faster than every iterate of the exponential. Lean proof by Artem Chernikov (21 September 2026). Not refereed yet.",
+   "source": "https://palomar-registry.org/entry.html?id=PALOMAR-2026-09-21-000006&version=1",
+   "evidence": [
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-09-21-000006&version=1",
+    "https://github.com/archernikov/abel-formalization/blob/acf1a5a138aa966e1380e4af3100e6c286d00fe6/Challenge.lean"
+   ],
+   "date": "2027-01-02",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "wp-hilbert-s-9th-problem": {
+   "reason": "Known theorem. The statement of the page (local power residue symbols with their norm property, tame values and product formula over every number field containing the roots of unity) is Artin reciprocity and the Hilbert symbol in class field theory: Milne, Class Field Theory, III 4.4 and 4.8, V 5.4, VIII 5.8.",
+   "source": "https://www.jmilne.org/math/CourseNotes/CFT.pdf",
+   "evidence": [
+    "https://www.jmilne.org/math/CourseNotes/CFT.pdf"
+   ],
+   "date": "2027-01-02",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "wp-hilbert-s-sixteenth-problem": {
+   "reason": "Proved, for the bound stated on the page: for each degree there is a finite uniform bound on the number of limit cycles of planar polynomial vector fields. Lean proof by Alex Gerko (Hilbert16.ODE.degree_uniform, 18 December 2026). Checked by machine; not refereed yet.",
+   "source": "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-18-000066&version=1",
+   "evidence": [
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-18-000066&version=1",
+    "https://github.com/agerko1729/hilbert-16-uniform"
+   ],
+   "date": "2027-01-02",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "wp-uniform-boundedness-conjecture-for-rational-points": {
+   "reason": "Proved: the number of rational points of a curve of genus at least 2 over a number field is bounded in terms of the genus and the degree of the field alone. Lean proof of 12 December 2026, checked again by Andrew V. Sutherland. Not refereed yet.",
+   "source": "https://github.com/AndrewVSutherland/alpoge-anon-claude/blob/91ea0fd91b5fa65ae27c3b5a743ea0b3a856fb14/projects/08-uniform-mordell-count/src/Statements/UniformMordellCountProved.lean",
+   "evidence": [
+    "https://github.com/AndrewVSutherland/alpoge-anon-claude/blob/91ea0fd91b5fa65ae27c3b5a743ea0b3a856fb14/projects/08-uniform-mordell-count/src/Statements/UniformMordellCountProved.lean",
+    "https://math.mit.edu/~drew/alpoge-anon-claude/"
+   ],
+   "date": "2027-01-02",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "wp-values-of-g-k-and-g-k-in-waring-s-problem": {
+   "reason": "The page gathers values and bounds of g(k) and G(k) that are all published theorems: the formula for g(k) (Dickson, Pillai, Rubugunday, Niven), the classical lower bounds for G(k), and the table of upper bounds of Vaughan and Wooley up to k = 20, since improved by Brüdern and Wooley for k from 14 to 20. Nothing in the statement is open.",
+   "source": "https://en.wikipedia.org/wiki/Waring's_problem",
+   "evidence": [
+    "https://en.wikipedia.org/wiki/Waring's_problem",
+    "https://arxiv.org/abs/2211.10380"
+   ],
+   "date": "2027-01-02",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "Erdos935.erdos_935.parts.i": {
+   "reason": "Settled: the answer is yes. Lean proof by Kearney, registered on Palomar (18 December 2026), of exactly this statement, resting on OpenAI's Lean proof of the abc theorem. The registry reports that its checker and two independent kernels accepted it with the three standard axioms; we compared the statements and rebuilt nothing.",
+   "source": "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-18-000130&version=1",
+   "evidence": [
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-18-000130&version=1",
+    "https://github.com/steven-khimba/palomar935/tree/8cfba7dcdb2d3a9d616c43e7e7aaf8e140fbfc25",
+    "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/935.lean"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "Erdos367.erdos_367.parts.i": {
+   "reason": "Settled: the answer is yes. Lean proof by Høystad, registered on Palomar (19 December 2026), of exactly this statement. The registry reports that its checker and two independent kernels accepted it with the three standard axioms; we compared the statements and rebuilt nothing.",
+   "source": "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-19-000058&version=1",
+   "evidence": [
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-19-000058&version=1",
+    "https://github.com/saasom/erdos-367-part-i/tree/ca2c2781a5521dee10a441b05ef5a468542f0773",
+    "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/367.lean"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "Erdos208.erdos_208.parts.i": {
+   "reason": "Settled: the answer is yes. Lean proof by Guillabert, registered on Palomar (19 December 2026), of exactly this statement. The registry reports that its checker and two independent kernels accepted it with the three standard axioms; we compared the statements and rebuilt nothing.",
+   "source": "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-19-000061&version=1",
+   "evidence": [
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-19-000061&version=1",
+    "https://github.com/max-otc/crx-erdos-208/tree/87931bb4580e5e9846def9cd66d1cf8e6760aadc",
+    "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/208.lean"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "Erdos373.erdos_373.variants.maximal_solution": {
+   "reason": "Settled: 16 is the largest solution, as Hickerson conjectured. Two Lean proofs registered on Palomar, by Banthia (21 December 2026, exactly this statement) and by Xiao (24 December 2026, the same statement with the set written out). The registry reports that its checker and two independent kernels accepted it with the three standard axioms; we compared the statements and rebuilt nothing.",
+   "source": "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-21-000040&version=1",
+   "evidence": [
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-21-000040&version=1",
+    "https://github.com/anotb/power-factorials/tree/0c18f3fc71e73e2b027c76bc0ba819a902fa8b38",
+    "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/373.lean",
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-24-000190&version=1"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "ColossallyAbundantNumber.alaoglu_erdos_prime_powers_rational_conjecture": {
+   "reason": "Settled: the conjecture is true. Lean proof by Smith, registered on Palomar (19 December 2026), of exactly this statement, from OpenAI's four exponentials theorem; it credits the reduction and the rational case to Left to Solve. The registry reports that its checker and two independent kernels accepted it with the three standard axioms; we compared the statements and rebuilt nothing.",
+   "source": "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-19-000097&version=1",
+   "evidence": [
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-19-000097&version=1",
+    "https://github.com/evnsnclr/alaoglu-erdos-palomar/tree/718922c74061d83e54d24dcba6246f2320d7128b",
+    "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/Wikipedia/ColossallyAbundantNumber.lean"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "TarskiExponentialFunctionProblem.tarski_exponential_function_problem": {
+   "reason": "Settled: the theory is decidable. Lean proof by Smith, registered on Palomar (19 December 2026), of exactly this statement, from OpenAI's proof of Schanuel's conjecture. The registry reports that its checker and two independent kernels accepted it with the three standard axioms; we compared the statements and rebuilt nothing.",
+   "source": "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-19-000024&version=1",
+   "evidence": [
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-19-000024&version=1",
+    "https://github.com/evnsnclr/tarski-exponential/tree/1c54b50c1ae46677805bd24dca0f8018a317d6cc",
+    "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/Wikipedia/TarskiExponentialFunctionProblem.lean"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "Hall.weak_hall_conjecture": {
+   "reason": "Settled: the weak form is true. Lean proof by Høystad, registered on Palomar (19 December 2026), of exactly this statement. The problem was also solved here on 29 December 2026 through a reduction; that credit is unchanged. The registry reports that its checker and two independent kernels accepted it with the three standard axioms; we compared the statements and rebuilt nothing.",
+   "source": "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-19-000152&version=1",
+   "evidence": [
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-19-000152&version=1",
+    "https://github.com/saasom/weak-hall-conjecture/tree/a79b8ec24f73dcbcb67d9abf15d80d30d1514bd4",
+    "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/Wikipedia/Hall.lean"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "riemannZeta.simple_prop_lt": {
+   "reason": "Settled: true. Lince's three-point bound, a Lean theorem without hypothesis registered on Palomar (25 August 2026), gives the proportion (149000000 H - 99200)/148800133 = 0.6727..., above H = 0.6725...; a public Lean file derives exactly this statement from it. Only the bound is in the registry, not the derivation. This is about the zeta function only: the same question for Dirichlet L-functions stays open. The registry reports that its checker accepted the bound with the three standard axioms; we compared the statements, read the derivation file and rebuilt nothing.",
+   "source": "https://palomar-registry.org/entry.html?id=PALOMAR-2026-08-25-000005&version=1",
+   "evidence": [
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-08-25-000005&version=1",
+    "https://github.com/teal-sea/zeta-lab/tree/84312e4477dfeb7e0d8a91c38897f225f5a52f19/lean/bridge",
+    "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/Paper/RiemannZetaZeros.lean",
+    "https://github.com/DomTheDeveloper/ProofPlaygrond/blob/0306ab722d6e99db486fd84250a06aabd145592e/SimplePropLt.lean#L95"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "erdos-993": {
+   "reason": "The statement of the page (the numbers of independent sets of each size in a finite forest rise and then fall) is proved in Lean by Vallier and Zhang, theorem erdos_993_forest, registered on 11 October 2026: every finite acyclic graph, the same statement as ours, on the three standard axioms. It follows the paper of Li, Vallier and Zhang; the first claimed proof is by Zhang and Li (September 2026). The papers are not refereed yet.",
+   "source": "https://palomar-registry.org/entry.html?id=PALOMAR-2026-10-11-000012&version=1",
+   "evidence": [
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-10-11-000012&version=1",
+    "https://arxiv.org/abs/2610.07943"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "erdos-1144": {
+   "reason": "The question of the page is answered yes. Gou and Xu (11 September 2026) prove that almost surely the partial sums divided by the square root of N are unbounded above. Høystad's Lean proof, theorem erdos_1144, registered on 19 December 2026, has the same conclusion for every probability space with independent fair signs at the primes, so also for the coins of our statement. The paper is a preprint.",
+   "source": "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-19-000057&version=1",
+   "evidence": [
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-19-000057&version=1",
+    "https://arxiv.org/abs/2609.12940"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "erdos-620": {
+   "reason": "The statement of the page, f(n) = Theta(sqrt(n log n)) for triangle-free sets in K_4-free graphs, is proved by Morris, Sahasrabudhe and Verstraëte (17 July 2026). Leung's Lean proof, theorem erdos_620, registered on 10 December 2026, has the same function f and the same order of growth. The paper is a preprint.",
+   "source": "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-10-000002&version=1",
+   "evidence": [
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-10-000002&version=1",
+    "https://arxiv.org/abs/2607.16118"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "wp-crossing-number": {
+   "reason": "The question of the page is answered no by Henriksson (10 November 2026): for 30 points in general position every set with the fewest crossings has 69 halving lines, and another set has 70. His Lean proof, theorem no_simultaneous_optimizer30, registered on 25 December 2026, is the negation of our statement for 30 points. The paper is a preprint.",
+   "source": "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-25-000060&version=1",
+   "evidence": [
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-25-000060&version=1",
+    "https://zenodo.org/records/24151619"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "erdos-301": {
+   "reason": "The question of the page, whether f(N) = (1/2 + o(1)) N, is answered no by Della Pietra (30 July 2026), in Lean: for some fixed c > 0 and all large N there is an admissible set with at least (1/2 + c) N elements (theorem erdos301Conclusion_unconditional, for relations of every length, on the three standard axioms). The Erdős Ledger lists this part as disproved. The estimate of f(N) itself stays open.",
+   "source": "https://github.com/donalddellapietra/erdos-301-proof/blob/789c6f045dbc81da3811031247d186a7128dafce/lean/FORMALIZATION.md",
+   "evidence": [
+    "https://github.com/donalddellapietra/erdos-301-proof/blob/789c6f045dbc81da3811031247d186a7128dafce/lean/FORMALIZATION.md",
+    "https://erdosledger.com/problems/301"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "erdos-334": {
+   "reason": "The statement of the page is proved by Howe, Huffman, Kohlmeyer and Kruer, \"Two smooth summands for every large integer\" (November 2026), with a public Lean proof: for every eps > 0, every large N is a sum of two positive integers without a prime factor above N^eps. With eps = 1/k this is our statement. The paper is not refereed yet; the best possible smoothness bound stays open.",
+   "source": "https://github.com/Ghuffy1/erdos-334/blob/0f66e1d94275854de3a6bee7d109c4d2b5cecb35/verification/reports/independent-20261114/SUMMARY.md",
+   "evidence": [
+    "https://github.com/Ghuffy1/erdos-334/blob/0f66e1d94275854de3a6bee7d109c4d2b5cecb35/verification/reports/independent-20261114/SUMMARY.md",
+    "https://hexagonmath.org/2611.00787v1"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "wp-convergence-of-the-flint-hills-series": {
+   "reason": "The Flint Hills series converges. OpenAI proved that the irrationality exponent of pi is 2 (24 September 2026, manuscript and Lean). Casper's Lean proof, theorem flint_hills_tail, registered on 20 December 2026, states that the series is summable, our statement, and gives the decay of its tails. The papers are not refereed.",
+   "source": "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-20-000151&version=1",
+   "evidence": [
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-20-000151&version=1",
+    "https://github.com/openai/math/blob/a2bbc6fd79ca59f967fa6599169d1e688ca75185/lean/docs/017.md",
+    "https://arxiv.org/abs/2208.13356"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "opg-every-4-connected-toroidal-graph-has-a-hamilton-cycle": {
+   "reason": "The conjecture of the page (Grünbaum, Nash-Williams) is proved in Lean by Gu, theorem toroidal_four_connected_hamiltonian, registered on 16 December 2026: every finite 4-connected graph drawn on the torus without crossings has a Hamilton cycle, the same statement as ours. The paper is not refereed yet.",
+   "source": "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-16-000051&version=1",
+   "evidence": [
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-16-000051&version=1",
+    "https://hexagonmath.org/abs/2612.01537"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "Catalan.pillais_conjecture": {
+   "reason": "The conjecture of the page is proved in Lean by Høystad, theorem pillais_conjecture, registered on 19 December 2026, with the statement of Formal Conjectures word for word and an explicit bound. Formal Conjectures marks it solved by this proof. It also follows from the abc conjecture, proved in Lean by OpenAI, by Sutherland's bridge file. Not refereed.",
+   "source": "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-19-000014&version=1",
+   "evidence": [
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-19-000014&version=1",
+    "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/Wikipedia/Catalan.lean",
+    "https://math.mit.edu/~drew/bridges/"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "wp-aec": {
+   "reason": "The conjecture of the page is proved in ZFC by OpenAI, \"Eventual categoricity for abstract elementary classes\" (24 September 2026). A Lean proof by others, theorem theorem_1_2, registered on 19 December 2026, states it for every universe: a threshold that depends only on the bound for the Löwenheim-Skolem number, such that categoricity in one cardinal from the threshold on gives categoricity in all of them. This gives our statement with the same threshold. The manuscript is not refereed.",
+   "source": "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-19-000069&version=1",
+   "evidence": [
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-19-000069&version=1",
+    "https://github.com/openai/math/blob/a2bbc6fd79ca59f967fa6599169d1e688ca75185/preprints/Eventual-Categoricity-for-Abstract-Elementary-Classes-September-24-2026/paper.pdf"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "opg-erdos-posa-property-for-long-directed-cycles": {
+   "reason": "The conjecture of the page is a theorem of Kawarabayashi and Kreutzer, \"The Directed Grid Theorem\" (STOC 2015, refereed conference): the introduction (read in the arXiv version) states it in the words of the Open Problem Garden, for every length l and every n, as a consequence of the grid theorem. Göke, Marx and Mnich credit it to that paper. It is also Theorem 4.1 of Akhoondian Amiri, Kawarabayashi, Kreutzer and Wollan (preprint) for a directed cycle of length l.",
+   "source": "https://doi.org/10.1145/2746539.2746586",
+   "evidence": [
+    "https://doi.org/10.1145/2746539.2746586",
+    "https://arxiv.org/abs/1411.5681",
+    "https://arxiv.org/abs/1603.02504",
+    "https://arxiv.org/abs/2003.05267"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "wp-for-which-number-fields-does-hilbert-s-tenth-problem-hold": {
+   "reason": "The statement of the page is a published theorem: Hilbert's tenth problem is undecidable over the ring of integers of every number field. Koymans and Pagano, \"Hilbert's tenth problem via additive combinatorics\", Journal of the American Mathematical Society 40 (2027), Theorem 1.1; second proof by Alpöge, Bhargava, Ho and Shnidman, Inventiones mathematicae (2025).",
+   "source": "https://doi.org/10.1090/jams/1081",
+   "evidence": [
+    "https://doi.org/10.1090/jams/1081",
+    "https://doi.org/10.1007/s00222-025-01392-3",
+    "https://arxiv.org/abs/2412.01768",
+    "https://arxiv.org/abs/2501.18774"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "Erdos757.erdos_757": {
+   "reason": "The constant asked for is 5/9. Registered on Palomar, which rebuilds the proof and allows only the three standard axioms. Statement and every definition behind it compared with ours: the same.",
+   "source": "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-22-000012&version=1",
+   "evidence": [
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-22-000012&version=1",
+    "https://github.com/dawncx0825/JSP-000621-Lean/blob/f4981ca3ad523b0a8f2f2b0bc46b4b1da95ed0c7/JSP621Solution.lean",
+    "https://erdosledger.com/problems/757"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "Erdos782.erdos_782.parts.ii": {
+   "reason": "Disproved: the negation of this statement is proved. Registered on Palomar, which rebuilds the proof and allows only the three standard axioms. Statement and every definition behind it compared with ours: the same.",
+   "source": "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-09-000017&version=2",
+   "evidence": [
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-09-000017&version=2",
+    "https://github.com/max-otc/crx-erdos-782/blob/79c61ae5e8ebd8569e16489f0112ef675d856b59/Solution.lean"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "Erdos535.erdos_535": {
+   "reason": "This statement is proved, for every r at least 3. Registered on Palomar, which rebuilds the proof and allows only the three standard axioms. Statement and every definition behind it compared with ours: the same.",
+   "source": "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-19-000192&version=1",
+   "evidence": [
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-19-000192&version=1",
+    "https://github.com/LynnAnalytics/math/blob/1d3535fbab74f4366d876be1ef9bb9f937207558/erdos535.lean",
+    "https://github.com/KitaKen1/erdos535-equal-pairwise-gcds/blob/962e156cca56704950f55323579858a332c142f2/lean/Erdos535.lean",
+    "https://github.com/plasma-ai/erdos-535/blob/f71f5b894d008b4ddafe13754b350b7fb3417692/Solution.lean",
+    "https://github.com/plasma-ai/erdos-535/blob/f71f5b894d008b4ddafe13754b350b7fb3417692/README.md"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "Erdos535.erdos_535.variants.sunflower_strong": {
+   "reason": "This statement is proved. Registered on Palomar, which rebuilds the proof and allows only the three standard axioms. Statement and every definition behind it compared with ours: the same.",
+   "source": "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-19-000192&version=1",
+   "evidence": [
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-19-000192&version=1",
+    "https://github.com/KitaKen1/erdos535-equal-pairwise-gcds/blob/962e156cca56704950f55323579858a332c142f2/lean/Erdos535.lean",
+    "https://github.com/plasma-ai/erdos-535/blob/f71f5b894d008b4ddafe13754b350b7fb3417692/Solution.lean",
+    "https://github.com/plasma-ai/erdos-535/blob/f71f5b894d008b4ddafe13754b350b7fb3417692/README.md"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "Erdos943.erdos_943": {
+   "reason": "This statement is proved. Registered on Palomar, which rebuilds the proof and allows only the three standard axioms. Statement and every definition behind it compared with ours: the same.",
+   "source": "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-18-000012&version=1",
+   "evidence": [
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-18-000012&version=1",
+    "https://github.com/royvanrijn/jacobian-research/blob/6f4b70168ca5613fe06c02062d35f09acc12c220/Erdos943Solution.lean"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "Erdos373.erdos_373": {
+   "reason": "This statement is proved. Registered on Palomar, which rebuilds the proof and allows only the three standard axioms. Statement and every definition behind it compared with ours: the same.",
+   "source": "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-15-000022&version=1",
+   "evidence": [
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-15-000022&version=1",
+    "https://github.com/markprizmic1-source/erdos373-lean/blob/95789428061ba23a3fcda5509c0dbede0acbbc17/Solution.lean"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "Erdos373.erdos_373.variants.suranyi": {
+   "reason": "This statement is proved. Registered on Palomar, which rebuilds the proof and allows only the three standard axioms. Statement and every definition behind it compared with ours: the same.",
+   "source": "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-19-000145&version=1",
+   "evidence": [
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-19-000145&version=1",
+    "https://github.com/Siddhartha-Mahajan/suranyi-lean/blob/4bed305bd6c6483ccb9302893305b21e50e759c0/Solution.lean"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "Erdos436.erdos_436.parts.ii": {
+   "reason": "This statement is proved. Registered on Palomar, which rebuilds the proof and allows only the three standard axioms. Statement and every definition behind it compared with ours: the same.",
+   "source": "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-21-000112&version=1",
+   "evidence": [
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-21-000112&version=1",
+    "https://github.com/AlexxRussell/erdos-436-parts-ii-palomar/blob/390af4092413f2f48b383e03a6c1e70369fdd96b/Erdos436Solution.lean"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "Erdos324.erdos_324": {
+   "reason": "This statement is proved. Registered on Palomar, which rebuilds the proof and allows only the three standard axioms. Statement and every definition behind it compared with ours: the same.",
+   "source": "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-09-000013&version=2",
+   "evidence": [
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-09-000013&version=2",
+    "https://github.com/max-otc/crx-erdos-324/blob/a148f3fc5e2266efb9165090f3c212a829d59a43/Solution.lean",
+    "https://github.com/max-otc/crx-erdos-324/blob/a148f3fc5e2266efb9165090f3c212a829d59a43/README.md",
+    "https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/OAI/NumberTheory/Vojta/Unbounded/Four/MinimalException.lean",
+    "https://github.com/AndrewVSutherland/alpoge-anon-claude/blob/91ea0fd91b5fa65ae27c3b5a743ea0b3a856fb14/statements/FourTermEquation.lean"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "Buchi.buchi_problem": {
+   "reason": "This statement is proved. Registered on Palomar, which rebuilds the proof and allows only the three standard axioms. Statement and every definition behind it compared with ours: the same.",
+   "source": "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-19-000026&version=1",
+   "evidence": [
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-19-000026&version=1",
+    "https://github.com/AndrewVSutherland/alpoge-anon-claude/blob/91ea0fd91b5fa65ae27c3b5a743ea0b3a856fb14/further/formal-conjectures/BuchiBridge.lean",
+    "https://github.com/AndrewVSutherland/alpoge-anon-claude/blob/91ea0fd91b5fa65ae27c3b5a743ea0b3a856fb14/further/statements/BuchiProblem.lean",
+    "https://github.com/evnsnclr/buchi-palomar/blob/5f6213112b622792737e36867e7dee6a5a464d6f/Solution.lean"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "Erdos398.erdos_398": {
+   "reason": "This statement is proved. Registered on Palomar, which rebuilds the proof and allows only the three standard axioms. Statement and every definition behind it compared with ours: the same.",
+   "source": "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-18-000178&version=1",
+   "evidence": [
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-18-000178&version=1",
+    "https://github.com/Tariolle/brocard-ramanujan/blob/064826230832ae3fdbad50cc0b242df1a528839b/Solution.lean"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "Erdos364.erdos_364.variants.strong": {
+   "reason": "This statement is proved. Registered on Palomar, which rebuilds the proof and allows only the three standard axioms. Statement and every definition behind it compared with ours: the same.",
+   "source": "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-18-000084&version=1",
+   "evidence": [
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-18-000084&version=1",
+    "https://github.com/saasom/erdos-364-strong/blob/9d0eea7150116e210e850d5c478753b052758e77/Erdos364Solution.lean"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "Erdos212.erdos_212": {
+   "reason": "Disproved: no dense subset of the plane has all its distances rational. Registered on Palomar, which rebuilds the proof and allows only the three standard axioms. Statement and every definition behind it compared with ours: the same.",
+   "source": "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-19-000062&version=1",
+   "evidence": [
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-19-000062&version=1",
+    "https://github.com/AndrewVSutherland/alpoge-anon-claude/blob/91ea0fd91b5fa65ae27c3b5a743ea0b3a856fb14/further/formal-conjectures/ErdosUlamBridge.lean",
+    "https://math.mit.edu/~drew/alpoge-anon-claude/further/index.html"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "Erdos393.erdos_393": {
+   "reason": "This statement is proved. Registered on Palomar, which rebuilds the proof and allows only the three standard axioms. Statement and every definition behind it compared with ours: the same.",
+   "source": "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-15-000042&version=1",
+   "evidence": [
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-15-000042&version=1",
+    "https://github.com/markprizmic1-source/erdos393-lean/blob/e78c82a592812d0846bcea18b4701cffccd52a4c/Solution.lean"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "Erdos393.erdos_393.variants.infinitely_often_one": {
+   "reason": "Disproved: the negation of this statement is proved. Registered on Palomar, which rebuilds the proof and allows only the three standard axioms. Statement and every definition behind it compared with ours: the same.",
+   "source": "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-15-000042&version=1",
+   "evidence": [
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-15-000042&version=1",
+    "https://github.com/markprizmic1-source/erdos393-lean/blob/e78c82a592812d0846bcea18b4701cffccd52a4c/Solution.lean"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "Erdos935.erdos_935.parts.iii": {
+   "reason": "This statement is proved, with no hypothesis since version 2. Registered on Palomar, which rebuilds the proof and allows only the three standard axioms. Statement and every definition behind it compared with ours: the same.",
+   "source": "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-08-000057&version=2",
+   "evidence": [
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-08-000057&version=2",
+    "https://github.com/max-otc/crx-erdos-935/blob/5251d98a4eaae1f00a4104b4314a9358ead19d23/Solution.lean"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "Erdos936.erdos_936.variants.factorial_sub_one": {
+   "reason": "This statement is proved. Registered on Palomar, which rebuilds the proof and allows only the three standard axioms. Statement and every definition behind it compared with ours: the same.",
+   "source": "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-15-000038&version=1",
+   "evidence": [
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-15-000038&version=1",
+    "https://github.com/max-otc/crx-erdos-936/blob/bc8f84e5f5aa38826af2c1759cad6a37704e4c2f/Solution.lean"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "Erdos936.erdos_936.variants.two_pow_sub_one": {
+   "reason": "This statement is proved. Registered on Palomar, which rebuilds the proof and allows only the three standard axioms. Statement and every definition behind it compared with ours: the same.",
+   "source": "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-15-000038&version=1",
+   "evidence": [
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-15-000038&version=1",
+    "https://github.com/max-otc/crx-erdos-936/blob/bc8f84e5f5aa38826af2c1759cad6a37704e4c2f/Solution.lean"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "Erdos1173.erdos_1173": {
+   "reason": "Disproved: the negation of this statement, which assumes the generalised continuum hypothesis, is proved. Registered on Palomar, which rebuilds the proof and allows only the three standard axioms. Statement and every definition behind it compared with ours: the same.",
+   "source": "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-05-000026&version=1",
+   "evidence": [
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-05-000026&version=1"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "Erdos887.erdos_887.parts.i": {
+   "reason": "The value asked for is 5, and it is also proved to be the least. Registered on Palomar, which rebuilds the proof and allows only the three standard axioms. Statement and every definition behind it compared with ours: the same.",
+   "source": "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-18-000167&version=1",
+   "evidence": [
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-18-000167&version=1",
+    "https://github.com/hyperchris8887/887/blob/689062ee98787b58794919a1f8debb9df083c0ac/Solution.lean"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "Erdos52.erdos_52": {
+   "reason": "This statement is proved; the sum set and product set are written out as images, which is the same by definition. Registered on Palomar, which rebuilds the proof and allows only the three standard axioms. Statement and every definition behind it compared with ours: the same.",
+   "source": "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-18-000108&version=1",
+   "evidence": [
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-18-000108&version=1",
+    "https://github.com/AndrewVSutherland/alpoge-anon-claude/blob/91ea0fd91b5fa65ae27c3b5a743ea0b3a856fb14/statements/ErdosSzemeredi.lean"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "Erdos727.erdos_727": {
+   "reason": "This statement is proved. Registered on Palomar, which rebuilds the proof and allows only the three standard axioms. Statement and every definition behind it compared with ours: the same.",
+   "source": "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-21-000124&version=1",
+   "evidence": [
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-21-000124&version=1",
+    "https://github.com/anotb/central-binomial-runs/blob/4369a1b6c0ec7d63c384330ac943abe4e8265591/Runs/Main.lean"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "Erdos396.erdos_396": {
+   "reason": "This statement is proved. Registered on Palomar, which rebuilds the proof and allows only the three standard axioms. Statement and every definition behind it compared with ours: the same.",
+   "source": "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-21-000124&version=1",
+   "evidence": [
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-21-000124&version=1",
+    "https://github.com/anotb/central-binomial-runs/blob/4369a1b6c0ec7d63c384330ac943abe4e8265591/Runs/Main.lean"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "Erdos389.erdos_389": {
+   "reason": "This statement is proved. Registered on Palomar, which rebuilds the proof and allows only the three standard axioms. Statement and every definition behind it compared with ours: the same.",
+   "source": "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-21-000124&version=1",
+   "evidence": [
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-21-000124&version=1",
+    "https://erdosledger.com/problems/389",
+    "https://github.com/anotb/central-binomial-runs/blob/4369a1b6c0ec7d63c384330ac943abe4e8265591/Challenge.lean#L128"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "Erdos145.erdos_145": {
+   "reason": "This statement is proved: the normalised moments of the gaps between squarefree numbers converge for every nonnegative real exponent. Registered on Palomar, which rebuilds the proof and allows only the three standard axioms. Statement and every definition behind it compared with ours: the same.",
+   "source": "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-15-000067&version=1",
+   "evidence": [
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-15-000067&version=1",
+    "https://math.mit.edu/~drew/alpoge-anon-claude/further/index.html",
+    "https://github.com/AndrewVSutherland/alpoge-anon-claude/blob/91ea0fd91b5fa65ae27c3b5a743ea0b3a856fb14/further/formal-conjectures/SquarefreeGapsBridge.lean"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "Hilbert5.hilbert_smith_conjecture": {
+   "reason": "This statement is proved, with no countability assumed on the group or the manifold. Registered on Palomar, which rebuilds the proof and allows only the three standard axioms. Statement and every definition behind it compared with ours: the same.",
+   "source": "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-14-000055&version=1",
+   "evidence": [
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-14-000055&version=1",
+    "https://github.com/UPerna/hilbert-smith-lean/blob/20a5027133b20dcbd0d92cad88e9f66cbe99bb1e/HSPalomarSolution.lean"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "ArtinPrimitiveRootsConjecture.artin_primitive_roots.parts.i": {
+   "reason": "This statement is proved, the extended Riemann hypothesis being itself a proved theorem there. Registered on Palomar, which rebuilds the proof and allows only the three standard axioms. Statement and every definition behind it compared with ours: the same.",
+   "source": "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-15-000073&version=1",
+   "evidence": [
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-15-000073&version=1",
+    "https://github.com/markprizmic1-source/artin-lean/blob/2d3fe54851211576235cba6c82e85b45a2ba8dda/Solution.lean"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "ArtinPrimitiveRootsConjecture.artin_primitive_roots.parts.ii": {
+   "reason": "This statement is proved, the extended Riemann hypothesis being itself a proved theorem there. Registered on Palomar, which rebuilds the proof and allows only the three standard axioms. Statement and every definition behind it compared with ours: the same.",
+   "source": "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-15-000073&version=1",
+   "evidence": [
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-15-000073&version=1",
+    "https://github.com/markprizmic1-source/artin-lean/blob/2d3fe54851211576235cba6c82e85b45a2ba8dda/Solution.lean"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "ArtinPrimitiveRootsConjecture.artin_primitive_roots.variants.part_ii_power_squarefreePart_modeq_one": {
+   "reason": "This statement is proved, the extended Riemann hypothesis being itself a proved theorem there. Registered on Palomar, which rebuilds the proof and allows only the three standard axioms. Statement and every definition behind it compared with ours: the same.",
+   "source": "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-15-000073&version=1",
+   "evidence": [
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-15-000073&version=1",
+    "https://github.com/markprizmic1-source/artin-lean/blob/2d3fe54851211576235cba6c82e85b45a2ba8dda/Solution.lean"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "ArtinPrimitiveRootsConjecture.artin_primitive_roots.variants.part_ii_power_squarefreePart_not_modeq_one": {
+   "reason": "This statement is proved, the extended Riemann hypothesis being itself a proved theorem there. Registered on Palomar, which rebuilds the proof and allows only the three standard axioms. Statement and every definition behind it compared with ours: the same.",
+   "source": "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-15-000073&version=1",
+   "evidence": [
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-15-000073&version=1",
+    "https://github.com/markprizmic1-source/artin-lean/blob/2d3fe54851211576235cba6c82e85b45a2ba8dda/Solution.lean"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "GyarfasSumnerConjecture.gyarfas_sumner_conjecture": {
+   "reason": "This statement is proved in the repository word for word, with the same definition of chi-boundedness. The same theorem is registered on Palomar under another name; only the challenge file holds a sorry.",
+   "source": "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-16-000053&version=1",
+   "evidence": [
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-16-000053&version=1",
+    "https://github.com/RaphaelSteiner21/gyarfas-sumner/blob/403d60e417e1c7c0c7c25b18bb2e7962ab4c2104/GSProof/Result.lean"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "Erdos535.erdos_535.variants.first_open_case": {
+   "reason": "This is the case r = 3 of the theorem registered on Palomar, and a second public Lean file states it word for word. Same function f as ours.",
+   "source": "https://github.com/KitaKen1/erdos535-equal-pairwise-gcds/blob/962e156cca56704950f55323579858a332c142f2/lean/Erdos535.lean",
+   "evidence": [
+    "https://github.com/KitaKen1/erdos535-equal-pairwise-gcds/blob/962e156cca56704950f55323579858a332c142f2/lean/Erdos535.lean",
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-19-000192&version=1"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "Exponentials.four_exponentials_conjecture": {
+   "reason": "The four exponentials conjecture is proved. Rebuilt from source and rechecked with several kernels outside OpenAI (math.mit.edu/~drew), three standard axioms only. Statement and definitions compared with ours: the same.",
+   "source": "https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/OAI/NumberTheory/Transcendence/Exponential/FourExponentials.lean",
+   "evidence": [
+    "https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/OAI/NumberTheory/Transcendence/Exponential/FourExponentials.lean",
+    "https://math.mit.edu/~drew/schanuel/",
+    "https://github.com/openai/math/tree/d8a83e95f2784780115951f4e26343f0de305676/preprints/Schanuels-conjecture-December-11-2026"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "Exponentials.two_pow_three_pow_transcendental": {
+   "reason": "This statement is proved. Rebuilt from source and rechecked with several kernels outside OpenAI (math.mit.edu/~drew), three standard axioms only. Statement and definitions compared with ours: the same.",
+   "source": "https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/OAI/NumberTheory/Transcendence/Exponential/FourExponentials.lean",
+   "evidence": [
+    "https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/OAI/NumberTheory/Transcendence/Exponential/FourExponentials.lean",
+    "https://math.mit.edu/~drew/schanuel/",
+    "https://github.com/openai/math/tree/d8a83e95f2784780115951f4e26343f0de305676/preprints/Schanuels-conjecture-December-11-2026"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "Irrational.algebraicIndependent_e_pi": {
+   "reason": "The algebraic independence of e and pi is proved. Rebuilt from source and rechecked with several kernels outside OpenAI (math.mit.edu/~drew), three standard axioms only. Statement and definitions compared with ours: the same.",
+   "source": "https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/OAI/NumberTheory/Transcendence/Exponential/EulerPi.lean",
+   "evidence": [
+    "https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/OAI/NumberTheory/Transcendence/Exponential/EulerPi.lean",
+    "https://math.mit.edu/~drew/schanuel/",
+    "https://math.mit.edu/~drew/bridges/"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "Transcendental.exp_exp_transcendental": {
+   "reason": "This statement is proved. Rebuilt from source and rechecked with several kernels outside OpenAI (math.mit.edu/~drew), three standard axioms only. Statement and definitions compared with ours: the same.",
+   "source": "https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/OAI/NumberTheory/Transcendence/Exponential/Powers.lean",
+   "evidence": [
+    "https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/OAI/NumberTheory/Transcendence/Exponential/Powers.lean",
+    "https://math.mit.edu/~drew/schanuel/",
+    "https://math.mit.edu/~drew/bridges/SchanuelDiscrepancyBridge.lean"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "RiemannZetaValues.irrational_odd": {
+   "reason": "This statement is proved, as a consequence of the algebraic independence of pi and all odd zeta values. Rebuilt from source and rechecked with several kernels outside OpenAI (math.mit.edu/~drew), three standard axioms only. Statement and definitions compared with ours: the same.",
+   "source": "https://github.com/openai/math/blob/a2bbc6fd79ca59f967fa6599169d1e688ca75185/lean/OAI/NumberTheory/Transcendence/MixedTate/RiemannZetaValues.lean",
+   "evidence": [
+    "https://github.com/openai/math/blob/a2bbc6fd79ca59f967fa6599169d1e688ca75185/lean/OAI/NumberTheory/Transcendence/MixedTate/RiemannZetaValues.lean",
+    "https://github.com/openai/math/blob/a2bbc6fd79ca59f967fa6599169d1e688ca75185/lean/ComparatorChallenges/RiemannZetaValues.lean",
+    "https://math.mit.edu/~drew/leopoldt/"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "RiemannZetaValues.irrational_seven": {
+   "reason": "This statement is proved, as a consequence of the algebraic independence of pi and all odd zeta values. Rebuilt from source and rechecked with several kernels outside OpenAI (math.mit.edu/~drew), three standard axioms only. Statement and definitions compared with ours: the same.",
+   "source": "https://github.com/openai/math/blob/a2bbc6fd79ca59f967fa6599169d1e688ca75185/lean/OAI/NumberTheory/Transcendence/MixedTate/RiemannZetaValues.lean",
+   "evidence": [
+    "https://github.com/openai/math/blob/a2bbc6fd79ca59f967fa6599169d1e688ca75185/lean/OAI/NumberTheory/Transcendence/MixedTate/RiemannZetaValues.lean",
+    "https://github.com/openai/math/blob/a2bbc6fd79ca59f967fa6599169d1e688ca75185/lean/ComparatorChallenges/RiemannZetaValues.lean",
+    "https://math.mit.edu/~drew/leopoldt/"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "RiemannZetaValues.irrational_nine": {
+   "reason": "This statement is proved, as a consequence of the algebraic independence of pi and all odd zeta values. Rebuilt from source and rechecked with several kernels outside OpenAI (math.mit.edu/~drew), three standard axioms only. Statement and definitions compared with ours: the same.",
+   "source": "https://github.com/openai/math/blob/a2bbc6fd79ca59f967fa6599169d1e688ca75185/lean/OAI/NumberTheory/Transcendence/MixedTate/RiemannZetaValues.lean",
+   "evidence": [
+    "https://github.com/openai/math/blob/a2bbc6fd79ca59f967fa6599169d1e688ca75185/lean/OAI/NumberTheory/Transcendence/MixedTate/RiemannZetaValues.lean",
+    "https://github.com/openai/math/blob/a2bbc6fd79ca59f967fa6599169d1e688ca75185/lean/ComparatorChallenges/RiemannZetaValues.lean",
+    "https://math.mit.edu/~drew/leopoldt/"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "RiemannZetaValues.irrational_eleven": {
+   "reason": "This statement is proved, as a consequence of the algebraic independence of pi and all odd zeta values. Rebuilt from source and rechecked with several kernels outside OpenAI (math.mit.edu/~drew), three standard axioms only. Statement and definitions compared with ours: the same.",
+   "source": "https://github.com/openai/math/blob/a2bbc6fd79ca59f967fa6599169d1e688ca75185/lean/OAI/NumberTheory/Transcendence/MixedTate/RiemannZetaValues.lean",
+   "evidence": [
+    "https://github.com/openai/math/blob/a2bbc6fd79ca59f967fa6599169d1e688ca75185/lean/OAI/NumberTheory/Transcendence/MixedTate/RiemannZetaValues.lean",
+    "https://github.com/openai/math/blob/a2bbc6fd79ca59f967fa6599169d1e688ca75185/lean/ComparatorChallenges/RiemannZetaValues.lean",
+    "https://math.mit.edu/~drew/leopoldt/"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "RiemannZetaValues.transcendental_three": {
+   "reason": "This statement (zeta(3) is transcendental) is proved, as a consequence of the algebraic independence of pi and all odd zeta values. Rebuilt from source and rechecked with several kernels outside OpenAI (math.mit.edu/~drew), three standard axioms only. Statement and definitions compared with ours: the same.",
+   "source": "https://github.com/openai/math/blob/a2bbc6fd79ca59f967fa6599169d1e688ca75185/lean/OAI/NumberTheory/Transcendence/MixedTate/RiemannZetaValues.lean",
+   "evidence": [
+    "https://github.com/openai/math/blob/a2bbc6fd79ca59f967fa6599169d1e688ca75185/lean/OAI/NumberTheory/Transcendence/MixedTate/RiemannZetaValues.lean",
+    "https://github.com/openai/math/blob/a2bbc6fd79ca59f967fa6599169d1e688ca75185/lean/ComparatorChallenges/RiemannZetaValues.lean",
+    "https://math.mit.edu/~drew/leopoldt/"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "Irrational.irrational_e_plus_pi": {
+   "reason": "This exact statement is the conclusion of a published Lean bridge file, whose only hypothesis is, word for word, a theorem proved by OpenAI in Lean. The theorem was rebuilt and rechecked outside OpenAI (math.mit.edu/~drew/schanuel); three standard axioms only.",
+   "source": "https://math.mit.edu/~drew/bridges/SchanuelDiscrepancyBridge.lean",
+   "evidence": [
+    "https://math.mit.edu/~drew/bridges/SchanuelDiscrepancyBridge.lean",
+    "https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/OAI/NumberTheory/Transcendence/Schanuel/Discrepancy.lean",
+    "https://math.mit.edu/~drew/schanuel/"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "Irrational.irrational_e_times_pi": {
+   "reason": "This exact statement is the conclusion of a published Lean bridge file, whose only hypothesis is, word for word, a theorem proved by OpenAI in Lean. The theorem was rebuilt and rechecked outside OpenAI (math.mit.edu/~drew/schanuel); three standard axioms only.",
+   "source": "https://math.mit.edu/~drew/bridges/SchanuelDiscrepancyBridge.lean",
+   "evidence": [
+    "https://math.mit.edu/~drew/bridges/SchanuelDiscrepancyBridge.lean",
+    "https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/OAI/NumberTheory/Transcendence/Schanuel/Discrepancy.lean",
+    "https://math.mit.edu/~drew/schanuel/"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "Irrational.irrational_e_to_e": {
+   "reason": "This exact statement is the conclusion of a published Lean bridge file, whose only hypothesis is, word for word, a theorem proved by OpenAI in Lean. The theorem was rebuilt and rechecked outside OpenAI (math.mit.edu/~drew/schanuel); three standard axioms only.",
+   "source": "https://math.mit.edu/~drew/bridges/SchanuelDiscrepancyBridge.lean",
+   "evidence": [
+    "https://math.mit.edu/~drew/bridges/SchanuelDiscrepancyBridge.lean",
+    "https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/OAI/NumberTheory/Transcendence/Schanuel/Discrepancy.lean",
+    "https://math.mit.edu/~drew/schanuel/"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "Irrational.irrational_pi_to_e": {
+   "reason": "This exact statement is the conclusion of a published Lean bridge file, whose only hypothesis is, word for word, a theorem proved by OpenAI in Lean. The theorem was rebuilt and rechecked outside OpenAI (math.mit.edu/~drew/schanuel); three standard axioms only.",
+   "source": "https://math.mit.edu/~drew/bridges/SchanuelDiscrepancyBridge.lean",
+   "evidence": [
+    "https://math.mit.edu/~drew/bridges/SchanuelDiscrepancyBridge.lean",
+    "https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/OAI/NumberTheory/Transcendence/Schanuel/Discrepancy.lean",
+    "https://math.mit.edu/~drew/schanuel/"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "Irrational.irrational_pi_to_pi": {
+   "reason": "This exact statement is the conclusion of a published Lean bridge file, whose only hypothesis is, word for word, a theorem proved by OpenAI in Lean. The theorem was rebuilt and rechecked outside OpenAI (math.mit.edu/~drew/schanuel); three standard axioms only.",
+   "source": "https://math.mit.edu/~drew/bridges/SchanuelDiscrepancyBridge.lean",
+   "evidence": [
+    "https://math.mit.edu/~drew/bridges/SchanuelDiscrepancyBridge.lean",
+    "https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/OAI/NumberTheory/Transcendence/Schanuel/Discrepancy.lean",
+    "https://math.mit.edu/~drew/schanuel/"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "Irrational.irrational_ln_pi": {
+   "reason": "This exact statement is the conclusion of a published Lean bridge file, whose only hypothesis is, word for word, a theorem proved by OpenAI in Lean. The theorem was rebuilt and rechecked outside OpenAI (math.mit.edu/~drew/schanuel); three standard axioms only.",
+   "source": "https://math.mit.edu/~drew/bridges/SchanuelDiscrepancyBridge.lean",
+   "evidence": [
+    "https://math.mit.edu/~drew/bridges/SchanuelDiscrepancyBridge.lean",
+    "https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/OAI/NumberTheory/Transcendence/Schanuel/Discrepancy.lean",
+    "https://math.mit.edu/~drew/schanuel/"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "Transcendental.exp_add_pi_transcendental": {
+   "reason": "This exact statement is the conclusion of a published Lean bridge file, whose only hypothesis is, word for word, a theorem proved by OpenAI in Lean. The theorem was rebuilt and rechecked outside OpenAI (math.mit.edu/~drew/schanuel); three standard axioms only.",
+   "source": "https://math.mit.edu/~drew/bridges/SchanuelDiscrepancyBridge.lean",
+   "evidence": [
+    "https://math.mit.edu/~drew/bridges/SchanuelDiscrepancyBridge.lean",
+    "https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/OAI/NumberTheory/Transcendence/Schanuel/Discrepancy.lean",
+    "https://math.mit.edu/~drew/schanuel/"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "Transcendental.exp_mul_pi_transcendental": {
+   "reason": "This exact statement is the conclusion of a published Lean bridge file, whose only hypothesis is, word for word, a theorem proved by OpenAI in Lean. The theorem was rebuilt and rechecked outside OpenAI (math.mit.edu/~drew/schanuel); three standard axioms only.",
+   "source": "https://math.mit.edu/~drew/bridges/SchanuelDiscrepancyBridge.lean",
+   "evidence": [
+    "https://math.mit.edu/~drew/bridges/SchanuelDiscrepancyBridge.lean",
+    "https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/OAI/NumberTheory/Transcendence/Schanuel/Discrepancy.lean",
+    "https://math.mit.edu/~drew/schanuel/"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "Transcendental.exp_pow_pi_sq_transcendental": {
+   "reason": "This exact statement is the conclusion of a published Lean bridge file, whose only hypothesis is, word for word, a theorem proved by OpenAI in Lean. The theorem was rebuilt and rechecked outside OpenAI (math.mit.edu/~drew/schanuel); three standard axioms only.",
+   "source": "https://math.mit.edu/~drew/bridges/SchanuelDiscrepancyBridge.lean",
+   "evidence": [
+    "https://math.mit.edu/~drew/bridges/SchanuelDiscrepancyBridge.lean",
+    "https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/OAI/NumberTheory/Transcendence/Schanuel/Discrepancy.lean",
+    "https://math.mit.edu/~drew/schanuel/"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "Transcendental.pi_pow_sqrt_two_transcendental": {
+   "reason": "This exact statement is the conclusion of a published Lean bridge file, whose only hypothesis is, word for word, a theorem proved by OpenAI in Lean. The theorem was rebuilt and rechecked outside OpenAI (math.mit.edu/~drew/schanuel); three standard axioms only.",
+   "source": "https://math.mit.edu/~drew/bridges/SchanuelDiscrepancyBridge.lean",
+   "evidence": [
+    "https://math.mit.edu/~drew/bridges/SchanuelDiscrepancyBridge.lean",
+    "https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/OAI/NumberTheory/Transcendence/Schanuel/Discrepancy.lean",
+    "https://math.mit.edu/~drew/schanuel/"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "Transcendental.pi_pow_pi_transcendental": {
+   "reason": "This exact statement is the conclusion of a published Lean bridge file, whose only hypothesis is, word for word, a theorem proved by OpenAI in Lean. The theorem was rebuilt and rechecked outside OpenAI (math.mit.edu/~drew/schanuel); three standard axioms only.",
+   "source": "https://math.mit.edu/~drew/bridges/SchanuelDiscrepancyBridge.lean",
+   "evidence": [
+    "https://math.mit.edu/~drew/bridges/SchanuelDiscrepancyBridge.lean",
+    "https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/OAI/NumberTheory/Transcendence/Schanuel/Discrepancy.lean",
+    "https://math.mit.edu/~drew/schanuel/"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "Transcendental.pi_pow_pi_pow_pi_transcendental": {
+   "reason": "This exact statement is the conclusion of a published Lean bridge file, whose only hypothesis is, word for word, a theorem proved by OpenAI in Lean. The theorem was rebuilt and rechecked outside OpenAI (math.mit.edu/~drew/schanuel); three standard axioms only.",
+   "source": "https://math.mit.edu/~drew/bridges/SchanuelDiscrepancyBridge.lean",
+   "evidence": [
+    "https://math.mit.edu/~drew/bridges/SchanuelDiscrepancyBridge.lean",
+    "https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/OAI/NumberTheory/Transcendence/Schanuel/Discrepancy.lean",
+    "https://math.mit.edu/~drew/schanuel/"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "Transcendental.pi_pow_pi_pow_pi_pow_pi_transcendental": {
+   "reason": "This exact statement is the conclusion of a published Lean bridge file, whose only hypothesis is, word for word, a theorem proved by OpenAI in Lean. The theorem was rebuilt and rechecked outside OpenAI (math.mit.edu/~drew/schanuel); three standard axioms only.",
+   "source": "https://math.mit.edu/~drew/bridges/SchanuelDiscrepancyBridge.lean",
+   "evidence": [
+    "https://math.mit.edu/~drew/bridges/SchanuelDiscrepancyBridge.lean",
+    "https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/OAI/NumberTheory/Transcendence/Schanuel/Discrepancy.lean",
+    "https://math.mit.edu/~drew/schanuel/"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "Transcendental.rlog_pi_transcendental": {
+   "reason": "This exact statement is the conclusion of a published Lean bridge file, whose only hypothesis is, word for word, a theorem proved by OpenAI in Lean. The theorem was rebuilt and rechecked outside OpenAI (math.mit.edu/~drew/schanuel); three standard axioms only.",
+   "source": "https://math.mit.edu/~drew/bridges/SchanuelDiscrepancyBridge.lean",
+   "evidence": [
+    "https://math.mit.edu/~drew/bridges/SchanuelDiscrepancyBridge.lean",
+    "https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/OAI/NumberTheory/Transcendence/Schanuel/Discrepancy.lean",
+    "https://math.mit.edu/~drew/schanuel/"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "Transcendental.rlog_rlog_two_transcendental": {
+   "reason": "This exact statement is the conclusion of a published Lean bridge file, whose only hypothesis is, word for word, a theorem proved by OpenAI in Lean. The theorem was rebuilt and rechecked outside OpenAI (math.mit.edu/~drew/schanuel); three standard axioms only.",
+   "source": "https://math.mit.edu/~drew/bridges/SchanuelDiscrepancyBridge.lean",
+   "evidence": [
+    "https://math.mit.edu/~drew/bridges/SchanuelDiscrepancyBridge.lean",
+    "https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/OAI/NumberTheory/Transcendence/Schanuel/Discrepancy.lean",
+    "https://math.mit.edu/~drew/schanuel/"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "Transcendental.sin_exp_transcendental": {
+   "reason": "This exact statement is the conclusion of a published Lean bridge file, whose only hypothesis is, word for word, a theorem proved by OpenAI in Lean. The theorem was rebuilt and rechecked outside OpenAI (math.mit.edu/~drew/schanuel); three standard axioms only.",
+   "source": "https://math.mit.edu/~drew/bridges/SchanuelDiscrepancyBridge.lean",
+   "evidence": [
+    "https://math.mit.edu/~drew/bridges/SchanuelDiscrepancyBridge.lean",
+    "https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/OAI/NumberTheory/Transcendence/Schanuel/Discrepancy.lean",
+    "https://math.mit.edu/~drew/schanuel/"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "Transcendental.pi_pow_exp_transcendental": {
+   "reason": "This exact statement is the conclusion of a published Lean bridge file, whose only hypothesis is, word for word, a theorem proved by OpenAI in Lean. The theorem was rebuilt and rechecked outside OpenAI (math.mit.edu/~drew/schanuel); three standard axioms only.",
+   "source": "https://math.mit.edu/~drew/bridges/SchanuelDiscrepancyBridge.lean",
+   "evidence": [
+    "https://math.mit.edu/~drew/bridges/SchanuelDiscrepancyBridge.lean",
+    "https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/OAI/NumberTheory/Transcendence/Schanuel/Discrepancy.lean",
+    "https://math.mit.edu/~drew/schanuel/"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "Transcendental.pi_pow_pi_pow_pi_pow_pi_not_integer": {
+   "reason": "This exact statement is the conclusion of a published Lean bridge file, whose only hypothesis is, word for word, a theorem proved by OpenAI in Lean. The theorem was rebuilt and rechecked outside OpenAI (math.mit.edu/~drew/schanuel); three standard axioms only.",
+   "source": "https://math.mit.edu/~drew/bridges/SchanuelDiscrepancyBridge.lean",
+   "evidence": [
+    "https://math.mit.edu/~drew/bridges/SchanuelDiscrepancyBridge.lean",
+    "https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/OAI/NumberTheory/Transcendence/Schanuel/Discrepancy.lean",
+    "https://math.mit.edu/~drew/schanuel/"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
+  },
+  "ErdosUlamProblem.erdos_ulam_problem": {
+   "reason": "Disproved: no dense subset of the plane has all its distances rational. A published Lean bridge deduces the negation of this exact statement from a proved theorem, rebuilt and rechecked outside its authors; the same negation is registered on Palomar for Erdős problem 212.",
+   "source": "https://github.com/AndrewVSutherland/alpoge-anon-claude/blob/91ea0fd91b5fa65ae27c3b5a743ea0b3a856fb14/further/formal-conjectures/ErdosUlamBridge.lean",
+   "evidence": [
+    "https://github.com/AndrewVSutherland/alpoge-anon-claude/blob/91ea0fd91b5fa65ae27c3b5a743ea0b3a856fb14/further/formal-conjectures/ErdosUlamBridge.lean",
+    "https://math.mit.edu/~drew/alpoge-anon-claude/further/index.html",
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-19-000062&version=1",
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-19-000062&version=1"
+   ],
+   "date": "2027-01-03",
+   "from": "2027-01-03T18:00:00Z"
   }
  }
 }

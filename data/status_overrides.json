@@ -1069,18 +1069,6 @@
       ]
     },
     {
-      "id": "erdos-451",
-      "status": "claimed",
-      "title": "Erdős Problem 451",
-      "summary": "Proof claimed with ChatGPT 5.5 Pro and an Aristotle Lean formalization (arXiv:2606.19863, Jun 2026); not refereed or externally audited.",
-      "date": "2026-06-18",
-      "sources": [
-        "https://arxiv.org/abs/2606.19863",
-        "https://www.erdosproblems.com/451",
-        "https://vibemathed.com/problem/erdos-consecutive-integers-prime-factors"
-      ]
-    },
-    {
       "id": "Erdos501.erdos_501",
       "status": "claimed",
       "title": "Erdős Problem 501",
