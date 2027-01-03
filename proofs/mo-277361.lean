@@ -1,94 +1,33 @@
 import OMAStatements.S_mo_277361
-
--- Problem mo-277361: the torsion subgroup of E^× / ℚ^× is finite for a quadratic field E.
--- A quadratic extension of ℚ is Galois. The map x ↦ (σ ↦ σ(x) / x) from E^× to functions on
--- Gal(E/ℚ) has kernel exactly ℚ^×, so it embeds E^× / ℚ^× into Gal(E/ℚ) → E^×. Torsion classes
--- land in functions with values in the (finite) group of roots of unity of E.
-
 open NumberField
 
-namespace OMA.P_mo_277361
-
-lemma torsion_mem {E : Type} [Field E] [NumberField E] (ζ : Eˣ) (hζ : IsOfFinOrder ζ) :
-    ζ ∈ Set.range (fun t : Units.torsion E => Units.map (algebraMap (𝓞 E) E).toMonoidHom t.1) := by
-  have hpos : 0 < orderOf (ζ : E) := by
-    rw [orderOf_units]; exact hζ.orderOf_pos
-  have hint : IsIntegral ℤ (ζ : E) := (IsPrimitiveRoot.orderOf (ζ : E)).isIntegral hpos
-  have hζ' : IsOfFinOrder ζ⁻¹ := hζ.inv
-  have hpos' : 0 < orderOf ((ζ⁻¹ : Eˣ) : E) := by
-    rw [orderOf_units]; exact hζ'.orderOf_pos
-  have hint' : IsIntegral ℤ ((ζ⁻¹ : Eˣ) : E) :=
-    (IsPrimitiveRoot.orderOf ((ζ⁻¹ : Eˣ) : E)).isIntegral hpos'
-  let a : 𝓞 E := ⟨(ζ : E), hint⟩
-  let b : 𝓞 E := ⟨((ζ⁻¹ : Eˣ) : E), hint'⟩
-  have hab : a * b = 1 :=
-    Subtype.ext (by show (ζ : E) * ((ζ⁻¹ : Eˣ) : E) = 1; exact ζ.mul_inv)
-  have hba : b * a = 1 := by rw [mul_comm]; exact hab
-  let u : (𝓞 E)ˣ := ⟨a, b, hab, hba⟩
-  have hu : u ∈ Units.torsion E := by
-    rw [Units.torsion, CommGroup.mem_torsion, isOfFinOrder_iff_pow_eq_one]
-    obtain ⟨n, hn, hn1⟩ := isOfFinOrder_iff_pow_eq_one.mp hζ
-    refine ⟨n, hn, ?_⟩
-    have := congrArg Units.val hn1
-    apply Units.ext
-    apply Subtype.ext
-    show (ζ : E) ^ n = 1
-    simpa using this
-  exact ⟨⟨u, hu⟩, by ext; rfl⟩
-
-end OMA.P_mo_277361
-
-open OMA.P_mo_277361 in
 theorem OMA.solution : type_of% @OMA.S_mo_277361.main := by
   intro E _ _ h2
-  have : Algebra.IsQuadraticExtension ℚ E := { finrank_eq_two' := h2 }
-  have : IsGalois ℚ E := inferInstance
-  set Q := (Units.map (algebraMap ℚ E).toMonoidHom).range with hQ
+  haveI : Algebra.IsQuadraticExtension ℚ E := ⟨h2⟩
+  let Q := (Units.map (algebraMap ℚ E).toMonoidHom).range
   let ψ : Eˣ →* ((E ≃ₐ[ℚ] E) → Eˣ) :=
     { toFun := fun x σ => Units.map (σ : E →* E) x / x
-      map_one' := by funext σ; simp
-      map_mul' := by
-        intro x y; funext σ
-        simp only [map_mul, Pi.mul_apply]
-        exact mul_div_mul_comm _ _ _ _ }
-  have hker : ∀ x, ψ x = 1 ↔ x ∈ Q := by
-    intro x
-    constructor
-    · intro h
-      have hfix : ∀ σ : E ≃ₐ[ℚ] E, σ (x : E) = x := by
-        intro σ
-        have := congrFun h σ
-        have h' : Units.map (σ : E →* E) x = x := div_eq_one.mp this
-        have := congrArg Units.val h'
-        simpa using this
-      have hbot := (IsGalois.mem_bot_iff_fixed (x : E)).mpr hfix
-      obtain ⟨q, hq⟩ := IntermediateField.mem_bot.mp hbot
-      have hq0 : q ≠ 0 := by
-        rintro rfl; simp at hq; exact x.ne_zero hq.symm
-      exact ⟨Units.mk0 q hq0, Units.ext (by simp [hq])⟩
-    · rintro ⟨u, rfl⟩
-      funext σ
-      simp only [ψ, MonoidHom.coe_mk, OneHom.coe_mk, Pi.one_apply]
-      rw [div_eq_one]
-      ext
-      simp
-  let ψbar := QuotientGroup.lift Q ψ (fun x hx => (MonoidHom.mem_ker).mpr ((hker x).mpr hx))
-  have hinj : Function.Injective ψbar := by
-    rw [injective_iff_map_eq_one]
-    intro a ha
-    induction a using QuotientGroup.induction_on with
-    | H x =>
-      rw [QuotientGroup.lift_mk] at ha
-      exact (QuotientGroup.eq_one_iff x).mpr ((hker x).mp ha)
-  let S : Set Eˣ :=
-    Set.range (fun t : Units.torsion E => Units.map (algebraMap (𝓞 E) E).toMonoidHom t.1)
-  have hS : S.Finite := Set.finite_range _
-  have hsub : (CommGroup.torsion (Eˣ ⧸ Q) : Set (Eˣ ⧸ Q)) ⊆
-      ψbar ⁻¹' (Set.univ.pi fun _ => S) := by
-    intro a ha σ _
-    have h0 : IsOfFinOrder a := (CommGroup.mem_torsion _).mp ha
-    have h1 : IsOfFinOrder (ψbar a) := ψbar.isOfFinOrder h0
-    have h2 : IsOfFinOrder (ψbar a σ) := (Pi.evalMonoidHom (fun _ => Eˣ) σ).isOfFinOrder h1
-    exact torsion_mem _ h2
-  have hfin : (Set.univ.pi fun _ : (E ≃ₐ[ℚ] E) => S).Finite := Set.Finite.pi (fun _ => hS)
-  exact ((hfin.preimage hinj.injOn).subset hsub).to_subtype
+      map_one' := funext fun _ => by simp
+      map_mul' := fun _ _ => funext fun _ => by simp only [map_mul, Pi.mul_apply]; exact mul_div_mul_comm .. }
+  have hker (x : Eˣ) : ψ x = 1 ↔ x ∈ Q := by
+    refine ⟨fun h => ?_, fun ⟨u, hu⟩ => hu ▸ funext fun σ => by simp only [ψ, MonoidHom.coe_mk, OneHom.coe_mk, Pi.one_apply]; rw [div_eq_one]; ext; simp⟩
+    have hfix (σ : E ≃ₐ[ℚ] E) : σ (x : E) = x := by simpa using congrArg Units.val (div_eq_one.1 (congrFun h σ))
+    obtain ⟨q, hq⟩ := IntermediateField.mem_bot.1 ((IsGalois.mem_bot_iff_fixed (x : E)).2 hfix)
+    exact ⟨Units.mk0 q (by rintro rfl; simp at hq; exact x.ne_zero hq.symm), Units.ext (by simp [hq])⟩
+  let ψbar := QuotientGroup.lift Q ψ fun x hx => MonoidHom.mem_ker.2 ((hker x).2 hx)
+  have hinj : Function.Injective ψbar := (injective_iff_map_eq_one _).2 fun a ha =>
+    QuotientGroup.induction_on a (fun x h => (QuotientGroup.eq_one_iff x).2 ((hker x).1 (by rwa [QuotientGroup.lift_mk] at h))) ha
+  let S : Set Eˣ := Set.range fun t : Units.torsion E => Units.map (algebraMap (𝓞 E) E).toMonoidHom t.1
+  have hsub : (CommGroup.torsion (Eˣ ⧸ Q) : Set (Eˣ ⧸ Q)) ⊆ ψbar ⁻¹' (Set.univ.pi fun _ => S) := fun a ha σ _ => by
+    have hζ : IsOfFinOrder (ψbar a σ) := (Pi.evalMonoidHom (fun _ => Eˣ) σ).isOfFinOrder (ψbar.isOfFinOrder ((CommGroup.mem_torsion _).1 ha))
+    let ζ := ψbar a σ
+    have hi1 : IsIntegral ℤ (ζ : E) := (IsPrimitiveRoot.orderOf (ζ : E)).isIntegral (by rw [orderOf_units]; exact hζ.orderOf_pos)
+    have hi2 : IsIntegral ℤ ((ζ⁻¹ : Eˣ) : E) := (IsPrimitiveRoot.orderOf ((ζ⁻¹ : Eˣ) : E)).isIntegral (by rw [orderOf_units]; exact hζ.inv.orderOf_pos)
+    let a' : 𝓞 E := ⟨ζ, hi1⟩; let b' : 𝓞 E := ⟨(ζ⁻¹ : Eˣ), hi2⟩
+    have hab : a' * b' = 1 := Subtype.ext ζ.mul_inv
+    let u : (𝓞 E)ˣ := ⟨a', b', hab, (mul_comm ..).trans hab⟩
+    obtain ⟨n, hn, hn1⟩ := isOfFinOrder_iff_pow_eq_one.1 hζ
+    exact ⟨⟨u, isOfFinOrder_iff_pow_eq_one.2 ⟨n, hn, Units.ext <| Subtype.ext <| by
+      rw [Units.val_pow_eq_pow_val]; change (algebraMap (𝓞 E) E) (a' ^ n) = 1
+      rw [map_pow]; change (ζ : E) ^ n = 1; exact by simpa [ζ] using congrArg Units.val hn1⟩⟩, by ext; rfl⟩
+  exact (((Set.Finite.pi fun _ => Set.finite_range _).preimage hinj.injOn).subset hsub).to_subtype
