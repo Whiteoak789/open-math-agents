@@ -1,1233 +1,918 @@
 import OMAStatements.S_oeis_a288928_c2
 
-open OMA.S_oeis_a288928_c2
+namespace OMA_Aux_288928
 
-namespace OMA.P_oeis_a288928_c2
+open Filter Topology OMA.S_oeis_a288928_c2
 
-open Filter Topology
+inductive X | O | a | b | c | d | e
 
+def dl : X → List ℕ
+  | .O => [1]
+  | .a => [1, 0, 0, 0]
+  | .b => [1, 0, 0, 0]
+  | .c => [1, 0, 0, 0, 0]
+  | .d => [1, 0, 0, 0, 0, 0, 0]
+  | .e => [1, 0, 0, 0, 0, 0, 0, 0]
 
+def sig : X → List X
+  | .O => [.a]
+  | .a => [.O, .b]
+  | .b => [.O, .d]
+  | .c => [.O, .e]
+  | .d => [.O, .b, .c]
+  | .e => [.O, .b, .b, .b]
 
+def dec : List X → List ℕ
+  | [] => []
+  | x :: w => dl x ++ dec w
 
+def Sub (w : List X) : List X := w.flatMap sig
 
-
-/-- A word is closed when the pass over it followed by any word is the pass over it followed by
-the pass over that word. -/
-def Closed (u : List ℕ) : Prop := ∀ y, step (u ++ y) = step u ++ step y
-
-lemma closed_append {u v : List ℕ} (hu : Closed u) (hv : Closed v) : Closed (u ++ v) := by
-  intro y
-  rw [List.append_assoc, hu (v ++ y), hv y, hu v, List.append_assoc]
-
-
-/-- The tokens A = 00, B = 1000, C = 01000, D = 11000, E = 011000. -/
-def tok : ℕ → List ℕ
-  | 0 => [0, 0]
-  | 1 => [1, 0, 0, 0]
-  | 2 => [0, 1, 0, 0, 0]
-  | 3 => [1, 1, 0, 0, 0]
-  | _ => [0, 1, 1, 0, 0, 0]
-
-/-- All tokens are 0, 1, 2, 3 or 4. -/
-def Valid (s : List ℕ) : Prop := ∀ k ∈ s, k ≤ 4
-
-lemma tok_closed (k : ℕ) (hk : k ≤ 4) : Closed (tok k) := by
-  interval_cases k <;> exact fun _ => rfl
-
-/-- The word of a list of tokens. -/
-def flat (s : List ℕ) : List ℕ := s.flatMap tok
-
-/-- The images of the tokens under one pass: A -> B, B -> AE, C -> AAD, D -> BD, E -> CD. -/
-def tauT : ℕ → List ℕ
-  | 0 => [1]
-  | 1 => [0, 4]
-  | 2 => [0, 0, 3]
-  | 3 => [1, 3]
-  | _ => [2, 3]
-
-/-- The token morphism. -/
-def tau (s : List ℕ) : List ℕ := s.flatMap tauT
-
-lemma flat_cons (k : ℕ) (s : List ℕ) : flat (k :: s) = tok k ++ flat s := by
-  simp [flat]
-
-lemma flat_append (u v : List ℕ) : flat (u ++ v) = flat u ++ flat v := by
-  simp [flat]
-
-lemma tau_cons (k : ℕ) (s : List ℕ) : tau (k :: s) = tauT k ++ tau s := by
-  simp [tau]
-
-lemma tau_append (u v : List ℕ) : tau (u ++ v) = tau u ++ tau v := by
-  simp [tau]
-
-lemma tau_single (k : ℕ) : tau [k] = tauT k := by
-  simp [tau]
-
-lemma tauT_valid (k : ℕ) : Valid (tauT k) := by
-  intro x hx
-  rcases k with _ | _ | _ | _ | k <;> simp [tauT] at hx <;> omega
-
-lemma tau_valid (s : List ℕ) : Valid (tau s) := by
-  intro x hx
-  simp only [tau, List.mem_flatMap] at hx
-  obtain ⟨k, -, hk⟩ := hx
-  exact tauT_valid k x hk
-
-lemma valid_cons {k : ℕ} {s : List ℕ} (h : Valid (k :: s)) : k ≤ 4 ∧ Valid s :=
-  ⟨h k (by simp), fun x hx => h x (by simp [hx])⟩
-
-lemma valid_single {x : ℕ} (hx : x ≤ 4) : Valid [x] := by
-  intro y hy
-  simp at hy
-  omega
-
-lemma step_tok (k : ℕ) (hk : k ≤ 4) : step (tok k) = flat (tauT k) := by
-  interval_cases k <;> rfl
-
-lemma step_flat (s : List ℕ) (hs : Valid s) : step (flat s) = flat (tau s) := by
-  induction s with
+@[simp] lemma dec_nil : dec [] = [] := rfl
+@[simp] lemma dec_cons (x : X) (w : List X) : dec (x :: w) = dl x ++ dec w := rfl
+@[simp] lemma dec_append (u v : List X) : dec (u ++ v) = dec u ++ dec v := by
+  induction u with
   | nil => rfl
-  | cons k s ih =>
-    obtain ⟨hk, hs'⟩ := valid_cons hs
-    rw [flat_cons, tok_closed k hk, step_tok k hk, ih hs', tau_cons, flat_append]
-
-lemma tauIter_append (n : ℕ) (u v : List ℕ) : tau^[n] (u ++ v) = tau^[n] u ++ tau^[n] v := by
-  induction n generalizing u v with
-  | zero => rfl
-  | succ n ih => rw [Function.iterate_succ_apply, Function.iterate_succ_apply,
-      Function.iterate_succ_apply, tau_append, ih]
-
-lemma tauIter_valid (n : ℕ) (s : List ℕ) (hs : Valid s) : Valid (tau^[n] s) := by
-  cases n with
-  | zero => exact hs
-  | succ n =>
-    rw [Function.iterate_succ_apply']
-    exact tau_valid _
-
-lemma tauT_ne_nil (k : ℕ) : tauT k ≠ [] := by
-  rcases k with _ | _ | _ | _ | k <;> simp [tauT]
-
-lemma tau_ne_nil (s : List ℕ) (hs : s ≠ []) : tau s ≠ [] := by
-  rcases s with _ | ⟨k, s⟩
-  · exact absurd rfl hs
-  · rw [tau_cons]
-    intro h
-    exact tauT_ne_nil k (List.append_eq_nil_iff.mp h).1
-
-lemma tauIter_ne_nil (n : ℕ) (s : List ℕ) (hs : s ≠ []) : tau^[n] s ≠ [] := by
-  induction n generalizing s with
-  | zero => exact hs
-  | succ n ih =>
-    rw [Function.iterate_succ_apply]
-    exact ih _ (tau_ne_nil s hs)
-
-lemma flat_length_ge (s : List ℕ) (hs : Valid s) : 2 * s.length ≤ (flat s).length := by
-  induction s with
-  | nil => simp [flat]
-  | cons k s ih =>
-    obtain ⟨hk, hs'⟩ := valid_cons hs
-    rw [flat_cons, List.length_append, List.length_cons]
-    have := ih hs'
-    interval_cases k <;> simp [tok] <;> omega
-
-
-lemma iter_eq (n : ℕ) : iter n = flat (tau^[n] [0]) := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    rw [show iter (n + 1) = step (iter n) from rfl, ih,
-      step_flat _ (tauIter_valid n _ (valid_single (by norm_num))),
-      ← Function.iterate_succ_apply' tau n]
-
-/-- Iterate n + 2 is iterate n followed by the word of tau^n(E). -/
-lemma iter_two (n : ℕ) : iter (n + 2) = iter n ++ flat (tau^[n] [4]) := by
-  rw [iter_eq, iter_eq, Function.iterate_add_apply, show tau^[2] [0] = [0] ++ [4] from rfl,
-    tauIter_append, flat_append]
-
-lemma iter_prefix_two (n : ℕ) : iter n <+: iter (n + 2) := by
-  rw [iter_two]
-  exact List.prefix_append _ _
-
-lemma iter_length_lin (n : ℕ) : n + 2 ≤ (iter n).length ∧ n + 3 ≤ (iter (n + 1)).length := by
-  induction n with
-  | zero => decide
-  | succ n ih =>
-    obtain ⟨h0, h1⟩ := ih
-    refine ⟨h1, ?_⟩
-    rw [show n + 1 + 1 = n + 2 from rfl, iter_two, List.length_append]
-    have h2 := flat_length_ge (tau^[n] [4]) (tauIter_valid _ _ (valid_single (by norm_num)))
-    have h3 := List.length_pos_of_ne_nil (tauIter_ne_nil n [4] (by simp))
-    omega
-
-lemma iter_length (n : ℕ) : n + 2 ≤ (iter n).length := (iter_length_lin n).1
-
-lemma iter_letters (n : ℕ) : ∀ x ∈ iter n, x ≤ 1 := by
-  intro x hx
-  rw [iter_eq] at hx
-  simp only [flat, List.mem_flatMap] at hx
-  obtain ⟨k, -, hk⟩ := hx
-  rcases k with _ | _ | _ | _ | k <;> simp [tok] at hk <;> omega
-
-lemma getD_prefix {l₁ l₂ : List ℕ} (h : l₁ <+: l₂) {i : ℕ} (hi : i < l₁.length) :
-    l₁.getD i 0 = l₂.getD i 0 := by
-  obtain ⟨s, rfl⟩ := h
-  rw [List.getD_append _ _ _ _ hi]
-
-
-/-- The residue mod 2 of the iterates whose limit is W. -/
-def res : ℕ := 1
-
-/-- V k: iterate 2k + res. -/
-def V (k : ℕ) : List ℕ := iter (2 * k + res)
-
-lemma V_prefix_succ (k : ℕ) : V k <+: V (k + 1) := by
-  unfold V
-  rw [show 2 * (k + 1) + res = 2 * k + res + 2 by ring]
-  exact iter_prefix_two _
-
-lemma V_prefix {k k' : ℕ} (h : k ≤ k') : V k <+: V k' := by
-  induction k', h using Nat.le_induction with
-  | base => exact List.prefix_refl _
-  | succ k' _ ih => exact ih.trans (V_prefix_succ k')
-
-lemma V_length (k : ℕ) : k + 2 ≤ (V k).length := by
-  unfold V
-  have := iter_length (2 * k + res)
-  omega
-
-lemma W_eq (k i : ℕ) (hi : i < (V k).length) : W i = (V k).getD i 0 := by
-  have hW : W i = (V (i + 1)).getD i 0 := rfl
-  have hi' : i < (V (i + 1)).length := by have := V_length (i + 1); omega
-  rw [hW]
-  rcases le_total (i + 1) k with h | h
-  · exact getD_prefix (V_prefix h) hi'
-  · exact (getD_prefix (V_prefix h) hi).symm
-
-
-lemma lam_exists :
-    ∃ x : ℝ, 1.846225 ≤ x ∧ x ≤ 1.846226 ∧ x ^ 5 - x ^ 4 - x ^ 3 - 3 * x + 2 = 0 := by
-  have hc : ContinuousOn (fun x : ℝ => x ^ 5 - x ^ 4 - x ^ 3 - 3 * x + 2)
-      (Set.Icc 1.846225 1.846226) := by fun_prop
-  have h := intermediate_value_Icc (show (1.846225 : ℝ) ≤ 1.846226 by norm_num) hc
-  have h0 : (0 : ℝ) ∈ Set.Icc ((fun x : ℝ => x ^ 5 - x ^ 4 - x ^ 3 - 3 * x + 2) 1.846225)
-      ((fun x : ℝ => x ^ 5 - x ^ 4 - x ^ 3 - 3 * x + 2) 1.846226) := by
-    constructor <;> norm_num
-  obtain ⟨x, ⟨hx1, hx2⟩, hx⟩ := h h0
-  exact ⟨x, hx1, hx2, hx⟩
-
-lemma mu_exists :
-    ∃ x : ℝ, -1.386768 ≤ x ∧ x ≤ -1.386767 ∧ x ^ 5 - x ^ 4 - x ^ 3 - 3 * x + 2 = 0 := by
-  have hc : ContinuousOn (fun x : ℝ => x ^ 5 - x ^ 4 - x ^ 3 - 3 * x + 2)
-      (Set.Icc (-1.386768) (-1.386767)) := by fun_prop
-  have h := intermediate_value_Icc (show (-1.386768 : ℝ) ≤ -1.386767 by norm_num) hc
-  have h0 : (0 : ℝ) ∈ Set.Icc ((fun x : ℝ => x ^ 5 - x ^ 4 - x ^ 3 - 3 * x + 2) (-1.386768))
-      ((fun x : ℝ => x ^ 5 - x ^ 4 - x ^ 3 - 3 * x + 2) (-1.386767)) := by
-    constructor <;> norm_num
-  obtain ⟨x, ⟨hx1, hx2⟩, hx⟩ := h h0
-  exact ⟨x, hx1, hx2, hx⟩
-
-lemma nu_exists :
-    ∃ x : ℝ, 0.584102 ≤ x ∧ x ≤ 0.584103 ∧ x ^ 5 - x ^ 4 - x ^ 3 - 3 * x + 2 = 0 := by
-  have hc : ContinuousOn (fun x : ℝ => x ^ 5 - x ^ 4 - x ^ 3 - 3 * x + 2)
-      (Set.Icc 0.584102 0.584103) := by fun_prop
-  have h := intermediate_value_Icc' (show (0.584102 : ℝ) ≤ 0.584103 by norm_num) hc
-  have h0 : (0 : ℝ) ∈ Set.Icc ((fun x : ℝ => x ^ 5 - x ^ 4 - x ^ 3 - 3 * x + 2) 0.584103)
-      ((fun x : ℝ => x ^ 5 - x ^ 4 - x ^ 3 - 3 * x + 2) 0.584102) := by
-    constructor <;> norm_num
-  obtain ⟨x, ⟨hx1, hx2⟩, hx⟩ := h h0
-  exact ⟨x, hx1, hx2, hx⟩
-
-/-- The Perron root, 1.84622..., the growth rate of the iterates. -/
-noncomputable def lam : ℝ := Classical.choose lam_exists
-
-/-- The negative real root, -1.38676... -/
-noncomputable def mu : ℝ := Classical.choose mu_exists
-
-/-- The real root inside the unit disk, 0.58410... -/
-noncomputable def nu : ℝ := Classical.choose nu_exists
-
-lemma lam_spec :
-    1.846225 ≤ lam ∧ lam ≤ 1.846226 ∧ lam ^ 5 - lam ^ 4 - lam ^ 3 - 3 * lam + 2 = 0 :=
-  Classical.choose_spec lam_exists
-
-lemma mu_spec : -1.386768 ≤ mu ∧ mu ≤ -1.386767 ∧ mu ^ 5 - mu ^ 4 - mu ^ 3 - 3 * mu + 2 = 0 :=
-  Classical.choose_spec mu_exists
-
-lemma nu_spec : 0.584102 ≤ nu ∧ nu ≤ 0.584103 ∧ nu ^ 5 - nu ^ 4 - nu ^ 3 - 3 * nu + 2 = 0 :=
-  Classical.choose_spec nu_exists
-
-lemma lam_pows : 3.4085467 ≤ lam ^ 2 ∧ lam ^ 2 ≤ 3.4085505 ∧ 6.2929442 ≤ lam ^ 3 ∧
-    lam ^ 3 ≤ 6.2929545 ∧ 11.6181909 ≤ lam ^ 4 ∧ lam ^ 4 ≤ 11.6182162 := by
-  obtain ⟨h1, h2, -⟩ := lam_spec
-  have a2 := pow_le_pow_left₀ (by norm_num) h1 2
-  have b2 := pow_le_pow_left₀ (by linarith) h2 2
-  have a3 := pow_le_pow_left₀ (by norm_num) h1 3
-  have b3 := pow_le_pow_left₀ (by linarith) h2 3
-  have a4 := pow_le_pow_left₀ (by norm_num) h1 4
-  have b4 := pow_le_pow_left₀ (by linarith) h2 4
-  norm_num at a2 b2 a3 b3 a4 b4
-  refine ⟨by linarith, by linarith, by linarith, by linarith, by linarith, by linarith⟩
-
-/-- The limiting number of letters 0 per letter 1, 2.53306... -/
-noncomputable def cc : ℝ := -1 / 2 - lam / 4 - 3 * lam ^ 2 / 4 + lam ^ 3 / 2 + lam ^ 4 / 4
-
-lemma cc_bounds : 2.53305 ≤ cc ∧ cc ≤ 2.53307 := by
-  obtain ⟨h1, h2, -⟩ := lam_spec
-  obtain ⟨p1, p2, p3, p4, p5, p6⟩ := lam_pows
-  unfold cc
-  constructor <;> linarith
-
-
-/-- For a word, the number of letters 0 minus c times the number of letters 1. -/
-noncomputable def gL (L : List ℕ) : ℝ := (L.count 0 : ℝ) - cc * (L.count 1 : ℝ)
-
-lemma gL_append (u v : List ℕ) : gL (u ++ v) = gL u + gL v := by
-  simp only [gL, List.count_append]
-  push_cast
-  ring
-
-/-- The deviation of a token list: the deviation of its word. -/
-noncomputable def g (s : List ℕ) : ℝ := gL (flat s)
-
-lemma g_append (u v : List ℕ) : g (u ++ v) = g u + g v := by
-  unfold g
-  rw [flat_append, gL_append]
-
-lemma letter_counts (s : List ℕ) (hs : Valid s) :
-    (flat s).count 0 = 2 * s.count 0 + 3 * s.count 1 + 4 * s.count 2 + 3 * s.count 3 +
-      4 * s.count 4 ∧ (flat s).count 1 = s.count 1 + s.count 2 + 2 * s.count 3 + 2 * s.count 4 := by
-  induction s with
-  | nil => simp [flat]
-  | cons k s ih =>
-    obtain ⟨hk, hs'⟩ := valid_cons hs
-    obtain ⟨h0, h1⟩ := ih hs'
-    rw [flat_cons, List.count_append, List.count_append, h0, h1]
-    interval_cases k <;> simp [tok] <;> omega
-
-lemma g_counts (s : List ℕ) (hs : Valid s) :
-    g s = 2 * (s.count 0 : ℝ) + (3 - cc) * (s.count 1 : ℝ) + (4 - cc) * (s.count 2 : ℝ) +
-      (3 - 2 * cc) * (s.count 3 : ℝ) + (4 - 2 * cc) * (s.count 4 : ℝ) := by
-  obtain ⟨h0, h1⟩ := letter_counts s hs
-  unfold g gL
-  rw [h0, h1]
-  push_cast
-  ring
-
-lemma tau_counts (s : List ℕ) (hs : Valid s) :
-    (tau s).count 0 = s.count 1 + 2 * s.count 2 ∧ (tau s).count 1 = s.count 0 + s.count 3 ∧
-      (tau s).count 2 = s.count 4 ∧ (tau s).count 3 = s.count 2 + s.count 3 + s.count 4 ∧
-      (tau s).count 4 = s.count 1 := by
-  induction s with
-  | nil => simp [tau]
-  | cons k s ih =>
-    obtain ⟨hk, hs'⟩ := valid_cons hs
-    obtain ⟨h0, h1, h2, h3, h4⟩ := ih hs'
-    rw [tau_cons, List.count_append, List.count_append, List.count_append, List.count_append,
-      List.count_append]
-    interval_cases k <;> simp [tauT] <;> omega
-
-/-- The deviation has no component along the Perron root: it follows the quartic
-f(x)/(x - lam). -/
-lemma g_rec (s : List ℕ) (hs : Valid s) :
-    g (tau (tau (tau (tau s)))) + (lam - 1) * g (tau (tau (tau s))) +
-      (lam ^ 2 - lam - 1) * g (tau (tau s)) + (lam ^ 3 - lam ^ 2 - lam) * g (tau s) +
-      (lam ^ 4 - lam ^ 3 - lam ^ 2 - 3) * g s = 0 := by
-  obtain ⟨-, -, hf⟩ := lam_spec
-  have v1 := tau_valid s
-  have v2 := tau_valid (tau s)
-  have v3 := tau_valid (tau (tau s))
-  have v4 := tau_valid (tau (tau (tau s)))
-  obtain ⟨a0, a1, a2, a3, a4⟩ := tau_counts s hs
-  obtain ⟨b0, b1, b2, b3, b4⟩ := tau_counts (tau s) v1
-  obtain ⟨d0, d1, d2, d3, d4⟩ := tau_counts (tau (tau s)) v2
-  obtain ⟨e0, e1, e2, e3, e4⟩ := tau_counts (tau (tau (tau s))) v3
-  rw [g_counts _ v4, g_counts _ v3, g_counts _ v2, g_counts _ v1, g_counts _ hs,
-    e0, e1, e2, e3, e4, d0, d1, d2, d3, d4, b0, b1, b2, b3, b4, a0, a1, a2, a3, a4]
-  unfold cc
-  push_cast
-  linear_combination ((s.count 0 : ℝ) * (-5 / 4 - lam - lam ^ 2 / 4) +
-    (s.count 1 : ℝ) * (-2 - 5 * lam / 4 - lam ^ 2 - lam ^ 3 / 4) +
-    (s.count 2 : ℝ) * (-3 - 3 * lam / 2 - lam ^ 2 - lam ^ 3 / 4) +
-    (s.count 3 : ℝ) * (-2 - 5 * lam / 4 - 7 * lam ^ 2 / 4 - lam ^ 3 / 2) +
-    (s.count 4 : ℝ) * (-9 / 4 - 5 * lam / 4 - 7 * lam ^ 2 / 4 - lam ^ 3 / 2)) * hf
-
-
-/-- A root of x^5 - x^4 - x^3 - 3x + 2 other than lam is a root of the quartic. -/
-lemma Q_root (x : ℝ) (hx : x ^ 5 - x ^ 4 - x ^ 3 - 3 * x + 2 = 0) (hne : x ≠ lam) :
-    x ^ 4 + (lam - 1) * x ^ 3 + (lam ^ 2 - lam - 1) * x ^ 2 + (lam ^ 3 - lam ^ 2 - lam) * x +
-      (lam ^ 4 - lam ^ 3 - lam ^ 2 - 3) = 0 := by
-  obtain ⟨-, -, hf⟩ := lam_spec
-  have h : (x - lam) * (x ^ 4 + (lam - 1) * x ^ 3 + (lam ^ 2 - lam - 1) * x ^ 2 +
-      (lam ^ 3 - lam ^ 2 - lam) * x + (lam ^ 4 - lam ^ 3 - lam ^ 2 - 3)) = 0 := by
-    linear_combination hx - hf
-  rcases mul_eq_zero.mp h with h | h
-  · exact absurd (sub_eq_zero.mp h) hne
-  · exact h
-
-/-- The coefficients of the cubic left after removing the nu-mode. -/
-noncomputable def e2 : ℝ := lam - 1 + nu
-
-noncomputable def e1 : ℝ := lam ^ 2 - lam - 1 + nu * e2
-
-noncomputable def e0 : ℝ := lam ^ 3 - lam ^ 2 - lam + nu * e1
-
-/-- The coefficients of the quadratic of the complex pair. -/
-noncomputable def pp : ℝ := e2 + mu
-
-noncomputable def qq : ℝ := e1 + mu * pp
-
-lemma hQnu : lam ^ 4 - lam ^ 3 - lam ^ 2 - 3 + nu * e0 = 0 := by
-  obtain ⟨hl1, -, -⟩ := lam_spec
-  obtain ⟨-, hn2, hn⟩ := nu_spec
-  have h := Q_root nu hn (fun h => by linarith)
-  simp only [e0, e1, e2]
-  linear_combination h
-
-lemma hRmu : e0 + mu * qq = 0 := by
-  obtain ⟨hl1, -, -⟩ := lam_spec
-  obtain ⟨-, hm2, hm⟩ := mu_spec
-  obtain ⟨hn1, hn2, hn⟩ := nu_spec
-  have h1 := Q_root mu hm (fun h => by linarith)
-  have h2 := Q_root nu hn (fun h => by linarith)
-  have h : (mu - nu) * (e0 + mu * qq) = 0 := by
-    simp only [qq, pp, e0, e1, e2]
-    linear_combination h1 - h2
-  rcases mul_eq_zero.mp h with h | h
-  · exact absurd (sub_eq_zero.mp h) (by linarith)
-  · exact h
-
-/-- Corner bounds for a product of a nonpositive and a nonnegative interval quantity. -/
-lemma neg_pos_mul {x y x1 x2 y1 y2 : ℝ} (hx1 : x1 ≤ x) (hx2 : x ≤ x2) (hx0 : x2 ≤ 0)
-    (hy1 : y1 ≤ y) (hy2 : y ≤ y2) (hy0 : 0 ≤ y1) : x1 * y2 ≤ x * y ∧ x * y ≤ x2 * y1 := by
-  have a1 := mul_nonneg (sub_nonneg.2 hx1) (hy0.trans hy1)
-  have a2 := mul_nonneg (neg_nonneg.2 (hx1.trans (hx2.trans hx0))) (sub_nonneg.2 hy2)
-  have a3 := mul_nonneg (sub_nonneg.2 hx2) hy0
-  have a4 := mul_nonneg (neg_nonneg.2 (hx2.trans hx0)) (sub_nonneg.2 hy1)
-  constructor <;> nlinarith
-
-/-- Corner bounds for a product of two nonnegative interval quantities. -/
-lemma pos_pos_mul {x y x1 x2 y1 y2 : ℝ} (hx1 : x1 ≤ x) (hx2 : x ≤ x2) (hx0 : 0 ≤ x1)
-    (hy1 : y1 ≤ y) (hy2 : y ≤ y2) (hy0 : 0 ≤ y1) : x1 * y1 ≤ x * y ∧ x * y ≤ x2 * y2 := by
-  have a1 := mul_nonneg (sub_nonneg.2 hx1) (hy0.trans hy1)
-  have a2 := mul_nonneg hx0 (sub_nonneg.2 hy1)
-  have a3 := mul_nonneg (sub_nonneg.2 hx2) (hy0.trans (hy1.trans hy2))
-  have a4 := mul_nonneg (hx0.trans hx1) (sub_nonneg.2 hy2)
-  constructor <;> nlinarith
-
-lemma pq_bounds : 0.043559 ≤ pp ∧ pp ≤ 0.043562 ∧ 1.33736 ≤ qq ∧ qq ≤ 1.33738 := by
-  obtain ⟨hl1, hl2, -⟩ := lam_spec
-  obtain ⟨hm1, hm2, -⟩ := mu_spec
-  obtain ⟨hn1, hn2, -⟩ := nu_spec
-  obtain ⟨p1, p2, -, -, -, -⟩ := lam_pows
-  have he2 : 1.430327 ≤ e2 ∧ e2 ≤ 1.430329 := by unfold e2; constructor <;> linarith
-  obtain ⟨ne1, ne2⟩ := pos_pos_mul hn1 hn2 (by norm_num) he2.1 he2.2 (by norm_num)
-  have he1 : 1.397777 ≤ e1 ∧ e1 ≤ 1.397786 := by unfold e1; constructor <;> linarith
-  have hp : 0.043559 ≤ pp ∧ pp ≤ 0.043562 := by
-    unfold pp
-    constructor <;> linarith [he2.1, he2.2]
-  obtain ⟨mp1, mp2⟩ := neg_pos_mul hm1 hm2 (by norm_num) hp.1 hp.2 (by norm_num)
-  refine ⟨hp.1, hp.2, ?_, ?_⟩ <;> unfold qq <;> linarith [he1.1, he1.2]
-
-
-/-- u x j: the deviation of tau^j(x). -/
-noncomputable def u (x j : ℕ) : ℝ := g (tau^[j] [x])
-
-/-- v x j: u without its nu-mode. -/
-noncomputable def v (x j : ℕ) : ℝ := u x (j + 1) - nu * u x j
-
-/-- w x j: v without its mu-mode. -/
-noncomputable def w (x j : ℕ) : ℝ := v x (j + 1) - mu * v x j
-
-lemma u_rec (x j : ℕ) (hx : x ≤ 4) :
-    u x (j + 4) + (lam - 1) * u x (j + 3) + (lam ^ 2 - lam - 1) * u x (j + 2) +
-      (lam ^ 3 - lam ^ 2 - lam) * u x (j + 1) + (lam ^ 4 - lam ^ 3 - lam ^ 2 - 3) * u x j = 0 := by
-  have hv : Valid (tau^[j] [x]) := tauIter_valid j _ (valid_single hx)
-  have e1 : tau^[j + 1] [x] = tau (tau^[j] [x]) := Function.iterate_succ_apply' _ _ _
-  have e2 : tau^[j + 2] [x] = tau (tau (tau^[j] [x])) := by
-    rw [show j + 2 = j + 1 + 1 from rfl, Function.iterate_succ_apply', e1]
-  have e3 : tau^[j + 3] [x] = tau (tau (tau (tau^[j] [x]))) := by
-    rw [show j + 3 = j + 2 + 1 from rfl, Function.iterate_succ_apply', e2]
-  have e4 : tau^[j + 4] [x] = tau (tau (tau (tau (tau^[j] [x])))) := by
-    rw [show j + 4 = j + 3 + 1 from rfl, Function.iterate_succ_apply', e3]
-  unfold u
-  rw [e4, e3, e2, e1]
-  exact g_rec _ hv
-
-lemma v_rec (x j : ℕ) (hx : x ≤ 4) :
-    v x (j + 3) + e2 * v x (j + 2) + e1 * v x (j + 1) + e0 * v x j = 0 := by
-  have h := u_rec x j hx
-  have hq := hQnu
-  unfold v
-  rw [show j + 3 + 1 = j + 4 from rfl, show j + 2 + 1 = j + 3 from rfl,
-    show j + 1 + 1 = j + 2 from rfl]
-  simp only [e0, e1, e2] at hq ⊢
-  linear_combination h - u x j * hq
-
-lemma w_rec (x j : ℕ) (hx : x ≤ 4) : w x (j + 2) + pp * w x (j + 1) + qq * w x j = 0 := by
-  have h := v_rec x j hx
-  have hr := hRmu
-  unfold w
-  rw [show j + 2 + 1 = j + 3 from rfl, show j + 1 + 1 = j + 2 from rfl]
-  simp only [qq, pp] at hr ⊢
-  linear_combination h - v x j * hr
-
-
-/-- The quadratic form along w. -/
-noncomputable def E (x j : ℕ) : ℝ := w x (j + 1) ^ 2 + pp * w x (j + 1) * w x j + qq * w x j ^ 2
-
-lemma E_succ (x j : ℕ) (hx : x ≤ 4) : E x (j + 1) = qq * E x j := by
-  have h := w_rec x j hx
-  have e : w x (j + 2) = -(pp * w x (j + 1) + qq * w x j) := by linarith
-  unfold E
-  rw [show j + 1 + 1 = j + 2 from rfl, e]
-  ring
-
-lemma E_ge (x j : ℕ) : 1.336 * w x j ^ 2 ≤ E x j := by
-  obtain ⟨hp1, hp2, hq1, hq2⟩ := pq_bounds
-  unfold E
-  have h : w x (j + 1) ^ 2 + pp * w x (j + 1) * w x j + qq * w x j ^ 2 =
-      (w x (j + 1) + pp / 2 * w x j) ^ 2 + (qq - pp ^ 2 / 4) * w x j ^ 2 := by ring
+  | cons x u ih => simp [ih]
+@[simp] lemma Sub_nil : Sub [] = [] := rfl
+@[simp] lemma Sub_cons (x : X) (w : List X) : Sub (x :: w) = sig x ++ Sub w := by simp [Sub]
+@[simp] lemma Sub_append (u v : List X) : Sub (u ++ v) = Sub u ++ Sub v := by simp [Sub]
+
+/-- does the next letter have to be `O`? -/
+def nx : X → Bool
+  | .O => false
+  | .a => true
+  | .b => false
+  | .c => false
+  | .d => true
+  | .e => true
+
+def isO : X → Bool
+  | .O => true
+  | _ => false
+
+def ok : Bool → List X → Prop
+  | t, [] => t = false
+  | t, x :: w => isO x = t ∧ ok (nx x) w
+
+def G : List ℕ := [1, 0, 0, 0]
+
+lemma stepG : step G = [0, 0, 0, 1, 1, 0, 0, 0] := by simp [G, step]
+
+lemma ok_head (w : List X) (t : Bool) : ∃ r, dec w ++ G = 1 :: r := by
+  cases w with
+  | nil => exact ⟨_, rfl⟩
+  | cons x w => cases x <;> exact ⟨_, rfl⟩
+
+lemma ok_true (w : List X) (h : ok true w) : ∃ r, w = .O :: r ∧ ok false r := by
+  cases w with
+  | nil => simp [ok] at h
+  | cons x w => cases x <;> simp_all [ok, isO, nx]
+
+lemma headF (w : List X) (h : ok false w) : ∃ r, dec w ++ G = 1 :: 0 :: r := by
+  cases w with
+  | nil => exact ⟨_, rfl⟩
+  | cons x w => cases x <;> first | (simp [ok, isO] at h; done) | exact ⟨_, rfl⟩
+
+lemma step_dec (w : List X) :
+    (ok false w → step (dec w ++ G) = 0 :: 0 :: 0 :: (dec (Sub w ++ [.O]) ++ G)) ∧
+    (ok true w → step (dec w ++ G) = dec (Sub w ++ [.O]) ++ G) := by
+  induction w with
+  | nil => simp [ok, stepG, G, dl, step]
+  | cons x w ih =>
+    obtain ⟨ih1, ih2⟩ := ih
+    obtain ⟨r, hr⟩ := ok_head w true
+    constructor
+    · intro h
+      cases x
+      · simp [ok, isO] at h
+      · have := ih2 h.2
+        simp [dl, sig, step, this]
+      · have := ih1 h.2
+        simp [dl, sig, step, this]
+      · have := ih1 h.2
+        simp only [hr] at this
+        simp [dl, sig, step, hr, this]
+      · have := ih2 h.2
+        simp only [hr] at this
+        simp [dl, sig, step, hr, this]
+      · have := ih2 h.2
+        simp [dl, sig, step, this]
+    · intro h
+      cases x
+      · have := ih1 h.2
+        obtain ⟨r, hr⟩ := headF w h.2
+        simp only [hr] at this
+        simp [dl, sig, step, hr, this]
+      all_goals simp [ok, isO] at h
+
+lemma ok_sub (w : List X) :
+    (ok false w → ok true (Sub w ++ [.O])) ∧ (ok true w → ok false (Sub w ++ [.O])) := by
+  induction w with
+  | nil => simp [ok, isO, nx]
+  | cons x w ih => cases x <;> simp_all [ok, isO, nx, sig]
+
+def T : ℕ → List X
+  | 0 => []
+  | j + 1 => .c :: (Sub (Sub (T j)) ++ [.a, .O])
+
+lemma T_eq (j : ℕ) : T (j + 1) = .c :: (Sub (Sub (T j) ++ [.O]) ++ [.O]) := by simp [T, sig]
+
+lemma ok_T (j : ℕ) : ok false (T j) := by
+  induction j with
+  | zero => simp [T, ok]
+  | succ j ih =>
+    rw [T_eq]
+    exact ⟨rfl, (ok_sub _).2 ((ok_sub _).1 ih)⟩
+
+lemma iter_T (j : ℕ) : iter (2 * j + 1) = dec (T j) ++ G := by
+  induction j with
+  | zero => simp [iter, step, T, G]
+  | succ j ih =>
+    have e : iter (2 * (j + 1) + 1) = step (step (iter (2 * j + 1))) := rfl
+    rw [e, ih, (step_dec _).1 (ok_T j), T_eq]
+    have h1 := (ok_sub _).1 (ok_T j)
+    have h2 := (step_dec _).2 h1
+    obtain ⟨r, hr, -⟩ := ok_true _ h1
+    rw [hr] at h2 ⊢
+    simp only [dec_cons, dl, List.cons_append, List.nil_append] at h2 ⊢
+    simp [step, h2]
+
+lemma T_next (j : ℕ) : ∃ y s, isO y = false ∧ T (j + 1) = T j ++ y :: s := by
+  induction j with
+  | zero => exact ⟨.c, [.a, .O], rfl, rfl⟩
+  | succ j ih =>
+    obtain ⟨y, s, hy, h⟩ := ih
+    have : ∃ y' r, isO y' = false ∧ Sub (sig y) = .a :: .O :: y' :: r := by
+      cases y
+      · simp [isO] at hy
+      all_goals exact ⟨_, _, rfl, rfl⟩
+    obtain ⟨y', r, hy', hr⟩ := this
+    refine ⟨y', r ++ Sub (Sub s) ++ [.a, .O], hy', ?_⟩
+    have e1 : T (j + 1 + 1) = .c :: (Sub (Sub (T j ++ y :: s)) ++ [.a, .O]) := by rw [← h]; rfl
+    have e2 : T (j + 1) = .c :: (Sub (Sub (T j)) ++ [.a, .O]) := rfl
+    rw [e1, e2]
+    simp [hr]
+
+lemma D_next (j : ℕ) : dec (T j) ++ G <+: dec (T (j + 1)) ++ G := by
+  obtain ⟨y, s, hy, h⟩ := T_next j
   rw [h]
-  have h2 : 1.336 ≤ qq - pp ^ 2 / 4 := by nlinarith
-  have h3 : 0 ≤ w x j ^ 2 := sq_nonneg _
-  nlinarith [sq_nonneg (w x (j + 1) + pp / 2 * w x j)]
+  have : ∃ r, dl y = G ++ r := by
+    cases y
+    · simp [isO] at hy
+    all_goals exact ⟨_, rfl⟩
+  obtain ⟨r, hr⟩ := this
+  exact ⟨r ++ dec s ++ G, by simp [hr]⟩
 
-lemma E_nonneg (x j : ℕ) : 0 ≤ E x j := by
-  have := E_ge x j
-  have h3 : 0 ≤ w x j ^ 2 := sq_nonneg _
-  linarith
+lemma D_mono {i j : ℕ} (h : i ≤ j) : dec (T i) ++ G <+: dec (T j) ++ G := by
+  induction j, h using Nat.le_induction with
+  | base => exact List.prefix_rfl
+  | succ j _ ih => exact ih.trans (D_next j)
 
-lemma E_le (x j : ℕ) (hx : x ≤ 4) (K : ℝ) (h0 : E x 0 ≤ K) : E x j ≤ K * 1.3456 ^ j := by
-  obtain ⟨hp1, hp2, hq1, hq2⟩ := pq_bounds
+lemma len_dl (x : X) : 1 ≤ (dl x).length ∧ (dl x).length ≤ 8 := by cases x <;> simp [dl]
+
+lemma len_dec (w : List X) : w.length ≤ (dec w).length ∧ (dec w).length ≤ 8 * w.length := by
+  induction w with
+  | nil => simp
+  | cons x w ih =>
+    have := len_dl x
+    simp only [dec_cons, List.length_append, List.length_cons]; omega
+
+lemma len_Sub (w : List X) : w.length ≤ (Sub w).length := by
+  induction w with
+  | nil => simp
+  | cons x w ih =>
+    have : 1 ≤ (sig x).length := by cases x <;> simp [sig]
+    simp only [Sub_cons, List.length_append, List.length_cons]; omega
+
+lemma len_T (j : ℕ) : j ≤ (T j).length := by
   induction j with
-  | zero => simpa using h0
+  | zero => simp
   | succ j ih =>
-    rw [E_succ x j hx, pow_succ (1.3456 : ℝ) j]
-    have h1 := E_nonneg x j
-    have h2 := mul_le_mul_of_nonneg_right (show qq ≤ 1.3456 by linarith) h1
-    have h3 : 0 ≤ (1.3456 : ℝ) ^ j := by positivity
-    nlinarith
+    have h1 := len_Sub (T j)
+    have h2 := len_Sub (Sub (T j))
+    simp only [T, List.length_append, List.length_cons]; omega
 
-lemma w_bound (x j : ℕ) (hx : x ≤ 4) (K Kw : ℝ) (h0 : E x 0 ≤ K) (hK : K ≤ 1.336 * Kw ^ 2)
-    (hKw : 0 ≤ Kw) : |w x j| ≤ Kw * 1.16 ^ j := by
-  apply abs_le_of_sq_le_sq _ (by positivity)
-  have h1 := E_ge x j
-  have h2 := E_le x j hx K h0
-  have e : (Kw * (1.16 : ℝ) ^ j) ^ 2 = Kw ^ 2 * 1.3456 ^ j := by
-    rw [mul_pow, ← pow_mul, mul_comm j 2, pow_mul]
-    norm_num
-  rw [e]
-  have hp : 0 ≤ (1.3456 : ℝ) ^ j := by positivity
-  nlinarith [mul_le_mul_of_nonneg_right hK hp]
+lemma getD_pre {u v : List ℕ} (h : u <+: v) {i : ℕ} (hi : i < u.length) :
+    v.getD i 0 = u.getD i 0 := by
+  obtain ⟨t, rfl⟩ := h
+  exact List.getD_append _ _ _ _ hi
 
-lemma v_bound (x j : ℕ) (Kw Kp Kv : ℝ) (hw : ∀ j, |w x j| ≤ Kw * 1.16 ^ j)
-    (h0 : |v x 0| ≤ Kv - Kp) (hKp : Kw ≤ 0.2267 * Kp) (hKp0 : 0 ≤ Kp) :
-    |v x j| ≤ Kv * 1.39 ^ j - Kp * 1.16 ^ j := by
-  obtain ⟨hm1, hm2, -⟩ := mu_spec
-  induction j with
-  | zero => simpa using h0
-  | succ j ih =>
-    have e : v x (j + 1) = mu * v x j + w x j := by unfold w; ring
-    rw [e, pow_succ (1.39 : ℝ) j, pow_succ (1.16 : ℝ) j]
-    have h1 := abs_add_le (mu * v x j) (w x j)
-    rw [abs_mul, abs_of_neg (by linarith : mu < 0)] at h1
-    have h2 := mul_le_mul_of_nonneg_left ih (by linarith : (0 : ℝ) ≤ -mu)
-    have h3 := hw j
-    have hb : 0 ≤ Kv * 1.39 ^ j - Kp * 1.16 ^ j := le_trans (abs_nonneg _) ih
-    have hs : (0 : ℝ) ≤ 1.16 ^ j := by positivity
-    have hq : 0 ≤ Kp * (1.16 : ℝ) ^ j := by positivity
-    have hr : 0 ≤ Kv * (1.39 : ℝ) ^ j := by linarith
-    have i1 := mul_le_mul_of_nonneg_right (show -mu ≤ 1.39 by linarith) hr
-    have i2 := mul_le_mul_of_nonneg_right (show (1.3867 : ℝ) ≤ -mu by linarith) hq
-    have i3 := mul_le_mul_of_nonneg_right hKp hs
-    linarith
+lemma W_eq (i j : ℕ) (h : i < (dec (T j) ++ G).length) : W i = (dec (T j) ++ G).getD i 0 := by
+  have h1 : i < (dec (T (i + 1)) ++ G).length := by
+    have := len_T (i + 1)
+    have := len_dec (T (i + 1))
+    simp only [List.length_append]; omega
+  rw [W, iter_T, ← getD_pre (D_mono (le_max_left (i + 1) j)) h1,
+    getD_pre (D_mono (le_max_right (i + 1) j)) h]
 
-lemma u_bound (x j : ℕ) (Kp Kv Ku : ℝ) (hv : ∀ j, |v x j| ≤ Kv * 1.39 ^ j - Kp * 1.16 ^ j)
-    (hKp0 : 0 ≤ Kp) (h0 : |u x 0| ≤ Ku) (hKu : Kv ≤ 0.8058 * Ku) : |u x j| ≤ Ku * 1.39 ^ j := by
-  obtain ⟨hn1, hn2, -⟩ := nu_spec
-  induction j with
-  | zero => simpa using h0
-  | succ j ih =>
-    have e : u x (j + 1) = nu * u x j + v x j := by unfold v; ring
-    rw [e, pow_succ (1.39 : ℝ) j]
-    have h1 := abs_add_le (nu * u x j) (v x j)
-    rw [abs_mul, abs_of_pos (by linarith : (0 : ℝ) < nu)] at h1
-    have h2 := mul_le_mul_of_nonneg_left ih (by linarith : (0 : ℝ) ≤ nu)
-    have h3 := hv j
-    have hs : (0 : ℝ) ≤ 1.39 ^ j := by positivity
-    have hq : 0 ≤ Kp * (1.16 : ℝ) ^ j := by positivity
-    have hr : 0 ≤ Ku * (1.39 : ℝ) ^ j := le_trans (abs_nonneg _) ih
-    have i1 := mul_le_mul_of_nonneg_right (show nu ≤ 0.5842 by linarith) hr
-    have i2 := mul_le_mul_of_nonneg_right hKu hs
-    linarith
+lemma count_dec (w : List X) : (dec w).count 1 = w.length := by
+  induction w with
+  | nil => simp
+  | cons x w ih => cases x <;> simp [dl, ih, List.count_cons] <;> omega
 
+lemma count_pre (p : ℕ → ℕ) (u : List ℕ) (h : ∀ i < u.length, p i = u.getD i 0) :
+    Nat.count (fun i => p i = 1) u.length = u.count 1 := by
+  induction u using List.reverseRecOn with
+  | nil => simp
+  | append_singleton u x ih =>
+    have h1 := ih (fun i hi => by
+      rw [h i (by simp; omega)]; exact List.getD_append _ _ _ _ hi)
+    have h2 := h u.length (by simp)
+    rw [List.length_append, List.length_singleton, Nat.count_succ, h1, h2]
+    simp [List.count_append, List.count_singleton]
 
-lemma u_vals : u 1 0 = 3 - cc ∧ u 1 1 = 6 - 2 * cc ∧ u 1 2 = 10 - 4 * cc ∧ u 1 3 = 19 - 7 * cc ∧
-    u 2 0 = 4 - cc ∧ u 2 1 = 7 - 2 * cc ∧ u 2 2 = 12 - 5 * cc ∧ u 2 3 = 24 - 9 * cc := by
-  have k : ∀ (s : List ℕ) (z o : ℕ), (flat s).count 0 = z → (flat s).count 1 = o →
-      g s = z - cc * o := by
-    intro s z o hz ho
-    unfold g gL
-    rw [hz, ho]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show u 1 0 = g [1] from rfl, k _ 3 1 (by decide) (by decide)]; ring
-  · rw [show u 1 1 = g [0, 4] from rfl, k _ 6 2 (by decide) (by decide)]; ring
-  · rw [show u 1 2 = g [1, 2, 3] from rfl, k _ 10 4 (by decide) (by decide)]; ring
-  · rw [show u 1 3 = g [0, 4, 0, 0, 3, 1, 3] from rfl, k _ 19 7 (by decide) (by decide)]; ring
-  · rw [show u 2 0 = g [2] from rfl, k _ 4 1 (by decide) (by decide)]; ring
-  · rw [show u 2 1 = g [0, 0, 3] from rfl, k _ 7 2 (by decide) (by decide)]; ring
-  · rw [show u 2 2 = g [1, 1, 1, 3] from rfl, k _ 12 5 (by decide) (by decide)]; ring
-  · rw [show u 2 3 = g [0, 4, 0, 4, 0, 4, 1, 3] from rfl, k _ 24 9 (by decide) (by decide)]; ring
+lemma a_eq (j k : ℕ) (h : k < (T j).length) :
+    a (k + 1) = (dec ((T j).take k)).length + 1 := by
+  have e : T j = (T j).take k ++ (T j)[k] :: (T j).drop (k + 1) := by simp
+  obtain ⟨r, hr⟩ : ∃ r, dl (T j)[k] = 1 :: r := by cases (T j)[k] <;> exact ⟨_, rfl⟩
+  have e2 : dec (T j) ++ G = dec ((T j).take k) ++ 1 :: (r ++ dec ((T j).drop (k + 1)) ++ G) := by
+    have := congrArg (fun w => dec w ++ G) e
+    simp only [dec_append, dec_cons, hr, List.cons_append, List.append_assoc] at this ⊢
+    exact this
+  have hW : ∀ i, i ≤ (dec ((T j).take k)).length → W i = (dec (T j) ++ G).getD i 0 := by
+    intro i hi
+    apply W_eq
+    rw [e2]; simp; omega
+  have hc := count_pre W (dec ((T j).take k)) (fun i hi => by
+    rw [hW i hi.le, e2]; exact List.getD_append _ _ _ _ hi)
+  rw [count_dec, List.length_take, min_eq_left h.le] at hc
+  have h1 : W (dec ((T j).take k)).length = 1 := by
+    rw [hW _ le_rfl, e2]; simp
+  have := Nat.nth_count (p := fun i => W i = 1) h1
+  rw [hc] at this
+  simp only [a, Nat.add_sub_cancel]
+  rw [this]
 
-/-- The form at the start, from bounds on w x 0 and w x 1. -/
-lemma E_zero_le (x : ℕ) (W0 W1 : ℝ) (h0 : |w x 0| ≤ W0) (h1 : |w x 1| ≤ W1) :
-    E x 0 ≤ W1 ^ 2 + 0.043562 * (W1 * W0) + 1.33738 * W0 ^ 2 := by
-  obtain ⟨hp1, hp2, hq1, hq2⟩ := pq_bounds
-  have e : E x 0 = w x 1 ^ 2 + pp * w x 1 * w x 0 + qq * w x 0 ^ 2 := rfl
-  rw [e]
-  have hW0 : 0 ≤ W0 := le_trans (abs_nonneg _) h0
-  have hW1 : 0 ≤ W1 := le_trans (abs_nonneg _) h1
-  have a0 : w x 0 ^ 2 ≤ W0 ^ 2 := by
-    rw [← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg _) h0 2
-  have a1 : w x 1 ^ 2 ≤ W1 ^ 2 := by
-    rw [← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg _) h1 2
-  have a2 : pp * w x 1 * w x 0 ≤ 0.043562 * (W1 * W0) := by
-    have hm := mul_le_mul h1 h0 (abs_nonneg _) hW1
-    have hpos : 0 ≤ |w x 1| * |w x 0| := by positivity
-    have h' : |pp * w x 1 * w x 0| ≤ 0.043562 * (W1 * W0) := by
-      rw [abs_mul, abs_mul, abs_of_pos (by linarith : (0 : ℝ) < pp), mul_assoc]
-      have := mul_le_mul_of_nonneg_right hp2 hpos
-      have := mul_le_mul_of_nonneg_left hm (by norm_num : (0 : ℝ) ≤ 0.043562)
-      linarith
-    exact le_trans (le_abs_self _) h'
-  have a3 : qq * w x 0 ^ 2 ≤ 1.33738 * W0 ^ 2 := by
-    have h2 := sq_nonneg (w x 0)
-    have := mul_le_mul_of_nonneg_right hq2 h2
-    have := mul_le_mul_of_nonneg_left a0 (by norm_num : (0 : ℝ) ≤ 1.33738)
-    linarith
-  linarith
+/-! ### iterated images -/
 
-/-- Interval bounds for the products of mu, nu and c met in the starting values. -/
-lemma start_prods :
-    -1.386768 * 0.584103 ≤ mu * nu ∧ mu * nu ≤ -1.386767 * 0.584102 ∧
-    (-1.386768 + 0.584102) * 2.53307 ≤ (mu + nu) * cc ∧
-      (mu + nu) * cc ≤ (-1.386767 + 0.584103) * 2.53305 ∧
-    -1.386768 * 0.584103 * 2.53307 ≤ mu * nu * cc ∧ mu * nu * cc ≤ -1.386767 * 0.584102 * 2.53305 ∧
-    0.584102 * 2.53305 ≤ nu * cc ∧ nu * cc ≤ 0.584103 * 2.53307 := by
-  obtain ⟨hc1, hc2⟩ := cc_bounds
-  obtain ⟨hm1, hm2, -⟩ := mu_spec
-  obtain ⟨hn1, hn2, -⟩ := nu_spec
-  obtain ⟨t1, t2⟩ := neg_pos_mul hm1 hm2 (by norm_num) hn1 hn2 (by norm_num)
-  have hs1 : -1.386768 + 0.584102 ≤ mu + nu := by linarith
-  have hs2 : mu + nu ≤ -1.386767 + 0.584103 := by linarith
-  obtain ⟨sc1, sc2⟩ := neg_pos_mul hs1 hs2 (by norm_num) hc1 hc2 (by norm_num)
-  obtain ⟨tc1, tc2⟩ := neg_pos_mul t1 t2 (by norm_num) hc1 hc2 (by norm_num)
-  obtain ⟨nc1, nc2⟩ := pos_pos_mul hn1 hn2 (by norm_num) hc1 hc2 (by norm_num)
-  exact ⟨t1, t2, sc1, sc2, tc1, tc2, nc1, nc2⟩
+def P : ℕ → X → List X
+  | 0, x => [x]
+  | n + 1, x => (sig x).flatMap (P n)
 
-lemma start_B : |v 1 0| ≤ 0.6612 ∧ E 1 0 ≤ 0.2459 := by
-  obtain ⟨hc1, hc2⟩ := cc_bounds
-  obtain ⟨hm1, hm2, -⟩ := mu_spec
-  obtain ⟨hn1, hn2, -⟩ := nu_spec
-  obtain ⟨u0, u1, u2, u3, -, -, -, -⟩ := u_vals
-  obtain ⟨t1, t2, sc1, sc2, tc1, tc2, nc1, nc2⟩ := start_prods
-  have ev0 : v 1 0 = 6 - 2 * cc - 3 * nu + nu * cc := by
-    show u 1 1 - nu * u 1 0 = _
-    rw [u1, u0]; ring
-  have ew0 : w 1 0 = 10 - 4 * cc - 6 * (mu + nu) + 2 * ((mu + nu) * cc) + 3 * (mu * nu) -
-      mu * nu * cc := by
-    show u 1 2 - nu * u 1 1 - mu * (u 1 1 - nu * u 1 0) = _
-    rw [u2, u1, u0]; ring
-  have ew1 : w 1 1 = 19 - 7 * cc - 10 * (mu + nu) + 4 * ((mu + nu) * cc) + 6 * (mu * nu) -
-      2 * (mu * nu * cc) := by
-    show u 1 3 - nu * u 1 2 - mu * (u 1 2 - nu * u 1 1) = _
-    rw [u3, u2, u1]; ring
-  have hv0 : |v 1 0| ≤ 0.6612 := by rw [ev0, abs_le]; constructor <;> linarith
-  have hw0 : |w 1 0| ≤ 0.2393 := by rw [ew0, abs_le]; constructor <;> linarith
-  have hw1 : |w 1 1| ≤ 0.4062 := by rw [ew1, abs_le]; constructor <;> linarith
-  refine ⟨hv0, ?_⟩
-  have h := E_zero_le 1 0.2393 0.4062 hw0 hw1
-  norm_num at h
-  linarith
+lemma flat_P (n : ℕ) (w : List X) : (Sub w).flatMap (P n) = w.flatMap (P (n + 1)) := by
+  simp [Sub, List.flatMap_assoc, P]
 
-lemma start_C : |v 2 0| ≤ 1.0771 ∧ E 2 0 ≤ 0.9403 := by
-  obtain ⟨hc1, hc2⟩ := cc_bounds
-  obtain ⟨hm1, hm2, -⟩ := mu_spec
-  obtain ⟨hn1, hn2, -⟩ := nu_spec
-  obtain ⟨-, -, -, -, u0, u1, u2, u3⟩ := u_vals
-  obtain ⟨t1, t2, sc1, sc2, tc1, tc2, nc1, nc2⟩ := start_prods
-  have ev0 : v 2 0 = 7 - 2 * cc - 4 * nu + nu * cc := by
-    show u 2 1 - nu * u 2 0 = _
-    rw [u1, u0]; ring
-  have ew0 : w 2 0 = 12 - 5 * cc - 7 * (mu + nu) + 2 * ((mu + nu) * cc) + 4 * (mu * nu) -
-      mu * nu * cc := by
-    show u 2 2 - nu * u 2 1 - mu * (u 2 1 - nu * u 2 0) = _
-    rw [u2, u1, u0]; ring
-  have ew1 : w 2 1 = 24 - 9 * cc - 12 * (mu + nu) + 5 * ((mu + nu) * cc) + 7 * (mu * nu) -
-      2 * (mu * nu * cc) := by
-    show u 2 3 - nu * u 2 2 - mu * (u 2 2 - nu * u 2 1) = _
-    rw [u3, u2, u1]; ring
-  have hv0 : |v 2 0| ≤ 1.0771 := by rw [ev0, abs_le]; constructor <;> linarith
-  have hw0 : |w 2 0| ≤ 0.3014 := by rw [ew0, abs_le]; constructor <;> linarith
-  have hw1 : |w 2 1| ≤ 0.8983 := by rw [ew1, abs_le]; constructor <;> linarith
-  refine ⟨hv0, ?_⟩
-  have h := E_zero_le 2 0.3014 0.8983 hw0 hw1
-  norm_num at h
-  linarith
-
-lemma uB_bound (j : ℕ) : |u 1 j| ≤ 3.18 * 1.39 ^ j := by
-  obtain ⟨hv0, hE0⟩ := start_B
-  have hw : ∀ j, |w 1 j| ≤ 0.4291 * 1.16 ^ j := fun j =>
-    w_bound 1 j (by norm_num) 0.2459 0.4291 hE0 (by norm_num) (by norm_num)
-  have hv : ∀ j, |v 1 j| ≤ 2.556 * 1.39 ^ j - 1.894 * 1.16 ^ j := fun j =>
-    v_bound 1 j 0.4291 1.894 2.556 hw (by linarith) (by norm_num) (by norm_num)
-  have h0 : |u 1 0| ≤ 3.18 := by
-    obtain ⟨hc1, hc2⟩ := cc_bounds
-    rw [u_vals.1, abs_le]
-    constructor <;> linarith
-  exact u_bound 1 j 1.894 2.556 3.18 hv (by norm_num) h0 (by norm_num)
-
-lemma uC_bound (j : ℕ) : |u 2 j| ≤ 5.94 * 1.39 ^ j := by
-  obtain ⟨hv0, hE0⟩ := start_C
-  have hw : ∀ j, |w 2 j| ≤ 0.839 * 1.16 ^ j := fun j =>
-    w_bound 2 j (by norm_num) 0.9403 0.839 hE0 (by norm_num) (by norm_num)
-  have hv : ∀ j, |v 2 j| ≤ 4.779 * 1.39 ^ j - 3.701 * 1.16 ^ j := fun j =>
-    v_bound 2 j 0.839 3.701 4.779 hw (by linarith) (by norm_num) (by norm_num)
-  have h0 : |u 2 0| ≤ 5.94 := by
-    obtain ⟨hc1, hc2⟩ := cc_bounds
-    rw [u_vals.2.2.2.2.1, abs_le]
-    constructor <;> linarith
-  exact u_bound 2 j 3.701 4.779 5.94 hv (by norm_num) h0 (by norm_num)
-
-lemma uA_bound (j : ℕ) : 2 * |u 0 j| ≤ 5.94 * 1.39 ^ j := by
-  rcases j with _ | j
-  · have e : u 0 0 = 2 := by
-      have h0 : (flat [0]).count 0 = 2 := by decide
-      have h1 : (flat [0]).count 1 = 0 := by decide
-      show gL (flat [0]) = 2
-      unfold gL
-      rw [h0, h1]
-      push_cast
-      ring
-    rw [e]
-    norm_num
-  · have e : u 0 (j + 1) = u 1 j := by
-      unfold u
-      rw [Function.iterate_succ_apply, tau_single]
-      rfl
-    rw [e, pow_succ]
-    have h := uB_bound j
-    have hp : 0 ≤ (1.39 : ℝ) ^ j := by positivity
-    nlinarith
-
-
-lemma take_append_le (A B : List ℕ) (bA bB : ℝ) (hA : ∀ i, |g (A.take i)| ≤ bA)
-    (hB : ∀ i, |g (B.take i)| ≤ bB) (i : ℕ) : |g ((A ++ B).take i)| ≤ max bA (|g A| + bB) := by
-  rw [List.take_append]
-  rcases le_or_gt i A.length with h | h
-  · rw [show i - A.length = 0 by omega, List.take_zero, List.append_nil]
-    exact le_trans (hA i) (le_max_left _ _)
-  · rw [List.take_of_length_le h.le, g_append]
-    have h1 := hB (i - A.length)
-    have h2 := abs_add_le (g A) (g (B.take (i - A.length)))
-    exact le_trans (by linarith) (le_max_right _ _)
-
-lemma gtok_bound (x : ℕ) (hx : x ≤ 4) : |g [x]| ≤ 2.1 := by
-  obtain ⟨hc1, hc2⟩ := cc_bounds
-  have k : ∀ (z o : ℕ), (flat [x]).count 0 = z → (flat [x]).count 1 = o → g [x] = z - cc * o := by
-    intro z o hz ho
-    unfold g gL
-    rw [hz, ho]
-  interval_cases x
-  · rw [k 2 0 (by decide) (by decide), abs_le]; constructor <;> norm_num
-  · rw [k 3 1 (by decide) (by decide), abs_le]; constructor <;> norm_num <;> linarith
-  · rw [k 4 1 (by decide) (by decide), abs_le]; constructor <;> norm_num <;> linarith
-  · rw [k 3 2 (by decide) (by decide), abs_le]; constructor <;> norm_num <;> linarith
-  · rw [k 4 2 (by decide) (by decide), abs_le]; constructor <;> norm_num <;> linarith
-
-/-- |g| over the prefixes of tau^J(x). -/
-lemma prefix_bound (J : ℕ) : ∀ x, x ≤ 4 → ∀ i, |g ((tau^[J] [x]).take i)| ≤ 15.3 * 1.39 ^ J - 13.2 := by
-  induction J with
-  | zero =>
-    intro x hx i
-    simp only [Function.iterate_zero, id, pow_zero]
-    rcases i with _ | i
-    · norm_num [g, flat, gL]
-    · rw [show [x].take (i + 1) = [x] by simp]
-      have := gtok_bound x hx
-      norm_num
-      linarith
-  | succ J ih =>
-    intro x hx i
-    have hp : 0 ≤ (1.39 : ℝ) ^ J := by positivity
-    have hP : 0 ≤ 15.3 * (1.39 : ℝ) ^ J - 13.2 := by
-      have : (1 : ℝ) ≤ 1.39 ^ J := one_le_pow₀ (by norm_num)
-      linarith
-    have hA := uA_bound J
-    have hB := uB_bound J
-    have hC := uC_bound J
-    rw [Function.iterate_succ_apply, tau_single, pow_succ]
-    interval_cases x
-    · exact le_trans (ih 1 (by norm_num) i) (by nlinarith)
-    · rw [show tauT 1 = [0] ++ [4] from rfl, tauIter_append]
-      have h := take_append_le _ _ _ _ (ih 0 (by norm_num)) (ih 4 (by norm_num)) i
-      refine le_trans h (max_le (by nlinarith) ?_)
-      show |u 0 J| + (15.3 * 1.39 ^ J - 13.2) ≤ 15.3 * (1.39 ^ J * 1.39) - 13.2
-      nlinarith
-    · rw [show tauT 2 = [0] ++ ([0] ++ [3]) from rfl, tauIter_append, tauIter_append]
-      have h1 := take_append_le _ _ _ _ (ih 0 (by norm_num)) (ih 3 (by norm_num))
-      have h2 := take_append_le _ _ _ _ (ih 0 (by norm_num)) h1 i
-      refine le_trans h2 (max_le (by nlinarith) ?_)
-      have hm : max (15.3 * 1.39 ^ J - 13.2) (|g (tau^[J] [0])| + (15.3 * 1.39 ^ J - 13.2)) ≤
-          |g (tau^[J] [0])| + (15.3 * 1.39 ^ J - 13.2) :=
-        max_le (by linarith [abs_nonneg (g (tau^[J] [0]))]) le_rfl
-      show |u 0 J| + max (15.3 * 1.39 ^ J - 13.2) (|u 0 J| + (15.3 * 1.39 ^ J - 13.2)) ≤
-        15.3 * (1.39 ^ J * 1.39) - 13.2
-      have hm' : max (15.3 * 1.39 ^ J - 13.2) (|u 0 J| + (15.3 * 1.39 ^ J - 13.2)) ≤
-          |u 0 J| + (15.3 * 1.39 ^ J - 13.2) := hm
-      nlinarith
-    · rw [show tauT 3 = [1] ++ [3] from rfl, tauIter_append]
-      have h := take_append_le _ _ _ _ (ih 1 (by norm_num)) (ih 3 (by norm_num)) i
-      refine le_trans h (max_le (by nlinarith) ?_)
-      show |u 1 J| + (15.3 * 1.39 ^ J - 13.2) ≤ 15.3 * (1.39 ^ J * 1.39) - 13.2
-      nlinarith
-    · rw [show tauT 4 = [2] ++ [3] from rfl, tauIter_append]
-      have h := take_append_le _ _ _ _ (ih 2 (by norm_num)) (ih 3 (by norm_num)) i
-      refine le_trans h (max_le (by nlinarith) ?_)
-      show |u 2 J| + (15.3 * 1.39 ^ J - 13.2) ≤ 15.3 * (1.39 ^ J * 1.39) - 13.2
-      nlinarith
-
-
-lemma gL_tok_take (k : ℕ) (hk : k ≤ 4) (r : ℕ) : |gL ((tok k).take r)| ≤ 5.07 := by
-  obtain ⟨hc1, hc2⟩ := cc_bounds
-  have hz : ((tok k).take r).count 0 ≤ 4 := by
-    calc ((tok k).take r).count 0 ≤ (tok k).count 0 := List.Sublist.count_le _ (List.take_sublist _ _)
-      _ ≤ 4 := by interval_cases k <;> decide
-  have ho : ((tok k).take r).count 1 ≤ 2 := by
-    calc ((tok k).take r).count 1 ≤ (tok k).count 1 := List.Sublist.count_le _ (List.take_sublist _ _)
-      _ ≤ 2 := by interval_cases k <;> decide
-  have hz' : (((tok k).take r).count 0 : ℝ) ≤ 4 := by exact_mod_cast hz
-  have ho' : (((tok k).take r).count 1 : ℝ) ≤ 2 := by exact_mod_cast ho
-  have hz0 : (0 : ℝ) ≤ ((tok k).take r).count 0 := Nat.cast_nonneg _
-  have ho0 : (0 : ℝ) ≤ ((tok k).take r).count 1 := Nat.cast_nonneg _
-  unfold gL
-  rw [abs_le]
-  constructor <;> nlinarith
-
-lemma flat_split : ∀ S : List ℕ, Valid S → ∀ t,
-    ∃ i, |gL ((flat S).take t) - g (S.take i)| ≤ 5.07 := by
-  intro S
-  induction S with
-  | nil =>
-    intro _ t
-    refine ⟨0, ?_⟩
-    norm_num [flat, g, gL]
-  | cons k S ih =>
-    intro hv t
-    obtain ⟨hk, hv'⟩ := valid_cons hv
-    rw [flat_cons]
-    rcases le_or_gt t (tok k).length with h | h
-    · refine ⟨0, ?_⟩
-      rw [List.take_append_of_le_length h]
-      simpa [g, flat, gL] using gL_tok_take k hk t
-    · obtain ⟨i, hi⟩ := ih hv' (t - (tok k).length)
-      refine ⟨i + 1, ?_⟩
-      rw [List.take_append, List.take_of_length_le h.le, gL_append,
-        show (k :: S).take (i + 1) = [k] ++ S.take i from rfl, g_append]
-      have e : g [k] = gL (tok k) := by simp [g, flat]
-      rw [e]
-      have : gL (tok k) + gL ((flat S).take (t - (tok k).length)) - (gL (tok k) + g (S.take i)) =
-          gL ((flat S).take (t - (tok k).length)) - g (S.take i) := by ring
-      rw [this]
-      exact hi
-
-
-/-- The Perron weight of a token. -/
-noncomputable def wt (k : ℕ) : ℝ :=
-  if k = 0 then 1 else if k = 1 then lam
-  else if k = 2 then 1 - lam / 2 + lam ^ 2 / 2 + lam ^ 3 - lam ^ 4 / 2
-  else if k = 3 then -1 - lam / 2 - lam ^ 2 / 2 + lam ^ 4 / 2 else lam ^ 2 - 1
-
-/-- The weight of a token list; tau multiplies it by lam. -/
-noncomputable def Phi (s : List ℕ) : ℝ := (s.map wt).sum
-
-lemma Phi_append (u v : List ℕ) : Phi (u ++ v) = Phi u + Phi v := by
-  simp [Phi]
-
-lemma Phi_tau (s : List ℕ) (hs : Valid s) : Phi (tau s) = lam * Phi s := by
-  obtain ⟨-, -, hf⟩ := lam_spec
-  induction s with
-  | nil => simp [Phi, tau]
-  | cons k s ih =>
-    obtain ⟨hk, hs'⟩ := valid_cons hs
-    rw [tau_cons, Phi_append, ih hs', show k :: s = [k] ++ s from rfl, Phi_append, mul_add]
+lemma Sub_P (n : ℕ) (x : X) : Sub (P n x) = P (n + 1) x := by
+  induction n generalizing x with
+  | zero => simp [P, Sub]
+  | succ n ih =>
+    rw [P, P, Sub, List.flatMap_assoc]
     congr 1
-    interval_cases k <;> simp [Phi, tauT, wt] <;>
-      first | ring1 | linear_combination (-1 / 2 : ℝ) * hf | linear_combination (1 / 2 : ℝ) * hf
+    funext y
+    exact ih y
 
-lemma Phi_iter (J : ℕ) : Phi (tau^[J] [0]) = lam ^ J := by
-  induction J with
-  | zero => simp [Phi, wt]
-  | succ J ih =>
-    rw [Function.iterate_succ_apply', Phi_tau _ (tauIter_valid J _ (valid_single (by norm_num))),
-      ih, pow_succ]
-    ring
+lemma Sub_flat (n : ℕ) (w : List X) : Sub (w.flatMap (P n)) = w.flatMap (P (n + 1)) := by
+  rw [Sub, List.flatMap_assoc]
+  congr 1
+  funext y
+  exact Sub_P n y
 
-lemma length_ge_Phi (s : List ℕ) (hs : Valid s) : 2 * Phi s ≤ ((flat s).length : ℝ) := by
-  obtain ⟨hl1, hl2, -⟩ := lam_spec
-  obtain ⟨p1, p2, p3, p4, p5, p6⟩ := lam_pows
-  induction s with
-  | nil => simp [Phi, flat]
-  | cons k s ih =>
-    obtain ⟨hk, hs'⟩ := valid_cons hs
-    rw [flat_cons, List.length_append, show k :: s = [k] ++ s from rfl, Phi_append]
-    push_cast
-    have := ih hs'
-    have hk' : 2 * Phi [k] ≤ ((tok k).length : ℝ) := by
-      interval_cases k <;> simp [Phi, wt, tok] <;> linarith
-    linarith
+lemma T_split (n : ℕ) : ∃ u, ∀ j, ∃ v, T (j + n) = u ++ ((T j).flatMap (P (2 * n)) ++ v) := by
+  induction n with
+  | zero => exact ⟨[], fun j => ⟨[], by simp [P]⟩⟩
+  | succ n ih =>
+    obtain ⟨u, hu⟩ := ih
+    refine ⟨.c :: Sub (Sub u), fun j => ?_⟩
+    obtain ⟨v, hv⟩ := hu j
+    refine ⟨Sub (Sub v) ++ [.a, .O], ?_⟩
+    rw [show j + (n + 1) = (j + n) + 1 from rfl, T, hv]
+    simp only [Sub_append, Sub_flat, show 2 * (n + 1) = 2 * n + 1 + 1 from rfl]
+    simp
 
-lemma iter_length_ge (J : ℕ) : 2 * lam ^ J ≤ ((iter J).length : ℝ) := by
-  have h := length_ge_Phi _ (tauIter_valid J _ (valid_single (show 0 ≤ 4 by norm_num)))
-  rw [Phi_iter] at h
-  rw [iter_eq]
-  exact h
+noncomputable def uu (n : ℕ) (x : X) : ℝ := (P n x).length
+noncomputable def ll (n : ℕ) (x : X) : ℝ := (dec (P n x)).length
 
+lemma uuO (n) : uu (n + 1) .O = uu n .a := by simp [uu, P, sig]
+lemma uua (n) : uu (n + 1) .a = uu n .O + uu n .b := by simp [uu, P, sig]
+lemma uub (n) : uu (n + 1) .b = uu n .O + uu n .d := by simp [uu, P, sig]
+lemma uuc (n) : uu (n + 1) .c = uu n .O + uu n .e := by simp [uu, P, sig]
+lemma uud (n) : uu (n + 1) .d = uu n .O + uu n .b + uu n .c := by simp [uu, P, sig, add_assoc]
+lemma uue (n) : uu (n + 1) .e = uu n .O + uu n .b + uu n .b + uu n .b := by
+  simp [uu, P, sig, add_assoc]
+lemma llO (n) : ll (n + 1) .O = ll n .a := by simp [ll, P, sig]
+lemma lla (n) : ll (n + 1) .a = ll n .O + ll n .b := by simp [ll, P, sig]
+lemma llb (n) : ll (n + 1) .b = ll n .O + ll n .d := by simp [ll, P, sig]
+lemma llc (n) : ll (n + 1) .c = ll n .O + ll n .e := by simp [ll, P, sig]
+lemma lld (n) : ll (n + 1) .d = ll n .O + ll n .b + ll n .c := by simp [ll, P, sig, add_assoc]
+lemma lle (n) : ll (n + 1) .e = ll n .O + ll n .b + ll n .b + ll n .b := by
+  simp [ll, P, sig, add_assoc]
 
-lemma W_le (i : ℕ) : W i ≤ 1 := by
-  have hi : i < (V (i + 1)).length := by have := V_length (i + 1); omega
-  rw [W_eq (i + 1) i hi, List.getD_eq_getElem _ _ hi]
-  exact iter_letters _ _ (List.getElem_mem hi)
-
-/-- Z(N): the number of letters 0 among the first N letters of W. -/
-noncomputable def Z (N : ℕ) : ℕ := Nat.count (fun i => W i = 0) N
-
-/-- O(N): the number of letters 1 among the first N letters of W. -/
-noncomputable def O (N : ℕ) : ℕ := Nat.count (fun i => W i = 1) N
-
-lemma Z_succ (N : ℕ) : Z (N + 1) = Z N + if W N = 0 then 1 else 0 := Nat.count_succ _ _
-
-lemma O_succ (N : ℕ) : O (N + 1) = O N + if W N = 1 then 1 else 0 := Nat.count_succ _ _
-
-lemma counts_eq (k N : ℕ) (hN : N ≤ (V k).length) :
-    Z N = ((V k).take N).count 0 ∧ O N = ((V k).take N).count 1 := by
-  induction N with
-  | zero => simp [Z, O]
-  | succ N ih =>
-    have hN' : N < (V k).length := by omega
-    have hW : W N = (V k)[N] := by rw [W_eq k N hN', List.getD_eq_getElem _ _ hN']
-    obtain ⟨h1, h2⟩ := ih (by omega)
-    rw [Z_succ, O_succ, h1, h2, List.take_add_one, List.getElem?_eq_getElem hN',
-      List.count_append, List.count_append, hW]
-    constructor <;> simp [List.count_singleton]
-
-/-- D(N) = Z(N) - c O(N) is the deviation over the first N letters of W. -/
-noncomputable def D (N : ℕ) : ℝ := (Z N : ℝ) - cc * (O N : ℝ)
-
-lemma D_eq (k N : ℕ) (hN : N ≤ (V k).length) : D N = gL ((V k).take N) := by
-  obtain ⟨h1, h2⟩ := counts_eq k N hN
-  simp [D, gL, h1, h2]
-
-lemma O_add_Z (N : ℕ) : O N + Z N = N := by
-  induction N with
-  | zero => simp [O, Z]
-  | succ N ih =>
-    rw [O_succ, Z_succ]
-    have := W_le N
-    split_ifs <;> omega
-
-lemma D_triv (N : ℕ) : |D N| ≤ cc * N := by
-  obtain ⟨hc1, hc2⟩ := cc_bounds
-  have hs : ((O N : ℕ) : ℝ) + (Z N : ℝ) = N := by exact_mod_cast O_add_Z N
-  have hz : (0 : ℝ) ≤ Z N := Nat.cast_nonneg _
-  have ho : (0 : ℝ) ≤ O N := Nat.cast_nonneg _
-  unfold D
-  rw [abs_le]
-  constructor <;> nlinarith
+lemma stepD (uO ua ub uc ud ue lO la lb lc ld le t : ℝ)
+    (h : |lO * ua - la * uO| ≤ 14 * t ∧
+    |lO * ub - lb * uO| ≤ 9 * t ∧
+    |lO * uc - lc * uO| ≤ 7 * t ∧
+    |lO * ud - ld * uO| ≤ 26 * t ∧
+    |lO * ue - le * uO| ≤ 33 * t ∧
+    |la * ub - lb * ua| ≤ 29 * t ∧
+    |la * uc - lc * ua| ≤ 37 * t ∧
+    |la * ud - ld * ua| ≤ 13 * t ∧
+    |la * ue - le * ua| ≤ 6 * t ∧
+    |lb * uc - lc * ub| ≤ 33 * t ∧
+    |lb * ud - ld * ub| ≤ 53 * t ∧
+    |lb * ue - le * ub| ≤ 69 * t ∧
+    |lc * ud - ld * uc| ≤ 67 * t ∧
+    |lc * ue - le * uc| ≤ 87 * t ∧
+    |ld * ue - le * ud| ≤ 40 * t) :
+    |(la) * (uO + ub) - (lO + lb) * (ua)| ≤ 14 * (3.1 * t) ∧
+    |(la) * (uO + ud) - (lO + ld) * (ua)| ≤ 9 * (3.1 * t) ∧
+    |(la) * (uO + ue) - (lO + le) * (ua)| ≤ 7 * (3.1 * t) ∧
+    |(la) * (uO + ub + uc) - (lO + lb + lc) * (ua)| ≤ 26 * (3.1 * t) ∧
+    |(la) * (uO + ub + ub + ub) - (lO + lb + lb + lb) * (ua)| ≤ 33 * (3.1 * t) ∧
+    |(lO + lb) * (uO + ud) - (lO + ld) * (uO + ub)| ≤ 29 * (3.1 * t) ∧
+    |(lO + lb) * (uO + ue) - (lO + le) * (uO + ub)| ≤ 37 * (3.1 * t) ∧
+    |(lO + lb) * (uO + ub + uc) - (lO + lb + lc) * (uO + ub)| ≤ 13 * (3.1 * t) ∧
+    |(lO + lb) * (uO + ub + ub + ub) - (lO + lb + lb + lb) * (uO + ub)| ≤ 6 * (3.1 * t) ∧
+    |(lO + ld) * (uO + ue) - (lO + le) * (uO + ud)| ≤ 33 * (3.1 * t) ∧
+    |(lO + ld) * (uO + ub + uc) - (lO + lb + lc) * (uO + ud)| ≤ 53 * (3.1 * t) ∧
+    |(lO + ld) * (uO + ub + ub + ub) - (lO + lb + lb + lb) * (uO + ud)| ≤ 69 * (3.1 * t) ∧
+    |(lO + le) * (uO + ub + uc) - (lO + lb + lc) * (uO + ue)| ≤ 67 * (3.1 * t) ∧
+    |(lO + le) * (uO + ub + ub + ub) - (lO + lb + lb + lb) * (uO + ue)| ≤ 87 * (3.1 * t) ∧
+    |(lO + lb + lc) * (uO + ub + ub + ub) - (lO + lb + lb + lb) * (uO + ub + uc)| ≤ 40 * (3.1 * t) := by
+  simp only [abs_le] at h ⊢
+  obtain ⟨⟨h0, k0⟩, ⟨h1, k1⟩, ⟨h2, k2⟩, ⟨h3, k3⟩, ⟨h4, k4⟩, ⟨h5, k5⟩, ⟨h6, k6⟩, ⟨h7, k7⟩, ⟨h8, k8⟩, ⟨h9, k9⟩, ⟨h10, k10⟩, ⟨h11, k11⟩, ⟨h12, k12⟩, ⟨h13, k13⟩, ⟨h14, k14⟩⟩ := h
+  refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩⟩ <;> linarith only [h0, k0, h1, k1, h2, k2, h3, k3, h4, k4, h5, k5, h6, k6, h7, k7, h8, k8, h9, k9, h10, k10, h11, k11, h12, k12, h13, k13, h14, k14]
 
 
-lemma V4_length : (V 4).length = 560 := by decide +kernel
-
-lemma level (k₀ N : ℕ) (hN : (V k₀).length < N) :
-    ∃ J, 2 * k₀ + 1 ≤ J ∧ (iter J).length < N ∧
-      2 * lam ^ J < (N : ℝ) ∧ |D N| ≤ 18.3 * 1.39 ^ J := by
-  have hex : ∃ k, N ≤ (V k).length := ⟨N, by have := V_length N; omega⟩
-  classical
-  have hk : N ≤ (V (Nat.find hex)).length := Nat.find_spec hex
-  have hk5 : k₀ + 1 ≤ Nat.find hex := by
-    by_contra h
-    have := (V_prefix (show Nat.find hex ≤ k₀ by omega)).length_le
-    omega
-  have hmin : (V (Nat.find hex - 1)).length < N := by
-    have := Nat.find_min hex (show Nat.find hex - 1 < Nat.find hex by omega)
-    omega
-  have h2 : 2 * Nat.find hex + res = 2 * (Nat.find hex - 1) + res + 2 := by omega
-  have e : V (Nat.find hex) = iter (2 * (Nat.find hex - 1) + res) ++
-      flat (tau^[2 * (Nat.find hex - 1) + res] [4]) := by
-    rw [← iter_two, ← h2]
-    rfl
-  have e' : V (Nat.find hex - 1) = iter (2 * (Nat.find hex - 1) + res) := rfl
-  set J := 2 * (Nat.find hex - 1) + res with hJ
-  refine ⟨J, by simp [J, res]; omega, by rwa [← e'], ?_, ?_⟩
-  · have hl := iter_length_ge J
-    rw [e'] at hmin
-    have : ((iter J).length : ℝ) < N := by exact_mod_cast hmin
-    linarith
-  · rw [D_eq (Nat.find hex) N hk, e]
-    rw [e'] at hmin
-    rw [List.take_append, List.take_of_length_le hmin.le, gL_append]
-    obtain ⟨i, hi⟩ := flat_split (tau^[J] [4]) (tauIter_valid J _ (valid_single (by norm_num)))
-      (N - (iter J).length)
-    have hpre := prefix_bound J 4 (by norm_num) i
-    have hA := uA_bound J
-    have hu : gL (iter J) = u 0 J := by rw [iter_eq]; rfl
-    rw [hu]
-    have h1 := abs_add_le (u 0 J) (gL ((flat (tau^[J] [4])).take (N - (iter J).length)))
-    have h3 := abs_sub_abs_le_abs_sub (gL ((flat (tau^[J] [4])).take (N - (iter J).length)))
-      (g ((tau^[J] [4]).take i))
-    have hp : (1 : ℝ) ≤ 1.39 ^ J := one_le_pow₀ (by norm_num)
-    linarith
-
-/-- D(N)^4 <= 500000 N^3 for every N. -/
-lemma D_pow4 (N : ℕ) : D N ^ 4 ≤ 500000 * (N : ℝ) ^ 3 := by
-  obtain ⟨hc1, hc2⟩ := cc_bounds
-  have hN0 : (0 : ℝ) ≤ N := Nat.cast_nonneg _
-  have e4 : D N ^ 4 = (|D N| ^ 2) ^ 2 := by rw [sq_abs]; ring
-  rcases le_or_gt N 560 with h | h
-  · have h1 := D_triv N
-    have hN1 : (N : ℝ) ≤ 560 := by exact_mod_cast h
-    have h2 : |D N| ^ 2 ≤ (cc * N) ^ 2 := pow_le_pow_left₀ (abs_nonneg _) h1 2
-    have h3 : (|D N| ^ 2) ^ 2 ≤ ((cc * N) ^ 2) ^ 2 :=
-      pow_le_pow_left₀ (sq_nonneg _) h2 2
-    have h4 : ((cc * N) ^ 2) ^ 2 = cc ^ 4 * N * N ^ 3 := by ring
-    have h5 : cc ^ 4 ≤ 42 := by
-      have := pow_le_pow_left₀ (by linarith) hc2 4
-      norm_num at this
-      linarith
-    have h6 : cc ^ 4 * (N : ℝ) * N ^ 3 ≤ 42 * 560 * N ^ 3 := by
-      have hc4 : 0 ≤ cc ^ 4 := by positivity
-      have hN3 : (0 : ℝ) ≤ N ^ 3 := by positivity
-      have := mul_le_mul h5 hN1 hN0 (by norm_num)
-      nlinarith
-    rw [e4]
-    nlinarith
-  · obtain ⟨J, -, -, hNr, hD⟩ := level 4 N (by rwa [V4_length])
-    obtain ⟨hl1, hl2, -⟩ := lam_spec
-    obtain ⟨-, -, p3, -, -, -⟩ := lam_pows
-    have h2 : |D N| ^ 2 ≤ (18.3 * 1.39 ^ J) ^ 2 := pow_le_pow_left₀ (abs_nonneg _) hD 2
-    have h3 : (|D N| ^ 2) ^ 2 ≤ ((18.3 * 1.39 ^ J) ^ 2) ^ 2 :=
-      pow_le_pow_left₀ (sq_nonneg _) h2 2
-    have h4 : ((18.3 * (1.39 : ℝ) ^ J) ^ 2) ^ 2 = 18.3 ^ 4 * (1.39 ^ 4) ^ J := by
-      rw [← pow_mul, mul_pow, ← pow_mul, ← pow_mul, mul_comm J (2 * 2)]
-    have h5 : ((1.39 : ℝ) ^ 4) ^ J ≤ (lam ^ J) ^ 3 := by
-      rw [← pow_mul lam J 3, mul_comm J 3, pow_mul lam 3 J]
-      exact pow_le_pow_left₀ (by norm_num) (by norm_num; linarith) J
-    have h6 : (2 * lam ^ J) ^ 3 ≤ (N : ℝ) ^ 3 := pow_le_pow_left₀ (by positivity) hNr.le 3
-    have h7 : (0 : ℝ) ≤ (lam ^ J) ^ 3 := by positivity
-    rw [e4]
-    nlinarith
+lemma allD (n : ℕ) :
+    |ll n .O * uu n .a - ll n .a * uu n .O| ≤ 14 * 3.1 ^ n ∧
+    |ll n .O * uu n .b - ll n .b * uu n .O| ≤ 9 * 3.1 ^ n ∧
+    |ll n .O * uu n .c - ll n .c * uu n .O| ≤ 7 * 3.1 ^ n ∧
+    |ll n .O * uu n .d - ll n .d * uu n .O| ≤ 26 * 3.1 ^ n ∧
+    |ll n .O * uu n .e - ll n .e * uu n .O| ≤ 33 * 3.1 ^ n ∧
+    |ll n .a * uu n .b - ll n .b * uu n .a| ≤ 29 * 3.1 ^ n ∧
+    |ll n .a * uu n .c - ll n .c * uu n .a| ≤ 37 * 3.1 ^ n ∧
+    |ll n .a * uu n .d - ll n .d * uu n .a| ≤ 13 * 3.1 ^ n ∧
+    |ll n .a * uu n .e - ll n .e * uu n .a| ≤ 6 * 3.1 ^ n ∧
+    |ll n .b * uu n .c - ll n .c * uu n .b| ≤ 33 * 3.1 ^ n ∧
+    |ll n .b * uu n .d - ll n .d * uu n .b| ≤ 53 * 3.1 ^ n ∧
+    |ll n .b * uu n .e - ll n .e * uu n .b| ≤ 69 * 3.1 ^ n ∧
+    |ll n .c * uu n .d - ll n .d * uu n .c| ≤ 67 * 3.1 ^ n ∧
+    |ll n .c * uu n .e - ll n .e * uu n .c| ≤ 87 * 3.1 ^ n ∧
+    |ll n .d * uu n .e - ll n .e * uu n .d| ≤ 40 * 3.1 ^ n := by
+  induction n with
+  | zero => simp only [uu, ll, P, dec, dl]; norm_num
+  | succ n ih =>
+    have h := stepD _ _ _ _ _ _ _ _ _ _ _ _ _ ih
+    simp only [uuO, uua, uub, uuc, uud, uue, llO, lla, llb, llc, lld, lle, pow_succ, mul_comm ((3.1:ℝ) ^ n)]
+    exact h
 
 
-lemma ones_infinite : (setOf (fun i => W i = 1)).Infinite := by
-  obtain ⟨hc1, hc2⟩ := cc_bounds
-  apply Set.infinite_of_not_bddAbove
-  rintro ⟨B, hB⟩
-  have hconst : ∀ j, O (B + 1 + j) = O (B + 1) := by
-    intro j
-    induction j with
-    | zero => rfl
-    | succ j ih =>
-      have hno : ¬ W (B + 1 + j) = 1 := fun h => by
-        have := hB h
-        omega
-      rw [show B + 1 + (j + 1) = B + 1 + j + 1 by ring, O_succ, if_neg hno, ih, add_zero]
-  have h := D_pow4 (B + 1 + (8 * O (B + 1) + 8000001))
-  have hs := O_add_Z (B + 1 + (8 * O (B + 1) + 8000001))
-  rw [hconst] at hs
-  unfold D at h
-  rw [hconst] at h
-  have hZ : (Z (B + 1 + (8 * O (B + 1) + 8000001)) : ℝ) =
-      ((B + 1 + (8 * O (B + 1) + 8000001) : ℕ) : ℝ) - O (B + 1) := by
-    have : (O (B + 1) : ℝ) + Z (B + 1 + (8 * O (B + 1) + 8000001)) =
-        ((B + 1 + (8 * O (B + 1) + 8000001) : ℕ) : ℝ) := by exact_mod_cast hs
-    linarith
-  rw [hZ] at h
-  generalize hN : ((B + 1 + (8 * O (B + 1) + 8000001) : ℕ) : ℝ) = N at h
-  generalize ho : (O (B + 1) : ℝ) = o at h
-  have ho0 : 0 ≤ o := by rw [← ho]; exact Nat.cast_nonneg _
-  have hN' : N = (B : ℝ) + 1 + (8 * o + 8000001) := by
-    rw [← hN, ← ho]; push_cast; ring
-  have hB0 : (0 : ℝ) ≤ B := Nat.cast_nonneg _
-  have hP := mul_le_mul_of_nonneg_right hc2 ho0
-  have hbig : 8000000 < N := by rw [hN']; linarith
-  have hhalf : N / 2 ≤ N - o - cc * o := by rw [hN']; linarith
-  have hN0 : 0 ≤ N / 2 := by linarith
-  have h4 : (N / 2) ^ 4 ≤ (N - o - cc * o) ^ 4 := pow_le_pow_left₀ hN0 hhalf 4
-  have hN3 : 0 < N ^ 3 := by positivity
-  have e : N ^ 3 * (N / 16 - 500000) = (N / 2) ^ 4 - 500000 * N ^ 3 := by ring
-  have key : N ^ 3 * (N / 16 - 500000) ≤ 0 := by
-    rw [e]
-    clear hconst hs hZ hB hN hN' e ho
-    linarith
-  have hpos : 0 < N ^ 3 * (N / 16 - 500000) := mul_pos hN3 (by linarith)
-  linarith
+lemma val20 : uu 20 .O = 103444 ∧ uu 20 .a = 190795 ∧ uu 20 .b = 249067 ∧ uu 20 .c = 305566 ∧ uu 20 .d = 356217 ∧ uu 20 .e = 460469 ∧ ll 20 .O = 365213 ∧ ll 20 .a = 674454 ∧ ll 20 .b = 879724 ∧ ll 20 .c = 1079265 ∧ ll 20 .d = 1259131 ∧ ll 20 .e = 1627578 := by
+  have e0 : uu 0 .O = 1 ∧ uu 0 .a = 1 ∧ uu 0 .b = 1 ∧ uu 0 .c = 1 ∧ uu 0 .d = 1 ∧ uu 0 .e = 1 ∧ ll 0 .O = 1 ∧ ll 0 .a = 4 ∧ ll 0 .b = 4 ∧ ll 0 .c = 5 ∧ ll 0 .d = 7 ∧ ll 0 .e = 8 := by
+    simp only [uu, ll, P, dec, dl]; norm_num
+  have e1 : uu 1 .O = 1 ∧ uu 1 .a = 2 ∧ uu 1 .b = 2 ∧ uu 1 .c = 2 ∧ uu 1 .d = 3 ∧ uu 1 .e = 4 ∧ ll 1 .O = 4 ∧ ll 1 .a = 5 ∧ ll 1 .b = 8 ∧ ll 1 .c = 9 ∧ ll 1 .d = 10 ∧ ll 1 .e = 13 := by
+    obtain ⟨q0, q1, q2, q3, q4, q5, q6, q7, q8, q9, q10, q11⟩ := e0
+    exact ⟨(uuO 0).trans (by rw [q1]),
+      (uua 0).trans (by rw [q0, q2]; norm_num),
+      (uub 0).trans (by rw [q0, q4]; norm_num),
+      (uuc 0).trans (by rw [q0, q5]; norm_num),
+      (uud 0).trans (by rw [q0, q2, q3]; norm_num),
+      (uue 0).trans (by rw [q0, q2]; norm_num),
+      (llO 0).trans (by rw [q7]),
+      (lla 0).trans (by rw [q6, q8]; norm_num),
+      (llb 0).trans (by rw [q6, q10]; norm_num),
+      (llc 0).trans (by rw [q6, q11]; norm_num),
+      (lld 0).trans (by rw [q6, q8, q9]; norm_num),
+      (lle 0).trans (by rw [q6, q8]; norm_num)⟩
+  have e2 : uu 2 .O = 2 ∧ uu 2 .a = 3 ∧ uu 2 .b = 4 ∧ uu 2 .c = 5 ∧ uu 2 .d = 5 ∧ uu 2 .e = 7 ∧ ll 2 .O = 5 ∧ ll 2 .a = 12 ∧ ll 2 .b = 14 ∧ ll 2 .c = 17 ∧ ll 2 .d = 21 ∧ ll 2 .e = 28 := by
+    obtain ⟨q0, q1, q2, q3, q4, q5, q6, q7, q8, q9, q10, q11⟩ := e1
+    exact ⟨(uuO 1).trans (by rw [q1]),
+      (uua 1).trans (by rw [q0, q2]; norm_num),
+      (uub 1).trans (by rw [q0, q4]; norm_num),
+      (uuc 1).trans (by rw [q0, q5]; norm_num),
+      (uud 1).trans (by rw [q0, q2, q3]; norm_num),
+      (uue 1).trans (by rw [q0, q2]; norm_num),
+      (llO 1).trans (by rw [q7]),
+      (lla 1).trans (by rw [q6, q8]; norm_num),
+      (llb 1).trans (by rw [q6, q10]; norm_num),
+      (llc 1).trans (by rw [q6, q11]; norm_num),
+      (lld 1).trans (by rw [q6, q8, q9]; norm_num),
+      (lle 1).trans (by rw [q6, q8]; norm_num)⟩
+  have e3 : uu 3 .O = 3 ∧ uu 3 .a = 6 ∧ uu 3 .b = 7 ∧ uu 3 .c = 9 ∧ uu 3 .d = 11 ∧ uu 3 .e = 14 ∧ ll 3 .O = 12 ∧ ll 3 .a = 19 ∧ ll 3 .b = 26 ∧ ll 3 .c = 33 ∧ ll 3 .d = 36 ∧ ll 3 .e = 47 := by
+    obtain ⟨q0, q1, q2, q3, q4, q5, q6, q7, q8, q9, q10, q11⟩ := e2
+    exact ⟨(uuO 2).trans (by rw [q1]),
+      (uua 2).trans (by rw [q0, q2]; norm_num),
+      (uub 2).trans (by rw [q0, q4]; norm_num),
+      (uuc 2).trans (by rw [q0, q5]; norm_num),
+      (uud 2).trans (by rw [q0, q2, q3]; norm_num),
+      (uue 2).trans (by rw [q0, q2]; norm_num),
+      (llO 2).trans (by rw [q7]),
+      (lla 2).trans (by rw [q6, q8]; norm_num),
+      (llb 2).trans (by rw [q6, q10]; norm_num),
+      (llc 2).trans (by rw [q6, q11]; norm_num),
+      (lld 2).trans (by rw [q6, q8, q9]; norm_num),
+      (lle 2).trans (by rw [q6, q8]; norm_num)⟩
+  have e4 : uu 4 .O = 6 ∧ uu 4 .a = 10 ∧ uu 4 .b = 14 ∧ uu 4 .c = 17 ∧ uu 4 .d = 19 ∧ uu 4 .e = 24 ∧ ll 4 .O = 19 ∧ ll 4 .a = 38 ∧ ll 4 .b = 48 ∧ ll 4 .c = 59 ∧ ll 4 .d = 71 ∧ ll 4 .e = 90 := by
+    obtain ⟨q0, q1, q2, q3, q4, q5, q6, q7, q8, q9, q10, q11⟩ := e3
+    exact ⟨(uuO 3).trans (by rw [q1]),
+      (uua 3).trans (by rw [q0, q2]; norm_num),
+      (uub 3).trans (by rw [q0, q4]; norm_num),
+      (uuc 3).trans (by rw [q0, q5]; norm_num),
+      (uud 3).trans (by rw [q0, q2, q3]; norm_num),
+      (uue 3).trans (by rw [q0, q2]; norm_num),
+      (llO 3).trans (by rw [q7]),
+      (lla 3).trans (by rw [q6, q8]; norm_num),
+      (llb 3).trans (by rw [q6, q10]; norm_num),
+      (llc 3).trans (by rw [q6, q11]; norm_num),
+      (lld 3).trans (by rw [q6, q8, q9]; norm_num),
+      (lle 3).trans (by rw [q6, q8]; norm_num)⟩
+  have e5 : uu 5 .O = 10 ∧ uu 5 .a = 20 ∧ uu 5 .b = 25 ∧ uu 5 .c = 30 ∧ uu 5 .d = 37 ∧ uu 5 .e = 48 ∧ ll 5 .O = 38 ∧ ll 5 .a = 67 ∧ ll 5 .b = 90 ∧ ll 5 .c = 109 ∧ ll 5 .d = 126 ∧ ll 5 .e = 163 := by
+    obtain ⟨q0, q1, q2, q3, q4, q5, q6, q7, q8, q9, q10, q11⟩ := e4
+    exact ⟨(uuO 4).trans (by rw [q1]),
+      (uua 4).trans (by rw [q0, q2]; norm_num),
+      (uub 4).trans (by rw [q0, q4]; norm_num),
+      (uuc 4).trans (by rw [q0, q5]; norm_num),
+      (uud 4).trans (by rw [q0, q2, q3]; norm_num),
+      (uue 4).trans (by rw [q0, q2]; norm_num),
+      (llO 4).trans (by rw [q7]),
+      (lla 4).trans (by rw [q6, q8]; norm_num),
+      (llb 4).trans (by rw [q6, q10]; norm_num),
+      (llc 4).trans (by rw [q6, q11]; norm_num),
+      (lld 4).trans (by rw [q6, q8, q9]; norm_num),
+      (lle 4).trans (by rw [q6, q8]; norm_num)⟩
+  have e6 : uu 6 .O = 20 ∧ uu 6 .a = 35 ∧ uu 6 .b = 47 ∧ uu 6 .c = 58 ∧ uu 6 .d = 65 ∧ uu 6 .e = 85 ∧ ll 6 .O = 67 ∧ ll 6 .a = 128 ∧ ll 6 .b = 164 ∧ ll 6 .c = 201 ∧ ll 6 .d = 237 ∧ ll 6 .e = 308 := by
+    obtain ⟨q0, q1, q2, q3, q4, q5, q6, q7, q8, q9, q10, q11⟩ := e5
+    exact ⟨(uuO 5).trans (by rw [q1]),
+      (uua 5).trans (by rw [q0, q2]; norm_num),
+      (uub 5).trans (by rw [q0, q4]; norm_num),
+      (uuc 5).trans (by rw [q0, q5]; norm_num),
+      (uud 5).trans (by rw [q0, q2, q3]; norm_num),
+      (uue 5).trans (by rw [q0, q2]; norm_num),
+      (llO 5).trans (by rw [q7]),
+      (lla 5).trans (by rw [q6, q8]; norm_num),
+      (llb 5).trans (by rw [q6, q10]; norm_num),
+      (llc 5).trans (by rw [q6, q11]; norm_num),
+      (lld 5).trans (by rw [q6, q8, q9]; norm_num),
+      (lle 5).trans (by rw [q6, q8]; norm_num)⟩
+  have e7 : uu 7 .O = 35 ∧ uu 7 .a = 67 ∧ uu 7 .b = 85 ∧ uu 7 .c = 105 ∧ uu 7 .d = 125 ∧ uu 7 .e = 161 ∧ ll 7 .O = 128 ∧ ll 7 .a = 231 ∧ ll 7 .b = 304 ∧ ll 7 .c = 375 ∧ ll 7 .d = 432 ∧ ll 7 .e = 559 := by
+    obtain ⟨q0, q1, q2, q3, q4, q5, q6, q7, q8, q9, q10, q11⟩ := e6
+    exact ⟨(uuO 6).trans (by rw [q1]),
+      (uua 6).trans (by rw [q0, q2]; norm_num),
+      (uub 6).trans (by rw [q0, q4]; norm_num),
+      (uuc 6).trans (by rw [q0, q5]; norm_num),
+      (uud 6).trans (by rw [q0, q2, q3]; norm_num),
+      (uue 6).trans (by rw [q0, q2]; norm_num),
+      (llO 6).trans (by rw [q7]),
+      (lla 6).trans (by rw [q6, q8]; norm_num),
+      (llb 6).trans (by rw [q6, q10]; norm_num),
+      (llc 6).trans (by rw [q6, q11]; norm_num),
+      (lld 6).trans (by rw [q6, q8, q9]; norm_num),
+      (lle 6).trans (by rw [q6, q8]; norm_num)⟩
+  have e8 : uu 8 .O = 67 ∧ uu 8 .a = 120 ∧ uu 8 .b = 160 ∧ uu 8 .c = 196 ∧ uu 8 .d = 225 ∧ uu 8 .e = 290 ∧ ll 8 .O = 231 ∧ ll 8 .a = 432 ∧ ll 8 .b = 560 ∧ ll 8 .c = 687 ∧ ll 8 .d = 807 ∧ ll 8 .e = 1040 := by
+    obtain ⟨q0, q1, q2, q3, q4, q5, q6, q7, q8, q9, q10, q11⟩ := e7
+    exact ⟨(uuO 7).trans (by rw [q1]),
+      (uua 7).trans (by rw [q0, q2]; norm_num),
+      (uub 7).trans (by rw [q0, q4]; norm_num),
+      (uuc 7).trans (by rw [q0, q5]; norm_num),
+      (uud 7).trans (by rw [q0, q2, q3]; norm_num),
+      (uue 7).trans (by rw [q0, q2]; norm_num),
+      (llO 7).trans (by rw [q7]),
+      (lla 7).trans (by rw [q6, q8]; norm_num),
+      (llb 7).trans (by rw [q6, q10]; norm_num),
+      (llc 7).trans (by rw [q6, q11]; norm_num),
+      (lld 7).trans (by rw [q6, q8, q9]; norm_num),
+      (lle 7).trans (by rw [q6, q8]; norm_num)⟩
+  have e9 : uu 9 .O = 120 ∧ uu 9 .a = 227 ∧ uu 9 .b = 292 ∧ uu 9 .c = 357 ∧ uu 9 .d = 423 ∧ uu 9 .e = 547 ∧ ll 9 .O = 432 ∧ ll 9 .a = 791 ∧ ll 9 .b = 1038 ∧ ll 9 .c = 1271 ∧ ll 9 .d = 1478 ∧ ll 9 .e = 1911 := by
+    obtain ⟨q0, q1, q2, q3, q4, q5, q6, q7, q8, q9, q10, q11⟩ := e8
+    exact ⟨(uuO 8).trans (by rw [q1]),
+      (uua 8).trans (by rw [q0, q2]; norm_num),
+      (uub 8).trans (by rw [q0, q4]; norm_num),
+      (uuc 8).trans (by rw [q0, q5]; norm_num),
+      (uud 8).trans (by rw [q0, q2, q3]; norm_num),
+      (uue 8).trans (by rw [q0, q2]; norm_num),
+      (llO 8).trans (by rw [q7]),
+      (lla 8).trans (by rw [q6, q8]; norm_num),
+      (llb 8).trans (by rw [q6, q10]; norm_num),
+      (llc 8).trans (by rw [q6, q11]; norm_num),
+      (lld 8).trans (by rw [q6, q8, q9]; norm_num),
+      (lle 8).trans (by rw [q6, q8]; norm_num)⟩
+  have e10 : uu 10 .O = 227 ∧ uu 10 .a = 412 ∧ uu 10 .b = 543 ∧ uu 10 .c = 667 ∧ uu 10 .d = 769 ∧ uu 10 .e = 996 ∧ ll 10 .O = 791 ∧ ll 10 .a = 1470 ∧ ll 10 .b = 1910 ∧ ll 10 .c = 2343 ∧ ll 10 .d = 2741 ∧ ll 10 .e = 3546 := by
+    obtain ⟨q0, q1, q2, q3, q4, q5, q6, q7, q8, q9, q10, q11⟩ := e9
+    exact ⟨(uuO 9).trans (by rw [q1]),
+      (uua 9).trans (by rw [q0, q2]; norm_num),
+      (uub 9).trans (by rw [q0, q4]; norm_num),
+      (uuc 9).trans (by rw [q0, q5]; norm_num),
+      (uud 9).trans (by rw [q0, q2, q3]; norm_num),
+      (uue 9).trans (by rw [q0, q2]; norm_num),
+      (llO 9).trans (by rw [q7]),
+      (lla 9).trans (by rw [q6, q8]; norm_num),
+      (llb 9).trans (by rw [q6, q10]; norm_num),
+      (llc 9).trans (by rw [q6, q11]; norm_num),
+      (lld 9).trans (by rw [q6, q8, q9]; norm_num),
+      (lle 9).trans (by rw [q6, q8]; norm_num)⟩
+  have e11 : uu 11 .O = 412 ∧ uu 11 .a = 770 ∧ uu 11 .b = 996 ∧ uu 11 .c = 1223 ∧ uu 11 .d = 1437 ∧ uu 11 .e = 1856 ∧ ll 11 .O = 1470 ∧ ll 11 .a = 2701 ∧ ll 11 .b = 3532 ∧ ll 11 .c = 4337 ∧ ll 11 .d = 5044 ∧ ll 11 .e = 6521 := by
+    obtain ⟨q0, q1, q2, q3, q4, q5, q6, q7, q8, q9, q10, q11⟩ := e10
+    exact ⟨(uuO 10).trans (by rw [q1]),
+      (uua 10).trans (by rw [q0, q2]; norm_num),
+      (uub 10).trans (by rw [q0, q4]; norm_num),
+      (uuc 10).trans (by rw [q0, q5]; norm_num),
+      (uud 10).trans (by rw [q0, q2, q3]; norm_num),
+      (uue 10).trans (by rw [q0, q2]; norm_num),
+      (llO 10).trans (by rw [q7]),
+      (lla 10).trans (by rw [q6, q8]; norm_num),
+      (llb 10).trans (by rw [q6, q10]; norm_num),
+      (llc 10).trans (by rw [q6, q11]; norm_num),
+      (lld 10).trans (by rw [q6, q8, q9]; norm_num),
+      (lle 10).trans (by rw [q6, q8]; norm_num)⟩
+  have e12 : uu 12 .O = 770 ∧ uu 12 .a = 1408 ∧ uu 12 .b = 1849 ∧ uu 12 .c = 2268 ∧ uu 12 .d = 2631 ∧ uu 12 .e = 3400 ∧ ll 12 .O = 2701 ∧ ll 12 .a = 5002 ∧ ll 12 .b = 6514 ∧ ll 12 .c = 7991 ∧ ll 12 .d = 9339 ∧ ll 12 .e = 12066 := by
+    obtain ⟨q0, q1, q2, q3, q4, q5, q6, q7, q8, q9, q10, q11⟩ := e11
+    exact ⟨(uuO 11).trans (by rw [q1]),
+      (uua 11).trans (by rw [q0, q2]; norm_num),
+      (uub 11).trans (by rw [q0, q4]; norm_num),
+      (uuc 11).trans (by rw [q0, q5]; norm_num),
+      (uud 11).trans (by rw [q0, q2, q3]; norm_num),
+      (uue 11).trans (by rw [q0, q2]; norm_num),
+      (llO 11).trans (by rw [q7]),
+      (lla 11).trans (by rw [q6, q8]; norm_num),
+      (llb 11).trans (by rw [q6, q10]; norm_num),
+      (llc 11).trans (by rw [q6, q11]; norm_num),
+      (lld 11).trans (by rw [q6, q8, q9]; norm_num),
+      (lle 11).trans (by rw [q6, q8]; norm_num)⟩
+  have e13 : uu 13 .O = 1408 ∧ uu 13 .a = 2619 ∧ uu 13 .b = 3401 ∧ uu 13 .c = 4170 ∧ uu 13 .d = 4887 ∧ uu 13 .e = 6317 ∧ ll 13 .O = 5002 ∧ ll 13 .a = 9215 ∧ ll 13 .b = 12040 ∧ ll 13 .c = 14767 ∧ ll 13 .d = 17206 ∧ ll 13 .e = 22243 := by
+    obtain ⟨q0, q1, q2, q3, q4, q5, q6, q7, q8, q9, q10, q11⟩ := e12
+    exact ⟨(uuO 12).trans (by rw [q1]),
+      (uua 12).trans (by rw [q0, q2]; norm_num),
+      (uub 12).trans (by rw [q0, q4]; norm_num),
+      (uuc 12).trans (by rw [q0, q5]; norm_num),
+      (uud 12).trans (by rw [q0, q2, q3]; norm_num),
+      (uue 12).trans (by rw [q0, q2]; norm_num),
+      (llO 12).trans (by rw [q7]),
+      (lla 12).trans (by rw [q6, q8]; norm_num),
+      (llb 12).trans (by rw [q6, q10]; norm_num),
+      (llc 12).trans (by rw [q6, q11]; norm_num),
+      (lld 12).trans (by rw [q6, q8, q9]; norm_num),
+      (lle 12).trans (by rw [q6, q8]; norm_num)⟩
+  have e14 : uu 14 .O = 2619 ∧ uu 14 .a = 4809 ∧ uu 14 .b = 6295 ∧ uu 14 .c = 7725 ∧ uu 14 .d = 8979 ∧ uu 14 .e = 11611 ∧ ll 14 .O = 9215 ∧ ll 14 .a = 17042 ∧ ll 14 .b = 22208 ∧ ll 14 .c = 27245 ∧ ll 14 .d = 31809 ∧ ll 14 .e = 41122 := by
+    obtain ⟨q0, q1, q2, q3, q4, q5, q6, q7, q8, q9, q10, q11⟩ := e13
+    exact ⟨(uuO 13).trans (by rw [q1]),
+      (uua 13).trans (by rw [q0, q2]; norm_num),
+      (uub 13).trans (by rw [q0, q4]; norm_num),
+      (uuc 13).trans (by rw [q0, q5]; norm_num),
+      (uud 13).trans (by rw [q0, q2, q3]; norm_num),
+      (uue 13).trans (by rw [q0, q2]; norm_num),
+      (llO 13).trans (by rw [q7]),
+      (lla 13).trans (by rw [q6, q8]; norm_num),
+      (llb 13).trans (by rw [q6, q10]; norm_num),
+      (llc 13).trans (by rw [q6, q11]; norm_num),
+      (lld 13).trans (by rw [q6, q8, q9]; norm_num),
+      (lle 13).trans (by rw [q6, q8]; norm_num)⟩
+  have e15 : uu 15 .O = 4809 ∧ uu 15 .a = 8914 ∧ uu 15 .b = 11598 ∧ uu 15 .c = 14230 ∧ uu 15 .d = 16639 ∧ uu 15 .e = 21504 ∧ ll 15 .O = 17042 ∧ ll 15 .a = 31423 ∧ ll 15 .b = 41024 ∧ ll 15 .c = 50337 ∧ ll 15 .d = 58668 ∧ ll 15 .e = 75839 := by
+    obtain ⟨q0, q1, q2, q3, q4, q5, q6, q7, q8, q9, q10, q11⟩ := e14
+    exact ⟨(uuO 14).trans (by rw [q1]),
+      (uua 14).trans (by rw [q0, q2]; norm_num),
+      (uub 14).trans (by rw [q0, q4]; norm_num),
+      (uuc 14).trans (by rw [q0, q5]; norm_num),
+      (uud 14).trans (by rw [q0, q2, q3]; norm_num),
+      (uue 14).trans (by rw [q0, q2]; norm_num),
+      (llO 14).trans (by rw [q7]),
+      (lla 14).trans (by rw [q6, q8]; norm_num),
+      (llb 14).trans (by rw [q6, q10]; norm_num),
+      (llc 14).trans (by rw [q6, q11]; norm_num),
+      (lld 14).trans (by rw [q6, q8, q9]; norm_num),
+      (lle 14).trans (by rw [q6, q8]; norm_num)⟩
+  have e16 : uu 16 .O = 8914 ∧ uu 16 .a = 16407 ∧ uu 16 .b = 21448 ∧ uu 16 .c = 26313 ∧ uu 16 .d = 30637 ∧ uu 16 .e = 39603 ∧ ll 16 .O = 31423 ∧ ll 16 .a = 58066 ∧ ll 16 .b = 75710 ∧ ll 16 .c = 92881 ∧ ll 16 .d = 108403 ∧ ll 16 .e = 140114 := by
+    obtain ⟨q0, q1, q2, q3, q4, q5, q6, q7, q8, q9, q10, q11⟩ := e15
+    exact ⟨(uuO 15).trans (by rw [q1]),
+      (uua 15).trans (by rw [q0, q2]; norm_num),
+      (uub 15).trans (by rw [q0, q4]; norm_num),
+      (uuc 15).trans (by rw [q0, q5]; norm_num),
+      (uud 15).trans (by rw [q0, q2, q3]; norm_num),
+      (uue 15).trans (by rw [q0, q2]; norm_num),
+      (llO 15).trans (by rw [q7]),
+      (lla 15).trans (by rw [q6, q8]; norm_num),
+      (llb 15).trans (by rw [q6, q10]; norm_num),
+      (llc 15).trans (by rw [q6, q11]; norm_num),
+      (lld 15).trans (by rw [q6, q8, q9]; norm_num),
+      (lle 15).trans (by rw [q6, q8]; norm_num)⟩
+  have e17 : uu 17 .O = 16407 ∧ uu 17 .a = 30362 ∧ uu 17 .b = 39551 ∧ uu 17 .c = 48517 ∧ uu 17 .d = 56675 ∧ uu 17 .e = 73258 ∧ ll 17 .O = 58066 ∧ ll 17 .a = 107133 ∧ ll 17 .b = 139826 ∧ ll 17 .c = 171537 ∧ ll 17 .d = 200014 ∧ ll 17 .e = 258553 := by
+    obtain ⟨q0, q1, q2, q3, q4, q5, q6, q7, q8, q9, q10, q11⟩ := e16
+    exact ⟨(uuO 16).trans (by rw [q1]),
+      (uua 16).trans (by rw [q0, q2]; norm_num),
+      (uub 16).trans (by rw [q0, q4]; norm_num),
+      (uuc 16).trans (by rw [q0, q5]; norm_num),
+      (uud 16).trans (by rw [q0, q2, q3]; norm_num),
+      (uue 16).trans (by rw [q0, q2]; norm_num),
+      (llO 16).trans (by rw [q7]),
+      (lla 16).trans (by rw [q6, q8]; norm_num),
+      (llb 16).trans (by rw [q6, q10]; norm_num),
+      (llc 16).trans (by rw [q6, q11]; norm_num),
+      (lld 16).trans (by rw [q6, q8, q9]; norm_num),
+      (lle 16).trans (by rw [q6, q8]; norm_num)⟩
+  have e18 : uu 18 .O = 30362 ∧ uu 18 .a = 55958 ∧ uu 18 .b = 73082 ∧ uu 18 .c = 89665 ∧ uu 18 .d = 104475 ∧ uu 18 .e = 135060 ∧ ll 18 .O = 107133 ∧ ll 18 .a = 197892 ∧ ll 18 .b = 258080 ∧ ll 18 .c = 316619 ∧ ll 18 .d = 369429 ∧ ll 18 .e = 477544 := by
+    obtain ⟨q0, q1, q2, q3, q4, q5, q6, q7, q8, q9, q10, q11⟩ := e17
+    exact ⟨(uuO 17).trans (by rw [q1]),
+      (uua 17).trans (by rw [q0, q2]; norm_num),
+      (uub 17).trans (by rw [q0, q4]; norm_num),
+      (uuc 17).trans (by rw [q0, q5]; norm_num),
+      (uud 17).trans (by rw [q0, q2, q3]; norm_num),
+      (uue 17).trans (by rw [q0, q2]; norm_num),
+      (llO 17).trans (by rw [q7]),
+      (lla 17).trans (by rw [q6, q8]; norm_num),
+      (llb 17).trans (by rw [q6, q10]; norm_num),
+      (llc 17).trans (by rw [q6, q11]; norm_num),
+      (lld 17).trans (by rw [q6, q8, q9]; norm_num),
+      (lle 17).trans (by rw [q6, q8]; norm_num)⟩
+  have e19 : uu 19 .O = 55958 ∧ uu 19 .a = 103444 ∧ uu 19 .b = 134837 ∧ uu 19 .c = 165422 ∧ uu 19 .d = 193109 ∧ uu 19 .e = 249608 ∧ ll 19 .O = 197892 ∧ ll 19 .a = 365213 ∧ ll 19 .b = 476562 ∧ ll 19 .c = 584677 ∧ ll 19 .d = 681832 ∧ ll 19 .e = 881373 := by
+    obtain ⟨q0, q1, q2, q3, q4, q5, q6, q7, q8, q9, q10, q11⟩ := e18
+    exact ⟨(uuO 18).trans (by rw [q1]),
+      (uua 18).trans (by rw [q0, q2]; norm_num),
+      (uub 18).trans (by rw [q0, q4]; norm_num),
+      (uuc 18).trans (by rw [q0, q5]; norm_num),
+      (uud 18).trans (by rw [q0, q2, q3]; norm_num),
+      (uue 18).trans (by rw [q0, q2]; norm_num),
+      (llO 18).trans (by rw [q7]),
+      (lla 18).trans (by rw [q6, q8]; norm_num),
+      (llb 18).trans (by rw [q6, q10]; norm_num),
+      (llc 18).trans (by rw [q6, q11]; norm_num),
+      (lld 18).trans (by rw [q6, q8, q9]; norm_num),
+      (lle 18).trans (by rw [q6, q8]; norm_num)⟩
+  have e20 : uu 20 .O = 103444 ∧ uu 20 .a = 190795 ∧ uu 20 .b = 249067 ∧ uu 20 .c = 305566 ∧ uu 20 .d = 356217 ∧ uu 20 .e = 460469 ∧ ll 20 .O = 365213 ∧ ll 20 .a = 674454 ∧ ll 20 .b = 879724 ∧ ll 20 .c = 1079265 ∧ ll 20 .d = 1259131 ∧ ll 20 .e = 1627578 := by
+    obtain ⟨q0, q1, q2, q3, q4, q5, q6, q7, q8, q9, q10, q11⟩ := e19
+    exact ⟨(uuO 19).trans (by rw [q1]),
+      (uua 19).trans (by rw [q0, q2]; norm_num),
+      (uub 19).trans (by rw [q0, q4]; norm_num),
+      (uuc 19).trans (by rw [q0, q5]; norm_num),
+      (uud 19).trans (by rw [q0, q2, q3]; norm_num),
+      (uue 19).trans (by rw [q0, q2]; norm_num),
+      (llO 19).trans (by rw [q7]),
+      (lla 19).trans (by rw [q6, q8]; norm_num),
+      (llb 19).trans (by rw [q6, q10]; norm_num),
+      (llc 19).trans (by rw [q6, q11]; norm_num),
+      (lld 19).trans (by rw [q6, q8, q9]; norm_num),
+      (lle 19).trans (by rw [q6, q8]; norm_num)⟩
+  exact e20
 
-lemma a_spec (n : ℕ) (hn : 1 ≤ n) : O (a n) = n ∧ Z (a n) = a n - n := by
-  have hinf := ones_infinite
-  have hOp : O (Nat.nth (fun i => W i = 1) (n - 1)) = n - 1 :=
-    Nat.count_nth_of_infinite hinf (n - 1)
-  have hWp : W (Nat.nth (fun i => W i = 1) (n - 1)) = 1 := Nat.nth_mem_of_infinite hinf (n - 1)
-  have hO1 : O (a n) = n := by
-    unfold a
-    rw [O_succ, if_pos hWp, hOp]
-    omega
-  refine ⟨hO1, ?_⟩
-  have := O_add_Z (a n)
-  omega
 
-/-- At the n-th 1, a(n) - (1 + c) n = D(a n). -/
-lemma a_dev (n : ℕ) (hn : 1 ≤ n) : (a n : ℝ) - (1 + cc) * n = D (a n) := by
-  obtain ⟨hO, hZ⟩ := a_spec n hn
-  have hle : n ≤ a n := by have := O_add_Z (a n); omega
-  unfold D
-  rw [hZ, hO]
-  push_cast [hle]
-  ring
+lemma lowU (n : ℕ) : 5 * (1.8:ℝ) ^ n ≤ 22 * uu n .O ∧ 9 * (1.8:ℝ) ^ n ≤ 22 * uu n .a ∧
+    12 * (1.8:ℝ) ^ n ≤ 22 * uu n .b ∧ 15 * (1.8:ℝ) ^ n ≤ 22 * uu n .c ∧
+    17 * (1.8:ℝ) ^ n ≤ 22 * uu n .d ∧ 22 * (1.8:ℝ) ^ n ≤ 22 * uu n .e := by
+  induction n with
+  | zero => simp only [uu, P]; norm_num
+  | succ n ih =>
+    simp only [uuO, uua, uub, uuc, uud, uue, pow_succ]
+    have : 0 < (1.8:ℝ) ^ n := by positivity
+    obtain ⟨h1, h2, h3, h4, h5, h6⟩ := ih
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> linarith
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
-lemma V6_length : (V 6).length = 6514 := by decide_cbv
+lemma lowU' (n : ℕ) (x : X) : (5 / 22) * (1.8:ℝ) ^ n ≤ uu n x := by
+  have : 0 < (1.8:ℝ) ^ n := by positivity
+  obtain ⟨h1, h2, h3, h4, h5, h6⟩ := lowU n
+  cases x <;> linarith
 
-lemma pow_bound_large (J : ℕ) (hJ : 14 ≤ J) :
-    18.3 * 1.39 ^ J < 0.438 * lam ^ J := by
-  obtain ⟨hl1, hl2, -⟩ := lam_spec
-  induction J, hJ using Nat.le_induction with
+lemma uu_pos (n : ℕ) (x : X) : 0 < uu n x := lt_of_lt_of_le (by positivity) (lowU' n x)
+
+noncomputable def rr (n : ℕ) (x : X) : ℝ := ll n x / uu n x
+
+lemma window (n : ℕ) (hn : 20 ≤ n) : ∀ x, 3.53 * uu n x ≤ ll n x ∧ ll n x ≤ 3.539 * uu n x := by
+  induction n, hn using Nat.le_induction with
   | base =>
-    have : (1.846225 : ℝ) ^ 14 ≤ lam ^ 14 :=
-      pow_le_pow_left₀ (by norm_num) hl1 14
-    norm_num at this ⊢
+    obtain ⟨q0, q1, q2, q3, q4, q5, q6, q7, q8, q9, q10, q11⟩ := val20
+    intro x
+    cases x <;> simp only [q0, q1, q2, q3, q4, q5, q6, q7, q8, q9, q10, q11] <;> norm_num
+  | succ n _ ih =>
+    have h1 := ih .O
+    have h2 := ih .a
+    have h3 := ih .b
+    have h4 := ih .c
+    have h5 := ih .d
+    have h6 := ih .e
+    intro x
+    cases x <;> simp only [uuO, uua, uub, uuc, uud, uue, llO, lla, llb, llc, lld, lle] <;>
+      constructor <;> linarith
+
+lemma r_diff (n : ℕ) (x : X) : |rr n .O - rr n x| ≤ 660 * (3.1 / 3.24 : ℝ) ^ n := by
+  have h0 := uu_pos n .O
+  have h1 := uu_pos n x
+  have e : rr n .O - rr n x = (ll n .O * uu n x - ll n x * uu n .O) / (uu n .O * uu n x) := by
+    rw [rr, rr, div_sub_div _ _ h0.ne' h1.ne']; ring
+  have h31 : 0 < (3.1:ℝ) ^ n := by positivity
+  have hN : |ll n .O * uu n x - ll n x * uu n .O| ≤ 33 * 3.1 ^ n := by
+    obtain ⟨g1, g2, g3, g4, g5, -⟩ := allD n
+    cases x
+    · simp only [sub_self, abs_zero]; positivity
+    all_goals linarith
+  have hD : (25 / 484) * (3.24:ℝ) ^ n ≤ uu n .O * uu n x := by
+    have := mul_le_mul (lowU' n .O) (lowU' n x) (by positivity) h0.le
+    calc (25 / 484) * (3.24:ℝ) ^ n = (5 / 22) * (1.8:ℝ) ^ n * ((5 / 22) * (1.8:ℝ) ^ n) := by
+          rw [show (3.24:ℝ) = 1.8 * 1.8 by norm_num, mul_pow]; ring
+      _ ≤ _ := this
+  rw [e, abs_div, abs_of_pos (mul_pos h0 h1), div_le_iff₀ (mul_pos h0 h1), div_pow]
+  have h324 : 0 < (3.24:ℝ) ^ n := by positivity
+  calc _ ≤ 33 * (3.1:ℝ) ^ n := hN
+    _ ≤ 660 * (3.1 ^ n / 3.24 ^ n) * ((25 / 484) * (3.24:ℝ) ^ n) := by
+        have : 660 * ((3.1:ℝ) ^ n / 3.24 ^ n) * ((25 / 484) * (3.24:ℝ) ^ n)
+          = 660 * (25 / 484) * 3.1 ^ n := by field_simp
+        rw [this]; linarith
+    _ ≤ _ := by gcongr
+
+lemma lim_r : ∃ m : ℝ, 3.53 ≤ m ∧ m ≤ 3.539 ∧ ∀ x, Tendsto (fun n => rr n x) atTop (𝓝 m) := by
+  have hc : CauchySeq (fun n => rr n .O) := by
+    apply cauchySeq_of_le_geometric (3.1 / 3.24 : ℝ) 660 (by norm_num)
+    intro n
+    have : rr (n + 1) .O = rr n .a := by rw [rr, rr, uuO, llO]
+    rw [Real.dist_eq, this]
+    exact r_diff n .a
+  obtain ⟨m, hm⟩ := cauchySeq_tendsto_of_complete hc
+  refine ⟨m, ge_of_tendsto hm ?_, le_of_tendsto hm ?_, fun x => ?_⟩
+  · filter_upwards [eventually_ge_atTop 20] with n hn
+    rw [rr, le_div_iff₀ (uu_pos _ _)]; exact (window n hn _).1
+  · filter_upwards [eventually_ge_atTop 20] with n hn
+    rw [rr, div_le_iff₀ (uu_pos _ _)]; exact (window n hn _).2
+  · have h0 : Tendsto (fun n : ℕ => 660 * (3.1 / 3.24 : ℝ) ^ n) atTop (𝓝 0) := by
+      simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (r := (3.1 / 3.24 : ℝ))
+        (by norm_num) (by norm_num)).const_mul 660
+    have h1 := squeeze_zero_norm (fun n => by rw [Real.norm_eq_abs]; exact r_diff n x) h0
+    simpa using hm.sub h1
+
+/-! ### prefixes -/
+
+noncomputable def F (m : ℝ) (w : List X) : ℝ := (dec w).length - m * w.length
+
+lemma F_append (m : ℝ) (u v : List X) : F m (u ++ v) = F m u + F m v := by
+  simp only [F, dec_append, List.length_append, Nat.cast_add]; ring
+
+lemma F_triv (m : ℝ) (h0 : 0 ≤ m) (h8 : m ≤ 8) (w : List X) : |F m w| ≤ 8 * w.length := by
+  have h1 : ((dec w).length : ℝ) ≤ 8 * w.length := by exact_mod_cast (len_dec w).2
+  have h2 : (0:ℝ) ≤ (dec w).length := by positivity
+  have h3 : (0:ℝ) ≤ w.length := by positivity
+  have h4 := mul_le_mul_of_nonneg_right h8 h3
+  have h5 := mul_nonneg h0 h3
+  rw [abs_le, F]; constructor <;> linarith
+
+lemma F_blocks (m ε : ℝ) (h0 : 0 ≤ m) (h8 : m ≤ 8) (hε : 0 ≤ ε) (f : X → List X) (B : ℕ)
+    (h1 : ∀ x, |F m (f x)| ≤ ε * (f x).length) (h2 : ∀ x, (f x).length ≤ B) :
+    ∀ (w : List X) (k : ℕ), |F m ((w.flatMap f).take k)| ≤ ε * k + 8 * B := by
+  intro w
+  induction w with
+  | nil => intro k; simp [F]; positivity
+  | cons x w ih =>
+    intro k
+    rw [List.flatMap_cons, List.take_append]
+    rcases le_total k (f x).length with h | h
+    · rw [Nat.sub_eq_zero_of_le h, List.take_zero, List.append_nil]
+      have e1 := F_triv m h0 h8 ((f x).take k)
+      have e2 : (((f x).take k).length : ℝ) ≤ B := by
+        have := h2 x
+        have : ((f x).take k).length ≤ B := by rw [List.length_take]; omega
+        exact_mod_cast this
+      have : 0 ≤ ε * k := by positivity
+      linarith
+    · rw [List.take_of_length_le h, F_append]
+      have e1 := abs_add_le (F m (f x)) (F m ((w.flatMap f).take (k - (f x).length)))
+      have e2 := ih (k - (f x).length)
+      rw [Nat.cast_sub h] at e2
+      have := h1 x
+      linarith
+
+lemma len_P (n : ℕ) (x : X) : (P n x).length ≤ 4 ^ n := by
+  induction n generalizing x with
+  | zero => simp [P]
+  | succ n ih =>
+    have h1 := ih .O
+    have h2 := ih .a
+    have h3 := ih .b
+    have h4 := ih .c
+    have h5 := ih .d
+    have h6 := ih .e
+    rw [pow_succ]
+    cases x <;> simp [P, sig] <;> omega
+
+lemma len_flat (n : ℕ) (w : List X) : w.length ≤ (w.flatMap (P n)).length := by
+  induction n with
+  | zero => simp [P]
+  | succ n ih => rw [← Sub_flat]; exact ih.trans (len_Sub _)
+
+lemma a_bound {m : ℝ} (h0 : 0 ≤ m) (h8 : m ≤ 8)
+    (hm : ∀ x, Tendsto (fun n => rr n x) atTop (𝓝 m)) (ε : ℝ) (hε : 0 < ε) :
+    ∃ C : ℝ, ∀ k : ℕ, |((a (k + 1) : ℕ) : ℝ) - m * (k + 1)| ≤ ε * k + C := by
+  have h1 : ∀ x, ∀ᶠ n in atTop, |rr n x - m| ≤ ε := fun x => by
+    have := (Metric.tendsto_nhds.1 (hm x)) ε hε
+    filter_upwards [this] with n hn
+    rw [Real.dist_eq] at hn; exact hn.le
+  obtain ⟨N, hN⟩ := eventually_atTop.1 ((h1 .O).and ((h1 .a).and ((h1 .b).and ((h1 .c).and
+    ((h1 .d).and (h1 .e))))))
+  have h2 : ∀ x, |F m (P (2 * N) x)| ≤ ε * (P (2 * N) x).length := by
+    intro x
+    obtain ⟨g1, g2, g3, g4, g5, g6⟩ := hN (2 * N) (by omega)
+    have hx : |rr (2 * N) x - m| ≤ ε := by cases x <;> assumption
+    have hp := uu_pos (2 * N) x
+    have e : F m (P (2 * N) x) = (rr (2 * N) x - m) * uu (2 * N) x := by
+      rw [sub_mul, rr, div_mul_cancel₀ _ hp.ne']; rfl
+    rw [e, abs_mul, abs_of_pos hp]
+    exact mul_le_mul_of_nonneg_right hx hp.le
+  obtain ⟨u, hu⟩ := T_split N
+  refine ⟨8 * u.length + 8 * ((4 ^ (2 * N) : ℕ) : ℝ) + 1 + m, fun k => ?_⟩
+  obtain ⟨v, hv⟩ := hu (k + 1)
+  have hl := (len_T (k + 1)).trans (len_flat (2 * N) (T (k + 1)))
+  have hk : k < (T (k + 1 + N)).length := lt_of_lt_of_le (by omega) (len_T (k + 1 + N))
+  rw [a_eq _ k hk]
+  have hkl : (((T (k + 1 + N)).take k).length : ℝ) = k := by
+    rw [List.length_take, min_eq_left hk.le]
+  have key : |F m ((T (k + 1 + N)).take k)| ≤ 8 * u.length + (ε * k + 8 * ((4 ^ (2 * N) : ℕ) : ℝ)) := by
+    rw [hv, List.take_append, F_append, List.take_append_of_le_length (by omega)]
+    have e1 := F_triv m h0 h8 (u.take k)
+    have e2 := F_blocks m ε h0 h8 hε.le (P (2 * N)) _ h2 (len_P (2 * N)) (T (k + 1)) (k - u.length)
+    have e3 : ((u.take k).length : ℝ) ≤ u.length := by
+      have : (u.take k).length ≤ u.length := by rw [List.length_take]; omega
+      exact_mod_cast this
+    have e4 : ((k - u.length : ℕ) : ℝ) ≤ k := by exact_mod_cast Nat.sub_le _ _
+    have e5 := mul_le_mul_of_nonneg_left e4 hε.le
+    have e6 := abs_add_le (F m (u.take k))
+      (F m (((T (k + 1)).flatMap (P (2 * N))).take (k - u.length)))
     linarith
-  | succ J hJ ih =>
-    rw [pow_succ lam J, pow_succ (1.39 : ℝ) J]
-    have h := mul_le_mul_of_nonneg_left (show (1.39 : ℝ) ≤ lam by linarith)
-      (show 0 ≤ lam ^ J by positivity)
-    nlinarith
+  rw [F, hkl] at key
+  push_cast at key ⊢
+  rw [abs_le] at key ⊢
+  constructor <;> linarith [key.1, key.2]
 
-lemma D_fraction (N : ℕ) (hN : (V 6).length < N) : |D N| < 0.219 * N := by
-  obtain ⟨J, hJ, -, hNr, hD⟩ := level 6 N hN
-  rcases eq_or_lt_of_le hJ with h | h
-  · have hN' : (6514 : ℝ) < N := by
-      rw [V6_length] at hN
-      exact_mod_cast hN
-    rw [← h] at hD
-    norm_num at hD
-    linarith
-  · have hp := pow_bound_large J (by omega)
-    linarith
+lemma cap_sub (w : List X) : ∀ k, 2 * (dec ((Sub w ++ [X.O]).take k)).length ≤ 9 * k := by
+  induction w with
+  | nil => intro k; rcases k with _ | k <;> simp [dl]; omega
+  | cons x w ih =>
+    intro k
+    cases x
+    · rcases k with _ | k
+      · simp
+      · have := ih k
+        simp [sig, dl] at this ⊢; omega
+    · rcases k with _ | _ | k
+      · simp
+      · simp [sig, dl]
+      · have := ih k
+        simp [sig, dl] at this ⊢; omega
+    · rcases k with _ | _ | k
+      · simp
+      · simp [sig, dl]
+      · have := ih k
+        simp [sig, dl] at this ⊢; omega
+    · rcases k with _ | _ | k
+      · simp
+      · simp [sig, dl]
+      · have := ih k
+        simp [sig, dl] at this ⊢; omega
+    · rcases k with _ | _ | _ | k
+      · simp
+      · simp [sig, dl]
+      · simp [sig, dl]
+      · have := ih k
+        simp [sig, dl] at this ⊢; omega
+    · rcases k with _ | _ | _ | _ | k
+      · simp
+      · simp [sig, dl]
+      · simp [sig, dl]
+      · simp [sig, dl]
+      · have := ih k
+        simp [sig, dl] at this ⊢; omega
 
-def checkPositions : List ℕ → ℕ → ℕ → Bool
-  | [], _, _ => true
-  | x :: s, i, n =>
-    if x = 1 then decide (100 * (i + 1) < 453 * (n + 1)) &&
-      checkPositions s (i + 1) (n + 1)
-    else checkPositions s (i + 1) n
-
-lemma checkPositions_spec (s : List ℕ) (i n j : ℕ)
-    (h : checkPositions s i n = true) (hj : s.getD j 0 = 1) :
-    100 * (i + (j + 1)) < 453 * (n + (s.take (j + 1)).count 1) := by
-  induction s generalizing i n j with
-  | nil => simp at hj
-  | cons x s ih =>
-    by_cases hx : x = 1
-    · subst x
-      simp only [checkPositions, if_true, Bool.and_eq_true, decide_eq_true_eq] at h
-      cases j with
-      | zero => simpa [List.count_cons] using h.1
-      | succ j =>
-        have h' := ih (i + 1) (n + 1) j h.2 (by simpa using hj)
-        simp only [List.take_succ_cons, List.count_cons, beq_self_eq_true, if_true]
-        omega
-    · rw [checkPositions, if_neg hx] at h
-      cases j with
-      | zero => exact (hx (by simpa using hj)).elim
-      | succ j =>
-        have h' := ih (i + 1) n j h (by simpa using hj)
-        simp only [List.take_succ_cons, List.count_cons]
-        have hb : (x == 1) = false := by simpa using hx
-        simp only [hb, if_false, add_zero]
-        omega
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 4000000 in
-lemma checkV6 : checkPositions (V 6) 0 0 = true := by decide_cbv
-
-lemma a_upper (n : ℕ) (hn : 1 ≤ n) : (a n : ℝ) < 4.53 * n := by
-  obtain ⟨hO, hZ⟩ := a_spec n hn
-  obtain ⟨hc1, hc2⟩ := cc_bounds
-  have hn0 : (0 : ℝ) ≤ n := by positivity
-  rcases le_or_gt (a n) (V 6).length with h | h
-  · let j := Nat.nth (fun i => W i = 1) (n - 1)
-    have e : a n = j + 1 := rfl
-    have hj : j < (V 6).length := by omega
-    have hW : (V 6).getD j 0 = 1 :=
-      (W_eq 6 j hj).symm.trans (Nat.nth_mem_of_infinite ones_infinite (n - 1))
-    have hcheck := checkPositions_spec (V 6) 0 0 j checkV6 hW
-    have hcount := (counts_eq 6 (a n) h).2
-    rw [hO, e] at hcount
-    simp only [zero_add] at hcheck
-    rw [← hcount, ← e] at hcheck
-    have hr : (100 : ℝ) * a n < 453 * n := by exact_mod_cast hcheck
-    linarith
-  · have hr := (abs_lt.mp (D_fraction (a n) h)).2
-    rw [← a_dev n hn] at hr
-    linarith only [hr, mul_le_mul_of_nonneg_right hc2 hn0]
-
-lemma a_tendsto : Tendsto (fun n : ℕ => (a n : ℝ) / n) atTop (𝓝 (1 + cc)) := by
-  rw [tendsto_iff_norm_sub_tendsto_zero]
-  have hlim0 : Tendsto (fun n : ℕ => Real.sqrt (Real.sqrt (100000000 / n))) atTop (𝓝 0) := by
-    have := ((tendsto_const_div_atTop_nhds_zero_nat (100000000 : ℝ)).sqrt).sqrt
-    simpa using this
-  refine squeeze_zero' (Eventually.of_forall fun n => norm_nonneg _) ?_ hlim0
-  filter_upwards [eventually_ge_atTop 1] with n hn
-  have hnpos : (0 : ℝ) < n := by exact_mod_cast hn
-  have ha5 : (a n : ℝ) ≤ 5 * n := by linarith [a_upper n hn]
-  have hA0 : (0 : ℝ) ≤ a n := Nat.cast_nonneg _
-  have hsq := D_pow4 (a n)
-  have hdev := a_dev n hn
-  rw [Real.norm_eq_abs]
-  apply Real.abs_le_sqrt
-  have h4 : (((a n : ℝ) / n - (1 + cc)) ^ 2) ^ 2 ≤ 100000000 / n := by
-    have e : (a n : ℝ) / n - (1 + cc) = D (a n) / n := by
-      rw [eq_div_iff hnpos.ne', sub_mul, div_mul_cancel₀ (a n : ℝ) hnpos.ne']
-      exact hdev
-    have key : (((a n : ℝ) / n - (1 + cc)) ^ 2) ^ 2 = D (a n) ^ 4 / n ^ 4 := by
-      rw [e]
-      ring
-    rw [key, div_le_div_iff₀ (by positivity) hnpos]
-    have hA3 : (a n : ℝ) ^ 3 ≤ (5 * n) ^ 3 := pow_le_pow_left₀ hA0 ha5 3
-    have h5 : D (a n) ^ 4 ≤ 500000 * (5 * n) ^ 3 := by nlinarith
-    have h6 := mul_le_mul_of_nonneg_right h5 hnpos.le
-    have hn4 : (0 : ℝ) ≤ (n : ℝ) ^ 4 := by positivity
-    nlinarith
-  have h2 : |((a n : ℝ) / n - (1 + cc)) ^ 2| ≤ Real.sqrt (100000000 / n) :=
-    Real.abs_le_sqrt h4
-  rwa [abs_of_nonneg (sq_nonneg _)] at h2
-
-end OMA.P_oeis_a288928_c2
-
-open OMA.P_oeis_a288928_c2
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a288928_c2.main := by
-  obtain ⟨hc1, hc2⟩ := cc_bounds
-  refine ⟨1 + cc, ⟨by linarith, by linarith⟩, a_tendsto, ?_⟩
-  intro n hn
-  have hnpos : (0 : ℝ) < n := by exact_mod_cast hn
-  have hu := (div_lt_iff₀ hnpos).2 (a_upper n hn)
-  have hlo : n ≤ a n := by
-    have hO := (a_spec n hn).1
-    have hs := O_add_Z (a n)
+lemma a_cap (k : ℕ) : 2 * a (k + 1) ≤ 9 * (k + 1) := by
+  rw [a_eq (k + 1) k (lt_of_lt_of_le (by omega) (len_T (k + 1))), T_eq]
+  rcases k with _ | k
+  · simp
+  · have := cap_sub (Sub (T (k + 1)) ++ [.O]) k
+    simp only [List.take_succ_cons, dec_cons, List.length_append, dl, List.length_cons,
+      List.length_nil]
     omega
-  have hd : (1 : ℝ) ≤ (a n : ℝ) / n := by
-    apply (le_div_iff₀ hnpos).2
-    simpa using (show (n : ℝ) ≤ a n by exact_mod_cast hlo)
-  exact ⟨by linarith, by linarith⟩
+
+end OMA_Aux_288928
+
+open Filter Topology OMA.S_oeis_a288928_c2 OMA_Aux_288928 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a288928_c2.main := by
+  obtain ⟨m, hm1, hm2, hm⟩ := lim_r
+  have h0 : 0 ≤ m := by linarith
+  have h8 : m ≤ 8 := by linarith
+  refine ⟨m, ⟨hm1, by linarith⟩, ?_, ?_⟩
+  · rw [Metric.tendsto_atTop]
+    intro ε hε
+    obtain ⟨C, hC⟩ := a_bound h0 h8 hm (ε / 2) (by positivity)
+    obtain ⟨N, hN⟩ := exists_nat_gt (2 * |C| / ε)
+    refine ⟨N + 1, fun n hn => ?_⟩
+    obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
+    have h1 := hC k
+    have hk : (N : ℝ) ≤ k := by exact_mod_cast (by omega : N ≤ k)
+    have hp : (0:ℝ) < ((k + 1 : ℕ) : ℝ) := by positivity
+    have e : ((a (k + 1) : ℕ) : ℝ) / ((k + 1 : ℕ) : ℝ) - m
+        = (((a (k + 1) : ℕ) : ℝ) - m * (k + 1)) / ((k + 1 : ℕ) : ℝ) := by
+      rw [sub_div]; push_cast
+      rw [mul_div_assoc, div_self (by positivity), mul_one]
+    rw [Real.dist_eq, e, abs_div, abs_of_pos hp, div_lt_iff₀ hp]
+    have h2 : 2 * |C| < N * ε := (div_lt_iff₀ hε).1 hN
+    have h3 := mul_le_mul_of_nonneg_right hk hε.le
+    have h4 := le_abs_self C
+    push_cast
+    nlinarith
+  · intro n hn
+    obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
+    have hp : (0:ℝ) < ((k + 1 : ℕ) : ℝ) := by positivity
+    have h1 : 2 * ((a (k + 1) : ℕ) : ℝ) ≤ 9 * ((k + 1 : ℕ) : ℝ) := by exact_mod_cast a_cap k
+    have h2 : ((k + 1 : ℕ) : ℝ) ≤ ((a (k + 1) : ℕ) : ℝ) := by
+      have hl := lt_of_lt_of_le (Nat.lt_succ_self k) (len_T (k + 1))
+      have := (len_dec ((T (k + 1)).take k)).1
+      rw [List.length_take, min_eq_left hl.le] at this
+      rw [a_eq (k + 1) k hl]
+      exact_mod_cast Nat.succ_le_succ this
+    have h3 : ((a (k + 1) : ℕ) : ℝ) / ((k + 1 : ℕ) : ℝ) ≤ 9 / 2 := by
+      rw [div_le_iff₀ hp]; linarith
+    have h4 : 1 ≤ ((a (k + 1) : ℕ) : ℝ) / ((k + 1 : ℕ) : ℝ) := by
+      rw [le_div_iff₀ hp]; linarith
+    constructor <;> linarith
