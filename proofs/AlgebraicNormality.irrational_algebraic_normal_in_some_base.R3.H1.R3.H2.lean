@@ -1,0 +1,5 @@
+import OMAReductions.R_AlgebraicNormality_irrational_algebraic_normal_in_some_base_R3_H1_R3
+
+theorem OMA.solution : OMA.R_AlgebraicNormality_irrational_algebraic_normal_in_some_base_R3_H1_R3.H2 := by
+  unfold OMA.R_AlgebraicNormality_irrational_algebraic_normal_in_some_base_R3_H1_R3.H2
+  norm_num
