@@ -9713,6 +9713,17 @@
     "mradon1337",
     "mrmario2202"
    ]
+  },
+  "mo-58152": {
+   "reason": "Community review (issue 275618): The MathOverflow post https://mathoverflow.net/questions/58152 asks: \"Suppose that a manifold has some exotic structures,and is parallelizable with respect to one of them ,is that manifold also parallelizable with respect to other smooth structures?\" `statements/mo-58152.lean` faithfully formalizes this affirmative claim for all Hausdorff, second-countable, finite-dimensional smooth manifolds without boundary (with no compactness assumption, matching the source). This is already settled in the negative by John Milnor's classical work on microbundles: *Microbundles and Differentiable Structures* (Princeton lecture notes, 1961, Corollary 6.4) and *Microbundles, Part I*, *Topology* 3, Suppl. 1 (1964), 53-80, Section 9, which constructs smooth open manifolds (homeomorphic to open subsets of Euclidean space, hence smoothly parallelizable in their standard smooth structure) that carry a homeomorphic, non-diffeomorphic smooth structure with a nonzero integral Pontryagin class, and therefore are not parallelizable (not even stably parallelizable). The identical question (also motivated by https://mathoverflow.net/questions/58131 on Milnor's exotic 7-spheres) is explicitly answered (score 1…",
+   "source": "https://mathoverflow.net/questions/58152",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/275618",
+   "date": "2027-01-03",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "mradon1337",
+    "mrmario2202"
+   ]
   }
  }
 }
