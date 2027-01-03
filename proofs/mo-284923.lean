@@ -1,71 +1,26 @@
 import OMAStatements.S_mo_284923
-
-namespace OMA.S_mo_284923
-
-variable {B I : ℤ → Type*}
-  [∀ n, AddCommGroup (B n)] [∀ n, AddCommGroup (I n)]
-  [∀ n, Module ℚ (B n)] [∀ n, Module ℚ (I n)]
-
-private theorem total_square (D : SplitDifferential B I) (n : ℤ) (x : B n × I n) :
-    D.total (n + 1) (D.total n x) = 0 := by
-  apply Prod.ext
-  · exact D.quotient_sq n x.1
-  · change D.twisting (n + 1) (D.quotient n x.1) +
-      D.ideal (n + 1) (D.twisting n x.1 + D.ideal n x.2) = 0
-    rw [map_add, ← add_assoc, D.twisting_sq, D.ideal_sq, zero_add]
-
-private theorem pageCycle_zero (D : SplitDifferential B I) (m r p n : ℤ) :
-    PageCycle D m r p n 0 := by
-  simp [PageCycle, InFiltration, SplitDifferential.total]
-
-private theorem vanishes_of_correction (D : SplitDifferential B I) {m r : ℤ}
-    (hm : 2 ≤ m) (hr : 2 ≤ r) (hc : r = m → CorrectionCriterion D) :
-    PageDifferentialVanishes D m r := by
-  intro p n x hx
-  by_cases hout : m < p + r
-  · have hzero : D.total n x = 0 := Prod.ext (hx.2.1 (by omega)) (hx.2.2 hout)
-    exact ⟨0, 0, pageCycle_zero D m _ _ _, pageCycle_zero D m _ _ _,
-      by
-        rw [hzero, zero_add]
-        apply Prod.ext <;> simp [SplitDifferential.total]⟩
-  by_cases hp : p = 0
-  · subst p
-    have hb : D.quotient n x.1 = 0 := hx.2.1 (by omega)
-    by_cases he : r = m
-    · obtain ⟨i, hi⟩ := hc he n x.1 hb
-      refine ⟨0, (0, i + x.2), pageCycle_zero D m _ _ _, ?_, ?_⟩
-      · exact ⟨⟨fun _ => rfl, fun _ => by omega⟩,
-          ⟨fun _ => map_zero _, fun _ => by omega⟩⟩
-      · simp [SplitDifferential.total, hb, map_add, hi]
-    · refine ⟨D.total n x, 0, ⟨?_, ?_⟩, pageCycle_zero D m _ _ _, ?_⟩
-      · exact ⟨fun _ => hb, fun _ => by omega⟩
-      · simp [total_square, InFiltration]
-      · simp [SplitDifferential.total]
-  · have hstep : InFiltration m (p + 1) x :=
-      ⟨fun hp' => hx.1.1 (by omega), fun hm' => hx.1.2 (by omega)⟩
-    refine ⟨0, x, pageCycle_zero D m _ _ _, ⟨hstep, ?_⟩, by simp⟩
-    simpa only [show p + 1 + (r - 1) = p + r by omega] using hx.2
-
-private theorem correction_of_vanishes (D : SplitDifferential B I) {m : ℤ} (hm : 2 ≤ m)
-    (h : PageDifferentialVanishes D m m) : CorrectionCriterion D := by
-  intro n b hb
-  have hx : PageCycle D m m 0 n (b, 0) := by
-    simp [PageCycle, InFiltration, SplitDifferential.total, hb]
-  obtain ⟨u, v, hu, hv, huv⟩ := h 0 n (b, 0) hx
-  have hu0 : u = 0 := Prod.ext (hu.1.1 (by omega)) (hu.1.2 (by omega))
-  have hv0 : v.1 = 0 := hv.1.1 (by omega)
-  refine ⟨v.2, ?_⟩
-  have hs := congrArg Prod.snd huv
-  simpa [SplitDifferential.total, hu0, hv0] using hs.symm
-
-end OMA.S_mo_284923
+open OMA.S_mo_284923
 
 theorem OMA.solution : type_of% @OMA.S_mo_284923.main := by
   intro B I _ _ _ _ D m hm
-  refine ⟨⟨?_, ?_⟩, ?_⟩
-  · intro h
-    exact OMA.S_mo_284923.correction_of_vanishes D hm (h m hm)
-  · intro h r hr
-    exact OMA.S_mo_284923.vanishes_of_correction D hm hr (fun _ => h)
-  · intro r hr
-    exact OMA.S_mo_284923.vanishes_of_correction D hm (by omega) (by omega)
+  have p0 (r p n : ℤ) : PageCycle D m r p n 0 := by simp [PageCycle, InFiltration, SplitDifferential.total]
+  have van {r : ℤ} (hr : 2 ≤ r) (hc : r = m → CorrectionCriterion D) : PageDifferentialVanishes D m r := fun p n x hx => by
+    by_cases hout : m < p + r
+    · have hz : D.total n x = 0 := Prod.ext (hx.2.1 (by omega)) (hx.2.2 hout)
+      exact ⟨0, 0, p0 _ _ _, p0 _ _ _, by rw [hz, zero_add]; exact Prod.ext (by simp [SplitDifferential.total]) (by simp [SplitDifferential.total])⟩
+    by_cases hp : p = 0
+    · subst p; have hb : D.quotient n x.1 = 0 := hx.2.1 (by omega)
+      by_cases he : r = m
+      · obtain ⟨i, hi⟩ := hc he n x.1 hb
+        exact ⟨0, (0, i + x.2), p0 _ _ _, ⟨⟨fun _ => rfl, fun _ => by omega⟩, ⟨fun _ => map_zero _, fun _ => by omega⟩⟩,
+          by simp [SplitDifferential.total, hb, map_add, hi]⟩
+      · have tsq : D.total (n + 1) (D.total n x) = 0 := Prod.ext (D.quotient_sq n x.1) <| by
+          change D.twisting (n + 1) (D.quotient n x.1) + D.ideal (n + 1) (D.twisting n x.1 + D.ideal n x.2) = 0
+          rw [map_add, ← add_assoc, D.twisting_sq, D.ideal_sq, zero_add]
+        exact ⟨D.total n x, 0, ⟨⟨fun _ => hb, fun _ => by omega⟩, by simp [tsq, InFiltration]⟩, p0 _ _ _, by simp [SplitDifferential.total]⟩
+    · exact ⟨0, x, p0 _ _ _, ⟨⟨fun _ => hx.1.1 (by omega), fun _ => hx.1.2 (by omega)⟩,
+        by simpa only [show p + 1 + (r - 1) = p + r by omega] using hx.2⟩, by simp⟩
+  refine ⟨⟨fun h n b hb => ?_, fun h r hr => van hr fun _ => h⟩, fun r hr => van (by omega) (by omega)⟩
+  obtain ⟨u, v, hu, hv, huv⟩ := h m hm 0 n (b, 0) (by simp [PageCycle, InFiltration, SplitDifferential.total, hb])
+  have hu0 : u = 0 := Prod.ext (hu.1.1 (by omega)) (hu.1.2 (by omega))
+  exact ⟨v.2, by simpa [SplitDifferential.total, hu0, hv.1.1 (by omega)] using (congrArg Prod.snd huv).symm⟩
