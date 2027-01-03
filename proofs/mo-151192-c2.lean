@@ -1,145 +1,92 @@
 import OMAStatements.S_mo_151192_c2
 
-open Finset
 namespace OMA.S_mo_151192_c2
+open Finset
 
 variable {k N s : ℕ} {p q : Profile k}
 
 /- 一个向量可以由单叶树和二元合并得到。先证明递推保留所有极小向量。 -/
 inductive Built (k : ℕ) : Profile k → Prop
   | leaf : Built k (tip k)
-  | node {p q : Profile k} : Built k p → Built k q → Built k (fork p q)
+  | node {a b} : Built k a → Built k b → Built k (fork a b)
 
-lemma at_fin (p : Profile k) (i : Fin (k+1)) : countAt p i.val = p.1 i := by
-  simp [countAt, Nat.le_of_lt_succ i.isLt]
+lemma at_fin (p : Profile k) (i : Fin (k+1)) : countAt p i = p.1 i := dif_pos i.is_le
 
-lemma at_tip {i : ℕ} (hi : i ≤ k) : countAt (tip k) i = 1 := by
-  simp [countAt, hi, tip]
+lemma at_tip {i : ℕ} (hi : i ≤ k) : countAt (tip k) i = 1 := dif_pos hi
 
-lemma at_zero (p q : Profile k) : countAt (fork p q) 0 = 0 := by
-  simp [countAt, fork]
+lemma at_zero (p q : Profile k) : countAt (fork p q) 0 = 0 := dif_pos k.zero_le
 
 lemma at_next {i : ℕ} (hi : i+1 ≤ k) (p q : Profile k) :
-    countAt (fork p q) (i+1) = countAt p i + countAt q i := by
-  simp [countAt, hi, fork, show i ≤ k by omega]
+    countAt (fork p q) (i+1) = countAt p i + countAt q i := dif_pos hi
 
-lemma increasing (hp : Built k p) {i j : ℕ} (h : i ≤ j) (hj : j ≤ k) :
-    countAt p i ≤ countAt p j := by
-  induction hp generalizing i j with
-  | leaf => rw [at_tip (h.trans hj), at_tip hj]
+lemma increasing (hp : Built k p) (i : ℕ) (h : i < k) : countAt p i ≤ countAt p (i+1) := by
+  induction hp generalizing i with
+  | leaf => rw [at_tip h.le, at_tip h]
   | node _ _ L R =>
-    cases i with
-    | zero => rw [at_zero]; exact Nat.zero_le _
-    | succ i =>
-      cases j with
-      | zero => omega
-      | succ j =>
-        rw [at_next (h.trans hj), at_next hj]
-        exact Nat.add_le_add (L (i := i) (j := j) (by omega) (by omega))
-          (R (i := i) (j := j) (by omega) (by omega))
+    cases i
+    · simp [at_zero]
+    · rw [at_next h.le, at_next h]
+      exact add_le_add (L _ (by omega)) (R _ (by omega))
 
-lemma bounds (hp : Built k p) :
-    (∀ i ≤ k, countAt p i ≤ 2^i) ∧ p.2 ≤ 2^(k+1) := by
+lemma bounds (hp : Built k p) : (∀ i ≤ k, countAt p i ≤ 2^i) ∧ p.2 ≤ 2^(k+1) := by
   induction hp with
-  | leaf =>
-    constructor
-    · intro i hi
-      rw [at_tip hi]
-      exact Nat.succ_le_of_lt (by positivity)
-    · change 1 ≤ 2^(k+1)
-      exact Nat.succ_le_of_lt (by positivity)
-  | @node p q _ _ L R =>
-    constructor
-    · intro i hi
-      cases i with
-      | zero => rw [at_zero]; exact Nat.zero_le _
-      | succ i =>
-        rw [at_next hi, pow_succ, Nat.mul_two]
-        exact Nat.add_le_add (L.1 i (by omega)) (R.1 i (by omega))
-    · exact max_le (max_le L.2 R.2) (by
-        rw [pow_succ, Nat.mul_two]
-        exact Nat.add_le_add (L.1 k le_rfl) (R.1 k le_rfl))
+  | leaf => exact ⟨fun i hi => (at_tip hi).trans_le Nat.one_le_two_pow, Nat.one_le_two_pow⟩
+  | node _ _ L R =>
+    have := L.1 k le_rfl
+    have := R.1 k le_rfl
+    refine ⟨?_, max_le (max_le L.2 R.2) (by rw [pow_succ]; omega)⟩
+    rintro (_|i) hi
+    · simp [at_zero]
+    · have := L.1 i (by omega)
+      have := R.1 i (by omega)
+      rw [at_next hi, pow_succ]
+      omega
 
 def Sound (S : Finset (Profile k)) := ∀ p ∈ S, Built k p
-
-lemma size_bound {S : Finset (Profile k)} (h : Sound S) :
-    S.card ≤ (2^(k+1)+1)^(k+2) := by
-  let D := range (2^(k+1)+1)
-  let B := Fintype.piFinset (fun _ : Fin (k+1) => D) ×ˢ D
-  have sub : S ⊆ B := by
-    intro p hp
-    obtain ⟨f,g⟩ := bounds (h p hp)
-    refine mem_product.mpr ⟨Fintype.mem_piFinset.mpr ?_, mem_range.mpr (by omega)⟩
-    intro i
-    unfold D; rw [mem_range, ← at_fin]
-    exact Nat.lt_succ_of_le ((f i (by omega)).trans
-      (Nat.pow_le_pow_right (by decide) (by omega)))
-  calc
-    S.card ≤ B.card := card_le_card sub
-    _ = _ := by simp [B, D, Fintype.card_piFinset, pow_succ]
-
-lemma expand_sub (S : Finset (Profile k)) : S ⊆ expand S :=
-  subset_union_left
-
-lemma expand_sound {S : Finset (Profile k)} (h : Sound S) : Sound (expand S) := by
-  intro r hr
-  rcases mem_union.mp hr with hr | hr
-  · exact h r hr
-  obtain ⟨⟨p,q⟩, hm, rfl⟩ := mem_image.mp hr
-  obtain ⟨hp,hq⟩ := mem_product.mp hm
-  exact .node (h p (mem_filter.mp hp).1) (h q (mem_filter.mp hq).1)
 
 lemma saturated (n : ℕ) (S : Finset (Profile k)) (h : Sound S)
     (hn : (2^(k+1)+1)^(k+2) < n + S.card) :
     S ⊆ closure n S ∧ Sound (closure n S) ∧ expand (closure n S) = closure n S := by
   induction n generalizing S with
-  | zero => have := size_bound h; omega
+  | zero =>
+    have : S ⊆ Iic (fun _ => 2^(k+1)) ×ˢ Iic (2^(k+1)) := fun p hp => by
+      obtain ⟨f,g⟩ := bounds (h p hp)
+      exact mem_product.2 ⟨mem_Iic.2 fun i => (at_fin p i ▸ f i i.is_le).trans
+        (Nat.pow_le_pow_right two_pos (by omega)), mem_Iic.2 g⟩
+    have := card_le_card this
+    simp [Pi.card_Iic, ← pow_succ, add_assoc] at this
+    omega
   | succ n ih =>
-    rw [closure]
-    by_cases he : expand S = S
-    · simp [he, h]
-    · have sub := expand_sub S
-      have lt := card_lt_card (show S ⊂ expand S from
-        ⟨sub, fun hs => he (Subset.antisymm hs sub)⟩)
-      obtain ⟨a,b⟩ := ih (expand S) (expand_sound h) (by omega)
-      simpa only [if_neg he] using And.intro (sub.trans a) b
+    simp only [closure]
+    split_ifs with he
+    · exact ⟨subset_rfl, h, he⟩
+    have sub : S ⊆ expand S := subset_union_left
+    have := card_lt_card (sub.ssubset_of_ne (Ne.symm he))
+    obtain ⟨a,b⟩ := ih (expand S) (forall_mem_union.2 ⟨h, forall_mem_image.2 fun z hz => by
+      obtain ⟨x,y⟩ := mem_product.1 hz
+      exact .node (h _ (mem_filter.1 x).1) (h _ (mem_filter.1 y).1)⟩) (by omega)
+    exact ⟨sub.trans a, b⟩
 
-lemma stable (k : ℕ) :
-    tip k ∈ profiles k ∧ Sound (profiles k) ∧ expand (profiles k) = profiles k := by
-  have h : Sound {tip k} := by
-    intro p hp
-    rw [mem_singleton.mp hp]
-    exact .leaf
-  obtain ⟨a,b⟩ := saturated ((2^(k+1)+1)^(k+2)) _ h (by simp)
-  exact ⟨a (mem_singleton_self _), b⟩
+lemma stable (k : ℕ) : {tip k} ⊆ profiles k ∧ Sound (profiles k) ∧ expand (profiles k) = profiles k :=
+  saturated _ _ (by simp [Sound, Built.leaf]) (by simp)
 
-lemma smaller {S : Finset (Profile k)} (hp : p ∈ S) :
-    ∃ r ∈ frontier S, r ≤ p := by
-  obtain ⟨r, hr, hmin⟩ := S.exists_le_minimal hp
-  refine ⟨r, mem_filter.mpr ⟨hmin.1, ?_⟩, hr⟩
-  intro q hq hqr
-  have e : q ≤ r := ⟨hqr.2, hqr.1⟩
-  exact le_antisymm e (hmin.2 hq e)
+lemma smaller {S : Finset (Profile k)} (hp : p ∈ S) : ∃ r ∈ frontier S, r ≤ p := by
+  obtain ⟨r, hr, h, m⟩ := S.exists_le_minimal hp
+  exact ⟨r, mem_filter.2 ⟨h, fun q hq e => have f : q ≤ r := ⟨e.2,e.1⟩; le_antisymm f (m hq f)⟩, hr⟩
 
 lemma at_mono (h : p ≤ q) (i : ℕ) : countAt p i ≤ countAt q i := by
-  unfold countAt
-  split
-  · exact h.1 _
-  · exact le_rfl
+  unfold countAt; split
+  exacts [h.1 _, le_rfl]
 
-lemma fork_mono {p' q' : Profile k} (h : p ≤ p') (g : q ≤ q') :
-    fork p q ≤ fork p' q' := by
-  constructor
-  · intro i
-    simp only [fork]
-    split
-    · exact le_rfl
-    · exact Nat.add_le_add (at_mono h _) (at_mono g _)
-  · exact max_le_max (max_le_max h.2 g.2) (Nat.add_le_add (at_mono h k) (at_mono g k))
+lemma fork_mono {p' q' : Profile k} (h : p ≤ p') (g : q ≤ q') : fork p q ≤ fork p' q' := by
+  refine ⟨fun i => ?_, max_le_max (max_le_max h.2 g.2) (add_le_add (at_mono h k) (at_mono g k))⟩
+  simp only [fork]
+  split
+  exacts [le_rfl, add_le_add (at_mono h _) (at_mono g _)]
 
 lemma represented (hp : Built k p) : ∃ r ∈ profiles k, r ≤ p := by
   induction hp with
-  | leaf => exact ⟨_, (stable k).1, le_rfl⟩
+  | leaf => exact ⟨_, (stable k).1 (mem_singleton_self _), le_rfl⟩
   | node _ _ L R =>
     obtain ⟨_, ha, h⟩ := L
     obtain ⟨_, hb, g⟩ := R
@@ -147,89 +94,43 @@ lemma represented (hp : Built k p) : ∃ r ∈ profiles k, r ≤ p := by
     obtain ⟨b, hb', g'⟩ := smaller hb
     refine ⟨fork a b, ?_, fork_mono (h'.trans h) (g'.trans g)⟩
     rw [← (stable k).2.2]
-    exact mem_union_right _ (mem_image.mpr ⟨(a,b), mem_product.mpr ⟨ha',hb'⟩, rfl⟩)
+    exact mem_union_right _ (mem_image.2 ⟨(a,b), mk_mem_product ha' hb', rfl⟩)
 
-lemma cost_le (hp : Built k p) (hz : p.1 = 0) :
-    ∃ d ∈ costs k, d ≤ p.2 := by
+lemma cost_le (hp : Built k p) (hz : p.1 = 0) : ∃ d ∈ costs k, d ≤ p.2 := by
   obtain ⟨r, hr, h⟩ := represented hp
-  have e : r.1 = 0 := by
-    funext i
-    have hi := h.1 i
-    rw [hz] at hi
-    exact Nat.eq_zero_of_le_zero hi
-  exact ⟨r.2, mem_image.mpr ⟨r, mem_filter.mpr ⟨hr,e⟩, rfl⟩, h.2⟩
-
-lemma has_cost (k : ℕ) : (costs k).Nonempty := by
-  have trees (n : ℕ) : ∃ p : Profile k, Built k p ∧ ∀ i ≤ k, i < n → countAt p i = 0 := by
-    induction n with
-    | zero => exact ⟨_, .leaf, by intros; omega⟩
-    | succ n ih =>
-      obtain ⟨p,hp,h⟩ := ih
-      refine ⟨_, .node hp hp, ?_⟩
-      intro i hi hn
-      cases i with
-      | zero => exact at_zero p p
-      | succ i => rw [at_next hi, h i (by omega) (by omega), Nat.add_zero]
-  obtain ⟨p,hp,h⟩ := trees (k+1)
-  have hz : p.1 = 0 := by
-    funext i
-    rw [← at_fin]
-    exact h i (by omega) i.isLt
-  obtain ⟨d,hd,_⟩ := cost_le hp hz
-  exact ⟨d,hd⟩
-
-lemma optimum (k : ℕ) : answer k = (costs k).min' (has_cost k) - 1 := by
-  rw [answer, ← coe_min' (has_cost k), WithTop.untopD_coe]
-
+  exact ⟨r.2, mem_image_of_mem _ (mem_filter.2 ⟨hr, le_bot_iff.1 (h.1.trans_eq hz)⟩), h.2⟩
 
 /- 在逐层扩大的候选集合中，同时为左右两棵子树预留互不相交的名额。 -/
 lemma extend_two {D L R : Finset (Fin N)} {m n : ℕ}
     (hL : L ⊆ D) (hR : R ⊆ D) (hd : Disjoint L R)
     (hm : L.card ≤ m) (hn : R.card ≤ n) (hc : m+n ≤ D.card) :
-    ∃ U V, L ⊆ U ∧ R ⊆ V ∧ U ⊆ D ∧ V ⊆ D ∧ Disjoint U V ∧
-      U.card = m ∧ V.card = n := by
-  have sub : L ⊆ D \ R := fun _ hx =>
-    mem_sdiff.mpr ⟨hL hx, disjoint_left.mp hd hx⟩
-  obtain ⟨U,l,u,cu⟩ := exists_subsuperset_card_eq sub hm
-    (by rw [card_sdiff_of_subset hR]; omega)
-  have hu : U ⊆ D := fun _ hx => (mem_sdiff.mp (u hx)).1
-  have rsub : R ⊆ D \ U := fun _ hx =>
-    mem_sdiff.mpr ⟨hR hx, fun hy => (mem_sdiff.mp (u hy)).2 hx⟩
-  obtain ⟨V,r,v,cv⟩ := exists_subsuperset_card_eq rsub hn
-    (by rw [card_sdiff_of_subset hu]; omega)
-  exact ⟨U,V,l,r,hu,fun _ hx => (mem_sdiff.mp (v hx)).1,
-    disjoint_left.mpr fun _ hx hy => (mem_sdiff.mp (v hy)).2 hx,cu,cv⟩
-
-def Reserved (F : ℕ → Finset (Fin N)) (p : Profile k) (n : ℕ) (U : Finset (Fin N)) :=
-  U ⊆ F n ∧ U.card = countAt p n ∧ ∀ i ≤ n, countAt p i ≤ (U ∩ F i).card
-
-lemma enlarge {F : ℕ → Finset (Fin N)} {n : ℕ} {U V : Finset (Fin N)}
-    (hv : V ⊆ F n) (hc : V.card = countAt p n) (hu : U ⊆ V)
-    (h : ∀ i < n, countAt p i ≤ (U ∩ F i).card) : Reserved F p n V := by
-  refine ⟨hv,hc,?_⟩
-  intro i hi
-  rcases hi.eq_or_lt with rfl | lt
-  · rw [inter_eq_left.mpr hv, hc]
-  · exact (h i lt).trans (card_le_card (inter_subset_inter hu (Subset.refl _)))
+    ∃ U V, L ⊆ U ∧ R ⊆ V ∧ U ⊆ D ∧ V ⊆ D ∧ Disjoint U V ∧ U.card = m ∧ V.card = n := by
+  obtain ⟨U,l,u,cu⟩ := exists_subsuperset_card_eq (subset_sdiff.2 ⟨hL,hd⟩) hm
+    (by have := le_card_sdiff R D; omega)
+  rw [subset_sdiff] at u
+  obtain ⟨V,r,v,cv⟩ := exists_subsuperset_card_eq (subset_sdiff.2 ⟨hR,u.2.symm⟩) hn
+    (by have := le_card_sdiff U D; omega)
+  rw [subset_sdiff] at v
+  exact ⟨U,V,l,r,u.1,v.1,v.2.symm,cu,cv⟩
 
 lemma reserve (hp : Built k p) (hq : Built k q) (F : ℕ → Finset (Fin N))
     (hF : Monotone F) (cap : ∀ i ≤ k, countAt p i + countAt q i ≤ (F i).card)
-    (n : ℕ) (hn : n ≤ k) :
-    ∃ U V, Disjoint U V ∧ Reserved F p n U ∧ Reserved F q n V := by
+    (n : ℕ) (hn : n ≤ k+1) :
+    ∃ U V, Disjoint U V ∧ (∀ i < n, countAt p i ≤ (U ∩ F i).card ∧ countAt q i ≤ (V ∩ F i).card) ∧
+      (n ≤ k → U ⊆ F n ∧ V ⊆ F n ∧ U.card ≤ countAt p n ∧ V.card ≤ countAt q n) := by
   induction n with
-  | zero =>
-    obtain ⟨U,V,l,r,u,v,d,cu,cv⟩ := extend_two (empty_subset (F 0)) (empty_subset (F 0))
-      (by simp) (by simp : (∅ : Finset (Fin N)).card ≤ countAt p 0)
-      (by simp : (∅ : Finset (Fin N)).card ≤ countAt q 0) (cap 0 hn)
-    exact ⟨U,V,d,enlarge u cu l (by intros; omega),enlarge v cv r (by intros; omega)⟩
+  | zero => exact ⟨∅,∅,by simp⟩
   | succ n ih =>
-    obtain ⟨L,R,d,⟨hl,cl,pl⟩,⟨hr,cr,pr⟩⟩ := ih (by omega)
-    have sub : F n ⊆ F (n+1) := hF (Nat.le_succ n)
-    obtain ⟨U,V,l,r,u,v,du,cu,cv⟩ := extend_two (hl.trans sub) (hr.trans sub) d
-      (cl.le.trans (increasing hp (Nat.le_succ n) hn))
-      (cr.le.trans (increasing hq (Nat.le_succ n) hn)) (cap _ hn)
-    exact ⟨U,V,du,enlarge u cu l (fun i hi => pl i (by omega)),
-      enlarge v cv r (fun i hi => pr i (by omega))⟩
+    have hn : n ≤ k := by omega
+    obtain ⟨L,R,d,h,g⟩ := ih (by omega)
+    obtain ⟨hl,hr,cl,cr⟩ := g hn
+    obtain ⟨U,V,l,r,u,v,du,cu,cv⟩ := extend_two hl hr d cl cr (cap n hn)
+    refine ⟨U,V,du,fun i hi => ?_,fun t => ⟨u.trans (hF n.le_succ), v.trans (hF n.le_succ),
+      cu.le.trans (increasing hp n t), cv.le.trans (increasing hq n t)⟩⟩
+    rcases (Nat.le_of_lt_succ hi).lt_or_eq with t | rfl
+    · exact ⟨(h i t).1.trans (card_le_card (inter_subset_inter_right l)),
+        (h i t).2.trans (card_le_card (inter_subset_inter_right r))⟩
+    · simp [inter_eq_left.2, u, v, cu, cv]
 
 variable {S : Finset (Fin N)} {a : State N}
 
@@ -241,55 +142,31 @@ def Fits (S : Finset (Fin N)) (a : State N) (p : Profile k) :=
 
 lemma split_cap (h : Fits S a (fork p q)) (i : ℕ) (hi : i ≤ k) :
     countAt p i + countAt q i ≤ (window k S a i).card := by
-  rcases hi.eq_or_lt with he | lt
-  · subst i
-    have e : window k S a k = S := filter_true_of_mem (by intros; omega)
-    rw [e]
-    exact (max_le_iff.mp h.1).2
-  · have e : window (k+1) S a (i+1) = window k S a i := by
-      ext x
-      simp [window, ← Nat.add_assoc]
-    have g := h.2 (i+1) lt
-    rw [at_next lt, e] at g
-    exact g
+  rcases hi.eq_or_lt with rfl | lt
+  · rw [window, filter_true_of_mem (by intros; omega)]
+    exact (le_max_right _ _).trans h.1
+  · simpa [at_next lt, window, ← Nat.add_assoc] using h.2 (i+1) lt
 
 lemma branch_fits {U : Finset (Fin N)} {Q : Query N} {b : Bool}
-    (hc : p.2 ≤ S.card) (r : Reserved (window k S a) p k U)
+    (hc : p.2 ≤ S.card) (r : ∀ i ≤ k, countAt p i ≤ (U ∩ window k S a i).card)
     (wrong : ∀ x ∈ U, Q x ≠ b) : Fits S (move k a Q b) p := by
-  refine ⟨hc, ?_⟩
-  intro i hi
-  apply (r.2.2 i hi).trans
-  apply card_le_card
-  intro x hx
-  obtain ⟨u,w⟩ := mem_inter.mp hx
-  obtain ⟨hs,hx'⟩ := mem_filter.mp w
-  refine mem_filter.mpr ⟨hs, ?_⟩
+  refine ⟨hc, fun i hi => (r i hi).trans (card_le_card fun x hx => ?_)⟩
+  obtain ⟨u,w⟩ := mem_inter.1 hx
+  obtain ⟨v,w⟩ := mem_filter.1 w
+  refine mem_filter.2 ⟨v, ?_⟩
   simp only [move, if_neg (wrong x u)]
   split <;> omega
 
 lemma make_query (hp : Built k p) (hq : Built k q) (h : Fits S a (fork p q)) :
     ∃ Q, Fits S (move k a Q false) p ∧ Fits S (move k a Q true) q := by
-  have mon : Monotone (window k S a) := by
-    intro i j hij x hx
-    obtain ⟨u,w⟩ := mem_filter.mp hx
-    exact mem_filter.mpr ⟨u, by omega⟩
-  obtain ⟨U,V,d,u,v⟩ := reserve hp hq _ mon (split_cap h) k le_rfl
-  have hc := max_le_iff.mp (max_le_iff.mp h.1).1
-  refine ⟨fun x => decide (x ∈ U), branch_fits hc.1 u ?_, branch_fits hc.2 v ?_⟩
-  · intro x hx
-    simp [hx]
-  · intro x hx
-    have hx' : x ∉ U := disjoint_left.mp d.symm hx
-    simp [hx']
+  obtain ⟨U,V,d,u,-⟩ := reserve hp hq (window k S a)
+    (fun i j h => monotone_filter_right _ fun x _ _ => by omega) (split_cap h) (k+1) le_rfl
+  have hc := max_le_iff.1 (max_le_iff.1 h.1).1
+  exact ⟨(· ∈ U), branch_fits hc.1 (fun i hi => (u i (by omega)).1) (by simp),
+    branch_fits hc.2 (fun i hi => (u i (by omega)).2) fun x hx => by simp [disjoint_right.1 d hx]⟩
 
-lemma live_move (a : State N) (Q : Query N) (b : Bool) :
-    live k (move k a Q b) ⊆ live k a := by
-  intro x hx
-  have h := (mem_filter.mp hx).2
-  refine mem_filter.mpr ⟨mem_univ _, ?_⟩
-  by_contra! he
-  simp [move, he] at h
-  exact (not_lt.mpr h) he
+lemma live_move (a : State N) (Q : Query N) (b : Bool) : live k (move k a Q b) ⊆ live k a :=
+  monotone_filter_right _ fun x _ h => by simp only [move] at h; split at h <;> omega
 
 /- 任意满足名额条件的向量都能迫使 S 至少损失一个候选。
    叶子处接上任意处理较小集合的后续策略。 -/
@@ -297,95 +174,71 @@ lemma force_drop (hp : Built k p) (fit : Fits S a p) (sub : live k a ⊆ S)
     (nextWin : ∀ b : State N, live k b ⊂ S → Wins k N s b) : Wins k N s a := by
   induction hp generalizing a with
   | leaf =>
-    have h := fit.2 0 (Nat.zero_le _)
-    rw [at_tip (Nat.zero_le _)] at h
-    obtain ⟨x,hx⟩ := card_pos.mp h
-    obtain ⟨u,v⟩ := mem_filter.mp hx
-    apply nextWin a
-    refine ⟨sub, fun hs => ?_⟩
-    have := (mem_filter.mp (hs u)).2
+    obtain ⟨x,hx⟩ := one_le_card.1 ((at_tip k.zero_le).ge.trans (fit.2 0 k.zero_le))
+    obtain ⟨u,v⟩ := mem_filter.1 hx
+    refine nextWin a ⟨sub, fun hs => ?_⟩
+    have := (mem_filter.1 (hs u)).2
     omega
   | node hp hq L R =>
     obtain ⟨Q,hl,hr⟩ := make_query hp hq fit
-    exact .ask a Q (L hl ((live_move a Q false).trans sub))
-      (R hr ((live_move a Q true).trans sub))
+    exact .ask a Q (L hl ((live_move a Q _).trans sub)) (R hr ((live_move a Q _).trans sub))
 
 lemma upper (h : answer k ≤ s) (a : State N) : Wins k N s a := by
-  have aux (S : Finset (Fin N)) : ∀ b : State N, live k b = S → Wins k N s b := by
-    induction S using Finset.strongInductionOn with
-    | _ S ih =>
-      intro b hb
-      by_cases hs : S.card ≤ s
-      · exact .stop b (hb ▸ hs : (live k b).card ≤ s)
-      have hm := min'_mem (costs k) (has_cost k)
-      obtain ⟨p,hp,he⟩ := mem_image.mp hm
-      obtain ⟨mem,hz⟩ := mem_filter.mp hp
-      have fit : Fits S b p := by
-        constructor
-        · rw [optimum] at h
-          omega
-        · intro i hi
-          simp [countAt, hz]
-      exact force_drop ((stable k).2.1 p mem) fit hb.subset
-        (fun c hc => ih (live k c) hc c rfl)
-  exact aux _ a rfl
+  have trees (n : ℕ) : ∃ p : Profile k, Built k p ∧ ∀ i ≤ k, i < n → countAt p i = 0 := by
+    induction n with
+    | zero => exact ⟨_, .leaf, by intros; omega⟩
+    | succ n ih =>
+      obtain ⟨p,hp,h⟩ := ih
+      refine ⟨_, .node hp hp, ?_⟩
+      rintro (_|i) hi hn
+      exacts [at_zero _ _, by rw [at_next hi, h i (by omega) (by omega)]]
+  obtain ⟨p,hp,z⟩ := trees (k+1)
+  obtain ⟨c,hc,-⟩ := cost_le hp (funext fun i => (at_fin p i).symm.trans (z i i.is_le i.isLt))
+  obtain ⟨d,hd⟩ := min_of_mem hc
+  obtain ⟨q,hq,rfl⟩ := mem_image.1 (mem_of_min hd)
+  obtain ⟨mem,hz⟩ := mem_filter.1 hq
+  rw [answer, hd] at h
+  change q.2 - 1 ≤ s at h
+  induction hn : (live k a).card using Nat.strong_induction_on generalizing a with
+  | _ n ih =>
+    by_cases hs : (live k a).card ≤ s
+    · exact .stop a hs
+    exact force_drop ((stable k).2.1 q mem) ⟨by omega, fun i _ => by simp [countAt, hz]⟩
+      subset_rfl fun b hb => ih _ (hn ▸ card_lt_card hb) b rfl
 
 /- 反向从任意策略提取叶数向量。S 中所有候选尚存时，同一候选
    不可能在两个回答下都增长年龄，故两边的近叶需求必须相加。 -/
 lemma combine {Q : Query N} (alive : S ⊆ live k a)
     (hl : Fits S (move k a Q false) p) (hr : Fits S (move k a Q true) q) :
     Fits S a (fork p q) := by
-  have cap (i : ℕ) (hi : i ≤ k) :
-      countAt p i + countAt q i ≤ (window k S a i).card := by
-    let W (b : Bool) := window (k+1) S (move k a Q b) i
-    have side (b : Bool) (x : Fin N) (hx : x ∈ W b) :
+  have cap (i : ℕ) (hi : i ≤ k) : countAt p i + countAt q i ≤ (window k S a i).card := by
+    have side (b : Bool) (x : Fin N) (hx : x ∈ window (k+1) S (move k a Q b) i) :
         x ∈ window k S a i ∧ Q x ≠ b := by
-      obtain ⟨u,v⟩ := mem_filter.mp hx
-      have ax := (mem_filter.mp (alive u)).2
-      simp only [move, if_neg (not_lt.mpr ax)] at v
+      obtain ⟨u,v⟩ := mem_filter.1 hx
+      have := (mem_filter.1 (alive u)).2
+      rw [move, if_neg this.not_gt] at v
       split at v
       · omega
-      · exact ⟨mem_filter.mpr ⟨u,by omega⟩, by assumption⟩
-    have dis : Disjoint (W false) (W true) := by
-      apply disjoint_left.mpr
-      intro x u v
-      have l := (side false x u).2
-      have r := (side true x v).2
-      cases e : Q x with
-      | false => exact l e
-      | true => exact r e
-    have sub : W false ∪ W true ⊆ window k S a i := by
-      intro x hx
-      rcases mem_union.mp hx with u | v
-      · exact (side _ x u).1
-      · exact (side _ x v).1
-    have h := card_le_card sub
-    rw [card_union_of_disjoint dis] at h
-    exact (Nat.add_le_add (hl.2 i hi) (hr.2 i hi)).trans h
-  constructor
-  · exact max_le (max_le hl.1 hr.1) ((cap k le_rfl).trans (card_filter_le _ _))
-  · intro i hi
-    cases i with
-    | zero => rw [at_zero]; exact Nat.zero_le _
-    | succ i =>
-      have e : window (k+1) S a (i+1) = window k S a i := by
-        ext x
-        simp [window, ← Nat.add_assoc]
-      rw [at_next hi,e]
-      exact cap i (by omega)
+      · exact ⟨mem_filter.2 ⟨u,by omega⟩,‹_›⟩
+    have h := card_le_card (union_subset (fun x h => (side false x h).1) fun x h => (side true x h).1)
+    rw [card_union_of_disjoint (disjoint_left.2 fun x u v =>
+      (Q x).eq_false_or_eq_true.elim (side _ x v).2 (side _ x u).2)] at h
+    exact (add_le_add (hl.2 i hi) (hr.2 i hi)).trans h
+  refine ⟨max_le (max_le hl.1 hr.1) ((cap k le_rfl).trans (card_filter_le _ _)), ?_⟩
+  rintro (_|i) hi
+  · simp [at_zero]
+  · simpa [at_next hi, window, ← Nat.add_assoc] using cap i (by omega)
 
 lemma extract_profile (hw : Wins k N s a) (hs : s < S.card) :
     ∃ p : Profile k, Built k p ∧ Fits S a p := by
   have finish (b : State N) (h : ¬ S ⊆ live k b) : Fits S b (tip k) := by
-    obtain ⟨x,hx,hb⟩ := not_subset.mp h
+    obtain ⟨x,hx,hb⟩ := not_subset.1 h
     simp [live] at hb
-    refine ⟨show 1 ≤ S.card by omega, ?_⟩
-    intro i hi
+    refine ⟨card_pos.2 ⟨x,hx⟩, fun i hi => ?_⟩
     rw [at_tip hi]
-    exact card_pos.mpr ⟨x,mem_filter.mpr ⟨hx,by omega⟩⟩
+    exact card_pos.2 ⟨x,mem_filter.2 ⟨hx,by omega⟩⟩
   induction hw with
-  | stop a ha =>
-    exact ⟨_, .leaf, finish a (fun sub => (not_lt.mpr ((card_le_card sub).trans ha)) hs)⟩
+  | stop a ha => exact ⟨_, .leaf, finish a fun sub => ((card_le_card sub).trans ha).not_gt hs⟩
   | ask a Q _ _ L R =>
     by_cases h : S ⊆ live k a
     · obtain ⟨p,hp,fp⟩ := L
@@ -394,32 +247,21 @@ lemma extract_profile (hw : Wins k N s a) (hs : s < S.card) :
     · exact ⟨_, .leaf, finish a h⟩
 
 lemma lower (hw : Wins k N s 0) (hs : s < N) : answer k ≤ s := by
-  obtain ⟨S,_,_,hc⟩ := exists_subsuperset_card_eq (empty_subset (univ : Finset (Fin N)))
-    (n := s+1) (by simp) (by simpa using hs)
+  obtain ⟨S,-,hc⟩ := exists_subset_card_eq (s := (univ : Finset (Fin N))) (n := s+1) (by simpa)
   obtain ⟨p,hp,h⟩ := extract_profile (S := S) hw (by omega)
   have hz : p.1 = 0 := by
     funext i
-    have hi : i.val ≤ k := by omega
-    have he : window (k+1) S (0 : State N) i.val = ∅ := by
-      simp [window, show ¬ k+1 ≤ i.val by omega]
-    have g := h.2 i hi
-    rw [at_fin, he, card_empty] at g
-    exact Nat.eq_zero_of_le_zero g
-  obtain ⟨d,hd,hc'⟩ := cost_le hp hz
-  have := ((min'_le (costs k) d hd).trans hc').trans h.1
-  rw [optimum]
+    simpa [at_fin, window, i.isLt.not_ge] using h.2 i i.is_le
+  obtain ⟨d,hd,e⟩ := cost_le hp hz
+  have := (WithTop.untopD_le (a := 0) (min_le hd)).trans (e.trans h.1)
+  unfold answer
   omega
 
 end OMA.S_mo_151192_c2
 
-open OMA.S_mo_151192_c2
-
 theorem OMA.solution : type_of% @OMA.S_mo_151192_c2.main := by
   intro k N s
   rw [min_le_iff]
-  constructor
-  · intro hw
-    exact or_iff_not_imp_left.mpr fun h => lower hw (lt_of_not_ge h)
-  · rintro (hs | hs)
-    · exact .stop _ ((card_le_univ _).trans (by simpa using hs))
-    · exact upper hs _
+  refine ⟨fun hw => or_iff_not_imp_left.2 fun h => OMA.S_mo_151192_c2.lower hw (not_le.1 h), ?_⟩
+  rintro (hs | hs)
+  exacts [.stop _ ((Finset.card_le_univ _).trans (by simpa)), OMA.S_mo_151192_c2.upper hs _]
