@@ -1,486 +1,400 @@
 import OMAStatements.S_arxiv_2607_06247_c2
-import Mathlib
 
-namespace OMA.ARXIV260706247C2
+namespace OMA.S_arxiv_2607_06247_c2.Proof
 
-open OMA.S_arxiv_2607_06247_c2
-
-open OMA.S_arxiv_2607_06247_c2
-
-theorem cz_node_ne (p q : Cat) : Cat.node p q ≠ Cat.e := fun hh => Cat.noConfusion hh
-
-theorem cz_plus_e (u : Cat) : plus u Cat.e = u := by
+private lemma plus_e_right (u : Cat) : plus u .e = u := by
   induction u with
   | e => rfl
-  | node a b _ ihb =>
-    show Cat.node a (plus b Cat.e) = Cat.node a b
-    rw [ihb]
+  | node a b _ ih => simp [plus, ih]
 
-theorem cz_plus_assoc (a b c : Cat) : plus (plus a b) c = plus a (plus b c) := by
-  induction a with
+private lemma plus_e_left (u : Cat) : plus .e u = u := rfl
+
+private lemma plus_assoc (u v w : Cat) : plus (plus u v) w = plus u (plus v w) := by
+  induction u with
   | e => rfl
-  | node p q _ ihq =>
-    show Cat.node p (plus (plus q b) c) = Cat.node p (plus q (plus b c))
-    rw [ihq]
+  | node a b _ ih => simp [plus, ih]
 
-theorem cz_size_plus (a b : Cat) : size (plus a b) = size a + size b := by
-  induction a with
-  | e =>
-    show size b = 0 + size b
-    omega
-  | node p q _ ihq =>
-    show 1 + size p + size (plus q b) = 1 + size p + size q + size b
-    rw [ihq]
+private lemma plus_ne_e_of_right {u v : Cat} (hv : v ≠ .e) : plus u v ≠ .e := by
+  cases u <;> simp [plus, hv]
+
+private lemma size_plus (u v : Cat) : size (plus u v) = size u + size v := by
+  induction u with
+  | e => simp [plus, size]
+  | node a b _ ih =>
+    simp [plus, size, ih]
     omega
 
-theorem cz_plus_node (q y : Cat) (hy : y ≠ Cat.e) : ∃ c d, plus q y = Cat.node c d := by
-  cases q with
-  | e =>
-    cases y with
-    | e => exact absurd rfl hy
-    | node c d => exact ⟨c, d, rfl⟩
-  | node a b => exact ⟨a, plus b y, rfl⟩
+private lemma minus_ne_e_of_node (a b v : Cat) : minus (.node a b) v ≠ .e := by
+  cases b <;> simp [minus]
 
-theorem cz_minus_e (u : Cat) : minus u Cat.e = u := by
+private lemma minus_node_of_ne_e (a w v : Cat) (hw : w ≠ .e) :
+    minus (.node a w) v = .node a (minus w v) := by
+  cases w with
+  | e => exact (hw rfl).elim
+  | node b c => rfl
+
+private lemma minus_e_right (u : Cat) : minus u .e = u := by
   induction u with
   | e => rfl
   | node a b iha ihb =>
     cases b with
-    | e =>
-      show Cat.node (minus a Cat.e) Cat.e = Cat.node a Cat.e
-      rw [iha]
-    | node p q =>
-      show Cat.node a (minus (Cat.node p q) Cat.e) = Cat.node a (Cat.node p q)
-      rw [ihb]
+    | e => simp [minus, iha]
+    | node c d =>
+      simp [minus]
+      exact ihb
 
-theorem cz_minus_node (p q v : Cat) : ∃ x y, minus (Cat.node p q) v = Cat.node x y := by
-  cases q with
-  | e => exact ⟨minus p v, Cat.e, rfl⟩
-  | node a b => exact ⟨p, minus (Cat.node a b) v, rfl⟩
+private lemma minus_e_left (u : Cat) : minus .e u = u := rfl
 
-theorem cz_minus_assoc (u v w : Cat) : minus (minus u v) w = minus u (minus v w) := by
+private lemma minus_assoc (u v w : Cat) : minus (minus u v) w = minus u (minus v w) := by
   induction u with
   | e => rfl
   | node a b iha ihb =>
     cases b with
-    | e =>
-      show Cat.node (minus (minus a v) w) Cat.e = Cat.node (minus a (minus v w)) Cat.e
-      rw [iha]
-    | node p q =>
-      obtain ⟨x, y, hxy⟩ := cz_minus_node p q v
-      show minus (Cat.node a (minus (Cat.node p q) v)) w =
-        Cat.node a (minus (Cat.node p q) (minus v w))
-      rw [← ihb, hxy]
-      rfl
+    | e => simp [minus, iha]
+    | node c d =>
+      simp [minus]
+      rw [minus_node_of_ne_e _ _ _ (minus_ne_e_of_node c d v), ihb]
 
-theorem cz_size_minus (u v : Cat) : size (minus u v) = size u + size v := by
+private lemma size_minus (u v : Cat) : size (minus u v) = size u + size v := by
   induction u with
-  | e =>
-    show size v = 0 + size v
-    omega
+  | e => simp [minus, size]
   | node a b iha ihb =>
     cases b with
     | e =>
-      show 1 + size (minus a v) + 0 = 1 + size a + 0 + size v
-      rw [iha]
-      omega
-    | node p q =>
-      show 1 + size a + size (minus (Cat.node p q) v) = 1 + size a + size (Cat.node p q) + size v
-      rw [ihb]
-      omega
-
-theorem cz_minus_plus (x y z : Cat) (hy : y ≠ Cat.e) :
-    minus (plus x y) z = plus x (minus y z) := by
-  induction x with
-  | e => rfl
-  | node p q _ ihq =>
-    obtain ⟨c, d, hcd⟩ := cz_plus_node q y hy
-    show minus (Cat.node p (plus q y)) z = Cat.node p (plus q (minus y z))
-    rw [← ihq, hcd]
-    rfl
-
-theorem cz_size_h (t : Cat) : size (h t) = size t := by
-  induction t with
-  | e => rfl
-  | node u v ihu ihv =>
-    have h1 : size (gamma (h u)) = size (h u) + 1 := by
-      unfold gamma
-      rw [cz_size_plus]
-      rfl
-    show size (minus (h v) (gamma (h u))) = 1 + size u + size v
-    rw [cz_size_minus, h1, ihu, ihv]
-    omega
-
-theorem cz_h_ne (t : Cat) (ht : t ≠ Cat.e) : h t ≠ Cat.e := by
-  intro heq
-  have h1 := cz_size_h t
-  rw [heq] at h1
-  cases t with
-  | e => exact ht rfl
-  | node a b =>
-    have h2 : size (Cat.node a b) = 1 + size a + size b := rfl
-    have h3 : size Cat.e = 0 := rfl
-    omega
-
-theorem cz_h_plus (u v : Cat) : h (plus u v) = minus (h v) (h u) := by
-  induction u with
-  | e =>
-    show h v = minus (h v) Cat.e
-    rw [cz_minus_e]
-  | node a b _ ihb =>
-    show minus (h (plus b v)) (gamma (h a)) = minus (h v) (minus (h b) (gamma (h a)))
-    rw [ihb, cz_minus_assoc]
-
-theorem cz_h_minus (u v : Cat) : h (minus u v) = plus (h v) (h u) := by
-  induction u with
-  | e =>
-    show h v = plus (h v) Cat.e
-    rw [cz_plus_e]
-  | node a b iha ihb =>
-    cases b with
-    | e =>
-      show gamma (h (minus a v)) = plus (h v) (gamma (h a))
-      rw [iha]
-      unfold gamma
-      rw [cz_plus_assoc]
-    | node p q =>
-      show minus (h (minus (Cat.node p q) v)) (gamma (h a)) =
-        plus (h v) (minus (h (Cat.node p q)) (gamma (h a)))
-      rw [ihb]
-      exact cz_minus_plus _ _ _ (cz_h_ne _ (cz_node_ne p q))
-
-theorem cz_h_h (t : Cat) : h (h t) = t := by
-  induction t with
-  | e => rfl
-  | node u v ihu ihv =>
-    show h (minus (h v) (gamma (h u))) = Cat.node u v
-    rw [cz_h_minus]
-    unfold gamma
-    rw [cz_h_plus, ihu, ihv]
-    rfl
-
-theorem cz_h_pl (u v : Cat) : h (plus u (lam v)) = plus (h v) (lam (h u)) := by
-  rw [cz_h_plus]
-  show minus (plus (h v) (lam Cat.e)) (h u) = plus (h v) (lam (h u))
-  rw [cz_minus_plus (h v) (lam Cat.e) (h u) (cz_node_ne Cat.e Cat.e)]
-  rfl
-
-theorem cz_plus_lam_ne (a b : Cat) : plus a (lam b) ≠ Cat.e := by
-  cases a with
-  | e => exact cz_node_ne b Cat.e
-  | node p q => exact cz_node_ne p (plus q (lam b))
-
-theorem cz_uniq (a : Cat) : ∀ (a' b b' : Cat),
-    plus a (lam b) = plus a' (lam b') → a = a' ∧ b = b' := by
-  induction a with
-  | e =>
-    intro a' b b' hh
-    cases a' with
-    | e =>
-      have h1 : Cat.node b Cat.e = Cat.node b' Cat.e := hh
-      injection h1 with h2 _
-      exact ⟨rfl, h2⟩
-    | node p q =>
-      have h1 : Cat.node b Cat.e = Cat.node p (plus q (lam b')) := hh
-      injection h1 with _ h3
-      exact absurd h3.symm (cz_plus_lam_ne q b')
-  | node p q _ ihq =>
-    intro a' b b' hh
-    cases a' with
-    | e =>
-      have h1 : Cat.node p (plus q (lam b)) = Cat.node b' Cat.e := hh
-      injection h1 with _ h3
-      exact absurd h3 (cz_plus_lam_ne q b)
-    | node p' q' =>
-      have h1 : Cat.node p (plus q (lam b)) = Cat.node p' (plus q' (lam b')) := hh
-      injection h1 with h2 h3
-      obtain ⟨h4, h5⟩ := ihq q' b b' h3
-      exact ⟨by rw [h2, h4], h5⟩
-
-theorem cz_last (t : Cat) : t ≠ Cat.e → ∃ a b, t = plus a (lam b) := by
-  induction t with
-  | e =>
-    intro hne
-    exact absurd rfl hne
-  | node u v _ ihv =>
-    intro _
-    cases v with
-    | e => exact ⟨Cat.e, u, rfl⟩
-    | node p q =>
-      obtain ⟨a, b, hab⟩ := ihv (cz_node_ne p q)
-      refine ⟨Cat.node u a, b, ?_⟩
-      show Cat.node u (Cat.node p q) = Cat.node u (plus a (lam b))
-      rw [hab]
-
-theorem cz_fix (t : Cat) : h t = t ↔ t = Cat.e ∨ ∃ u : Cat, t = plus u (lam (h u)) := by
-  constructor
-  · intro hfix
-    by_cases hte : t = Cat.e
-    · exact Or.inl hte
-    · right
-      obtain ⟨a, b, hab⟩ := cz_last t hte
-      subst hab
-      rw [cz_h_pl] at hfix
-      obtain ⟨_, h2⟩ := cz_uniq _ _ _ _ hfix
-      exact ⟨a, by rw [h2]⟩
-  · rintro (rfl | ⟨u, rfl⟩)
-    · rfl
-    · rw [cz_h_pl, cz_h_h]
-
-theorem cz_odd (t : Cat) (hfix : h t = t) (hne : t ≠ Cat.e) : Odd (size t) := by
-  rcases (cz_fix t).1 hfix with hte | ⟨u, hu⟩
-  · exact absurd hte hne
-  · refine ⟨size u, ?_⟩
-    have h1 : size (lam (h u)) = 1 + size (h u) + 0 := rfl
-    rw [hu, cz_size_plus, h1, cz_size_h]
-    omega
-
-theorem cz_sub_plus (a b : Cat) : subtrees (plus a b) = subtrees a + subtrees b := by
-  induction a with
-  | e =>
-    show subtrees b = 0 + subtrees b
-    omega
-  | node p q _ ihq =>
-    show 1 + subtrees (plus q b) = 1 + subtrees q + subtrees b
-    rw [ihq]
-    omega
-
-theorem cz_rpath_minus (a b : Cat) : rpath (minus a b) = rpath a + rpath b := by
-  induction a with
-  | e =>
-    show rpath b = 0 + rpath b
-    omega
-  | node p q ihp ihq =>
-    cases q with
-    | e =>
-      show 1 + rpath (minus p b) = 1 + rpath p + rpath b
-      rw [ihp]
+      simp [minus, size, iha]
       omega
     | node c d =>
-      obtain ⟨x, y, hxy⟩ := cz_minus_node c d b
-      have h1 : rpath (minus (Cat.node p (Cat.node c d)) b) = rpath (minus (Cat.node c d) b) := by
-        show rpath (Cat.node p (minus (Cat.node c d) b)) = rpath (minus (Cat.node c d) b)
-        rw [hxy]
-        rfl
-      rw [h1, ihq]
+      simp [minus, size] at ihb ⊢
+      omega
+
+private lemma minus_plus_of_ne_e (a b v : Cat) (hb : b ≠ .e) :
+    minus (plus a b) v = plus a (minus b v) := by
+  induction a with
+  | e => rfl
+  | node x y _ ihy =>
+    simp [plus]
+    rw [minus_node_of_ne_e _ _ _ (plus_ne_e_of_right hb), ihy]
+
+private lemma minus_lam (u v : Cat) : minus (lam u) v = lam (minus u v) := rfl
+
+private lemma minus_gamma (u v : Cat) : minus (gamma u) v = plus u (lam v) := by
+  unfold gamma
+  rw [minus_plus_of_ne_e u (lam .e) v (by simp [lam])]
+  rfl
+
+private lemma h_lam (u : Cat) : h (lam u) = gamma (h u) := rfl
+
+private lemma h_plus (u v : Cat) : h (plus u v) = minus (h v) (h u) := by
+  induction u with
+  | e => simp [plus, h, minus_e_right]
+  | node a b _ ihb =>
+    change minus (h (plus b v)) (gamma (h a)) = minus (h v) (minus (h b) (gamma (h a)))
+    rw [ihb, minus_assoc]
+
+private lemma h_gamma (u : Cat) : h (gamma u) = lam (h u) := by
+  unfold gamma
+  rw [h_plus, h_lam]
+  change minus (plus .e (lam .e)) (h u) = lam (h u)
+  simp [plus, lam, minus]
+
+private lemma h_eq_e_iff (t : Cat) : h t = .e ↔ t = .e := by
+  cases t with
+  | e => simp [h]
+  | node a b =>
+    constructor
+    · intro h0
+      cases hb : h b with
+      | e =>
+        simp [h, hb, minus, gamma] at h0
+        exact (plus_ne_e_of_right (by simp [lam]) h0).elim
+      | node x y =>
+        simp [h, hb] at h0
+        exact (minus_ne_e_of_node x y _ h0).elim
+    · intro h0
+      exact (Cat.noConfusion h0)
+
+private lemma h_minus (u v : Cat) : h (minus u v) = plus (h v) (h u) := by
+  induction u with
+  | e => simp [minus, h, plus_e_right]
+  | node a b iha ihb =>
+    cases b with
+    | e =>
+      change h (lam (minus a v)) = plus (h v) (h (lam a))
+      rw [h_lam, iha, h_lam]
+      unfold gamma
+      exact plus_assoc _ _ _
+    | node c d =>
+      change minus (h (minus (.node c d) v)) (gamma (h a)) =
+        plus (h v) (minus (h (.node c d)) (gamma (h a)))
+      rw [ihb]
+      have hne : h (.node c d) ≠ .e := by
+        intro h0
+        exact Cat.noConfusion ((h_eq_e_iff _).mp h0)
+      rw [minus_plus_of_ne_e (h v) (h (.node c d)) (gamma (h a)) hne]
+
+private lemma h_plus_lam (u v : Cat) : h (plus u (lam v)) = plus (h v) (lam (h u)) := by
+  rw [h_plus, h_lam, minus_gamma]
+
+private lemma h_h (t : Cat) : h (h t) = t := by
+  induction t with
+  | e => rfl
+  | node u v ihu ihv =>
+    simp [h, h_minus, h_gamma, ihu, ihv, lam, plus]
+
+private lemma size_h (t : Cat) : size (h t) = size t := by
+  induction t with
+  | e => rfl
+  | node u v ihu ihv =>
+    simp [h, size_minus, gamma, size_plus, ihu, ihv, lam, size]
+    omega
+
+private lemma exists_last_return {t : Cat} (ht : t ≠ .e) : ∃ u v : Cat, t = plus u (lam v) := by
+  induction t with
+  | e => exact (ht rfl).elim
+  | node a b _ ihb =>
+    cases b with
+    | e => exact ⟨.e, a, rfl⟩
+    | node c d =>
+      obtain ⟨u, v, huv⟩ := ihb (by simp)
+      refine ⟨.node a u, v, ?_⟩
+      simp [plus, huv]
+
+private lemma plus_lam_inj {u v u' v' : Cat} (heq : plus u (lam v) = plus u' (lam v')) :
+    u = u' ∧ v = v' := by
+  induction u generalizing u' with
+  | e =>
+    cases u' with
+    | e =>
+      simp [plus, lam] at heq
+      exact ⟨rfl, heq⟩
+    | node a b =>
+      simp [plus, lam] at heq
+      exact (plus_ne_e_of_right (by simp) heq.2.symm).elim
+  | node a b _ ihb =>
+    cases u' with
+    | e =>
+      simp [plus, lam] at heq
+      exact (plus_ne_e_of_right (by simp) heq.2).elim
+    | node a' b' =>
+      simp [plus] at heq
+      obtain ⟨hb, hv⟩ := ihb heq.2
+      exact ⟨by simp [heq.1, hb], hv⟩
+
+private lemma fixed_point_iff (t : Cat) : h t = t ↔ t = .e ∨ ∃ u : Cat, t = plus u (lam (h u)) := by
+  constructor
+  · intro ht
+    by_cases he : t = .e
+    · exact Or.inl he
+    · right
+      obtain ⟨u, v, rfl⟩ := exists_last_return he
+      rw [h_plus_lam] at ht
+      obtain ⟨_, hv⟩ := plus_lam_inj ht
+      exact ⟨u, by rw [hv]⟩
+  · rintro (rfl | ⟨u, rfl⟩)
+    · rfl
+    · rw [h_plus_lam, h_h]
+
+private lemma fixed_point_unique (u v : Cat)
+    (heq : plus u (lam (h u)) = plus v (lam (h v))) : u = v :=
+  (plus_lam_inj heq).1
+
+private lemma fixed_point_odd_size (t : Cat) (hfix : h t = t) (hne : t ≠ .e) : Odd (size t) := by
+  rcases (fixed_point_iff t).mp hfix with rfl | ⟨u, rfl⟩
+  · exact (hne rfl).elim
+  · refine ⟨size u, ?_⟩
+    simp [size_plus, lam, size, size_h]
+    omega
+
+private lemma rpath_plus_of_ne_e (u v : Cat) (hv : v ≠ .e) : rpath (plus u v) = rpath v := by
+  induction u with
+  | e => rfl
+  | node a b _ ihb =>
+    simp [plus]
+    have hne : plus b v ≠ .e := plus_ne_e_of_right hv
+    cases hp : plus b v with
+    | e => exact (hne hp).elim
+    | node c d =>
+      rw [hp] at ihb
+      simpa [rpath] using ihb
+
+private lemma rpath_node_of_ne_e (a w : Cat) (hw : w ≠ .e) : rpath (.node a w) = rpath w := by
+  cases w with
+  | e => exact (hw rfl).elim
+  | node c d => rfl
+
+private lemma leaves_node_of_ne_e (a w : Cat) (hw : w ≠ .e) :
+    leaves (.node a w) = leaves a + leaves w := by
+  cases w with
+  | e => exact (hw rfl).elim
+  | node c d => rfl
+
+private lemma rpath_minus (u v : Cat) : rpath (minus u v) = rpath u + rpath v := by
+  induction u with
+  | e => simp [minus, rpath]
+  | node a b iha ihb =>
+    cases b with
+    | e =>
+      simp [minus, rpath, iha]
+      omega
+    | node c d =>
+      simp [minus]
+      rw [rpath_node_of_ne_e _ _ (minus_ne_e_of_node c d v), ihb]
       rfl
 
-theorem cz_rpath_plus (x y : Cat) (hy : y ≠ Cat.e) : rpath (plus x y) = rpath y := by
-  induction x with
-  | e => rfl
-  | node p q _ ihq =>
-    obtain ⟨c, d, hcd⟩ := cz_plus_node q y hy
-    show rpath (Cat.node p (plus q y)) = rpath y
-    rw [← ihq, hcd]
-    rfl
+private lemma rpath_gamma (t : Cat) : rpath (gamma t) = 1 := by
+  unfold gamma
+  rw [rpath_plus_of_ne_e t (lam .e) (by simp [lam])]
+  rfl
 
-theorem cz_stat1 (t : Cat) : rpath (h t) = subtrees t := by
+private lemma rpath_h (t : Cat) : rpath (h t) = subtrees t := by
   induction t with
   | e => rfl
   | node u v _ ihv =>
-    have h1 : rpath (gamma (h u)) = 1 := by
-      unfold gamma
-      rw [cz_rpath_plus (h u) (lam Cat.e) (cz_node_ne Cat.e Cat.e)]
-      rfl
-    show rpath (minus (h v) (gamma (h u))) = 1 + subtrees v
-    rw [cz_rpath_minus, h1, ihv]
+    simp [h, rpath_minus, rpath_gamma, ihv, subtrees]
     omega
 
-theorem cz_stat2 (t : Cat) : subtrees (h t) = rpath t := by
-  have h1 := cz_stat1 (h t)
-  rw [cz_h_h] at h1
-  exact h1.symm
+private lemma subtrees_h (t : Cat) : subtrees (h t) = rpath t := by
+  have := rpath_h (h t)
+  rw [h_h] at this
+  exact this.symm
 
-theorem cz_leaves_pos (t : Cat) : 1 ≤ leaves t := by
+private lemma leaves_minus (u v : Cat) : leaves (minus u v) + 1 = leaves u + leaves v := by
+  induction u with
+  | e =>
+    simp [minus, leaves]
+    omega
+  | node a b iha ihb =>
+    cases b with
+    | e =>
+      simp [minus, leaves, iha]
+    | node c d =>
+      simp [minus]
+      rw [leaves_node_of_ne_e _ _ (minus_ne_e_of_node c d v)]
+      change leaves a + leaves (minus (.node c d) v) + 1 =
+        (leaves a + leaves (.node c d)) + leaves v
+      omega
+
+private lemma leaves_plus_of_ne_e {u v : Cat} (hu : u ≠ .e) (hv : v ≠ .e) :
+    leaves (plus u v) = leaves u + leaves v := by
+  induction u with
+  | e => exact (hu rfl).elim
+  | node a b _ ihb =>
+    cases b with
+    | e =>
+      simp [plus]
+      rw [leaves_node_of_ne_e _ _ hv]
+      rfl
+    | node c d =>
+      have h1 := ihb (by simp)
+      simp [plus] at h1
+      simp [plus, leaves, h1]
+      omega
+
+private lemma leaves_h_eq_internal {t : Cat} (ht : t ≠ .e) : leaves (h t) = internal t := by
+  have hgamma_leaves : ∀ u : Cat,
+      (u ≠ .e → leaves (h u) = internal u) → leaves (gamma (h u)) = internal u + 1 := by
+    intro u ihu
+    by_cases hu : u = .e
+    · subst hu
+      rfl
+    · unfold gamma
+      have hne : h u ≠ .e := by
+        intro h0
+        exact hu ((h_eq_e_iff u).mp h0)
+      rw [leaves_plus_of_ne_e hne (by simp [lam]), ihu hu]
+      rfl
   induction t with
-  | e => exact Nat.le_refl 1
+  | e => exact (ht rfl).elim
   | node u v ihu ihv =>
     cases v with
-    | e => exact ihu
-    | node p q =>
-      show 1 ≤ leaves u + leaves (Cat.node p q)
-      omega
-
-theorem cz_leaves_plus (a b : Cat) : a ≠ Cat.e → b ≠ Cat.e →
-    leaves (plus a b) = leaves a + leaves b := by
-  induction a with
-  | e =>
-    intro hne _
-    exact absurd rfl hne
-  | node p q _ ihq =>
-    intro _ hb
-    obtain ⟨c, d, hcd⟩ := cz_plus_node q b hb
-    have h1 : leaves (plus (Cat.node p q) b) = leaves p + leaves (plus q b) := by
-      show leaves (Cat.node p (plus q b)) = leaves p + leaves (plus q b)
-      rw [hcd]
-      rfl
-    cases q with
     | e =>
-      rw [h1]
-      rfl
-    | node x y =>
-      rw [h1, ihq (cz_node_ne x y) hb]
-      show leaves p + (leaves (Cat.node x y) + leaves b) =
-        leaves p + leaves (Cat.node x y) + leaves b
+      change leaves (gamma (h u)) = 1 + internal u
+      rw [hgamma_leaves u ihu]
+      omega
+    | node c d =>
+      change leaves (minus (h (.node c d)) (gamma (h u))) =
+        internal u + internal (.node c d)
+      have h1 := leaves_minus (h (.node c d)) (gamma (h u))
+      rw [ihv (by simp), hgamma_leaves u ihu] at h1
       omega
 
-theorem cz_internal_plus (a b : Cat) : a ≠ Cat.e → b ≠ Cat.e →
-    internal (plus a b) + 1 = internal a + internal b := by
-  induction a with
-  | e =>
-    intro hne _
-    exact absurd rfl hne
-  | node p q _ ihq =>
-    intro _ hb
-    obtain ⟨c, d, hcd⟩ := cz_plus_node q b hb
-    have h1 : internal (plus (Cat.node p q) b) = internal p + internal (plus q b) := by
-      show internal (Cat.node p (plus q b)) = internal p + internal (plus q b)
-      rw [hcd]
-      rfl
-    cases q with
-    | e =>
-      rw [h1]
-      show internal p + internal b + 1 = 1 + internal p + internal b
-      omega
-    | node x y =>
-      have h2 := ihq (cz_node_ne x y) hb
-      rw [h1]
-      show internal p + internal (plus (Cat.node x y) b) + 1 =
-        internal p + internal (Cat.node x y) + internal b
-      omega
+private lemma internal_h_eq_leaves {t : Cat} (ht : t ≠ .e) : internal (h t) = leaves t := by
+  have hne : h t ≠ .e := by
+    intro h0
+    exact ht ((h_eq_e_iff t).mp h0)
+  have := leaves_h_eq_internal hne
+  rw [h_h] at this
+  exact this.symm
 
-theorem cz_leaves_gamma (x : Cat) (hx : x ≠ Cat.e) : leaves (gamma x) = leaves x + 1 := by
-  unfold gamma
-  rw [cz_leaves_plus x (lam Cat.e) hx (cz_node_ne Cat.e Cat.e)]
-  rfl
+private lemma rev_plus (u v : Cat) : rev (plus u v) = plus (rev v) (rev u) := by
+  induction u with
+  | e => simp [plus, rev, plus_e_right]
+  | node a b _ ihb =>
+    simp [plus, rev, ihb, plus_assoc]
 
-theorem cz_leaves_minus (a b : Cat) : a ≠ Cat.e → b ≠ Cat.e →
-    leaves (minus a b) + 1 = leaves a + leaves b := by
-  induction a with
-  | e =>
-    intro hne _
-    exact absurd rfl hne
-  | node p q ihp ihq =>
-    intro _ hb
-    cases q with
-    | e =>
-      show leaves (minus p b) + 1 = leaves p + leaves b
-      by_cases hp : p = Cat.e
-      · subst hp
-        show leaves b + 1 = 1 + leaves b
-        omega
-      · exact ihp hp hb
-    | node x y =>
-      obtain ⟨c, d, hcd⟩ := cz_minus_node x y b
-      have h1 : leaves (minus (Cat.node p (Cat.node x y)) b) =
-          leaves p + leaves (minus (Cat.node x y) b) := by
-        show leaves (Cat.node p (minus (Cat.node x y) b)) =
-          leaves p + leaves (minus (Cat.node x y) b)
-        rw [hcd]
+private lemma rev_lam (u : Cat) : rev (lam u) = lam (rev u) := rfl
+
+private lemma rev_rev (t : Cat) : rev (rev t) = t := by
+  induction t with
+  | e => rfl
+  | node u v ihu ihv =>
+    simp [rev, rev_plus, ihu, ihv, lam, plus]
+
+private lemma corev_corev (t : Cat) : corev (corev t) = t := by
+  induction t with
+  | e => rfl
+  | node u v ihu ihv =>
+    simp [corev, ihu, ihv]
+
+private lemma h_eq_rev_corev_rev (t : Cat) : h t = rev (corev (rev t)) := by
+  have haux : ∀ n : ℕ, ∀ t : Cat, size t = n → h t = rev (corev (rev t)) := by
+    intro n
+    induction n using Nat.strongRecOn with
+    | ind n ih =>
+      intro t hsz
+      by_cases ht : t = .e
+      · subst ht
         rfl
-      have h2 := ihq (cz_node_ne x y) hb
-      rw [h1]
-      show leaves p + leaves (minus (Cat.node x y) b) + 1 =
-        leaves p + leaves (Cat.node x y) + leaves b
-      omega
+      · obtain ⟨u, v, rfl⟩ := exists_last_return ht
+        have hsize : size u + (1 + size v) = n := by
+          simpa [size_plus, lam, size] using hsz
+        have ihu : h u = rev (corev (rev u)) := ih (size u) (by omega) u rfl
+        have ihv : h v = rev (corev (rev v)) := ih (size v) (by omega) v rfl
+        rw [h_plus_lam, rev_plus, rev_lam]
+        change plus (h v) (lam (h u)) = rev (corev (plus (lam (rev v)) (rev u)))
+        rw [ihu, ihv]
+        simp [lam, plus, corev, rev]
+  exact haux (size t) t rfl
 
-theorem cz_leaves_h (t : Cat) : t ≠ Cat.e → leaves (h t) = internal t := by
-  induction t with
-  | e =>
-    intro hne
-    exact absurd rfl hne
-  | node u v ihu ihv =>
-    intro _
-    have hg : gamma (h u) ≠ Cat.e := cz_plus_lam_ne (h u) Cat.e
-    have hgl : leaves (gamma (h u)) = internal u + 1 := by
-      by_cases hu : u = Cat.e
-      · subst hu
-        rfl
-      · rw [cz_leaves_gamma (h u) (cz_h_ne u hu), ihu hu]
-    cases v with
-    | e =>
-      show leaves (gamma (h u)) = 1 + internal u
-      rw [hgl]
-      omega
-    | node p q =>
-      have hv := cz_h_ne (Cat.node p q) (cz_node_ne p q)
-      have h1 := cz_leaves_minus (h (Cat.node p q)) (gamma (h u)) hv hg
-      have h2 := ihv (cz_node_ne p q)
-      show leaves (minus (h (Cat.node p q)) (gamma (h u))) = internal u + internal (Cat.node p q)
-      omega
+private lemma donagheyM_inv (t : Cat) : donagheyM (rev (donagheyM (rev t))) = t := by
+  simp [donagheyM, rev_rev, h_h]
 
-theorem cz_internal_h (t : Cat) (ht : t ≠ Cat.e) : internal (h t) = leaves t := by
-  have h1 := cz_leaves_h (h t) (cz_h_ne t ht)
-  rw [cz_h_h] at h1
-  exact h1.symm
-
-theorem cz_rev_plus (a b : Cat) : rev (plus a b) = plus (rev b) (rev a) := by
-  induction a with
-  | e =>
-    show rev b = plus (rev b) Cat.e
-    rw [cz_plus_e]
-  | node p q _ ihq =>
-    show plus (rev (plus q b)) (lam (rev p)) = plus (rev b) (plus (rev q) (lam (rev p)))
-    rw [ihq, cz_plus_assoc]
-
-theorem cz_rev_rev (t : Cat) : rev (rev t) = t := by
-  induction t with
-  | e => rfl
-  | node u v ihu ihv =>
-    show rev (plus (rev v) (lam (rev u))) = Cat.node u v
-    rw [cz_rev_plus, ihv]
-    show plus (lam (rev (rev u))) v = Cat.node u v
-    rw [ihu]
-    rfl
-
-theorem cz_corev_corev (t : Cat) : corev (corev t) = t := by
-  induction t with
-  | e => rfl
-  | node u v ihu ihv =>
-    show Cat.node (corev (corev u)) (corev (corev v)) = Cat.node u v
-    rw [ihu, ihv]
-
-theorem cz_corev_eq (s : Cat) : corev s = rev (h (rev s)) := by
-  induction s with
-  | e => rfl
-  | node u v ihu ihv =>
-    show Cat.node (corev v) (corev u) = rev (h (plus (rev v) (lam (rev u))))
-    rw [cz_h_pl, cz_rev_plus, ← ihu]
-    show Cat.node (corev v) (corev u) = plus (lam (rev (h (rev v)))) (corev u)
-    rw [← ihv]
-    rfl
-
-theorem cz_h_eq (t : Cat) : h t = rev (corev (rev t)) := by
-  rw [cz_corev_eq, cz_rev_rev, cz_rev_rev]
-
-theorem cz_don (t : Cat) : donagheyM (rev (donagheyM (rev t))) = t := by
-  show h (rev (rev (h (rev (rev t))))) = t
-  rw [cz_rev_rev, cz_rev_rev, cz_h_h]
-
-theorem main' : 
-    ((∀ u v w : Cat, minus (minus u v) w = minus u (minus v w)) ∧
-     (∀ u : Cat, minus u .e = u ∧ minus .e u = u) ∧
-     (∀ u v : Cat, size (minus u v) = size u + size v)) ∧
-    ((∀ t : Cat, size (h t) = size t) ∧
-     (∀ t : Cat, h (h t) = t) ∧
-     (∀ u v : Cat, h (plus u v) = minus (h v) (h u) ∧ h (minus u v) = plus (h v) (h u)) ∧
-     (∀ u v : Cat, h (plus u (lam v)) = plus (h v) (lam (h u)))) ∧
-    ((∀ t : Cat, h t = t ↔ t = .e ∨ ∃ u : Cat, t = plus u (lam (h u))) ∧
-     (∀ u v : Cat, plus u (lam (h u)) = plus v (lam (h v)) → u = v) ∧
-     (∀ t : Cat, h t = t → t ≠ .e → Odd (size t))) ∧
-    ((∀ t : Cat, rpath (h t) = subtrees t ∧ subtrees (h t) = rpath t) ∧
-     (∀ t : Cat, t ≠ .e → leaves (h t) = internal t ∧ internal (h t) = leaves t)) ∧
-    ((∀ t : Cat, rev (rev t) = t ∧ corev (corev t) = t) ∧
-     (∀ t : Cat, h t = rev (corev (rev t))) ∧
-     (∀ t : Cat, donagheyM (rev (donagheyM (rev t))) = t))
-    := by
-  refine ⟨⟨cz_minus_assoc, fun u => ⟨cz_minus_e u, rfl⟩, cz_size_minus⟩,
-    ⟨cz_size_h, cz_h_h, fun u v => ⟨cz_h_plus u v, cz_h_minus u v⟩, cz_h_pl⟩,
-    ⟨cz_fix, fun u v hh => (cz_uniq u v (h u) (h v) hh).1, cz_odd⟩,
-    ⟨fun t => ⟨cz_stat1 t, cz_stat2 t⟩, fun t ht => ⟨cz_leaves_h t ht, cz_internal_h t ht⟩⟩,
-    ⟨fun t => ⟨cz_rev_rev t, cz_corev_corev t⟩, cz_h_eq, cz_don⟩⟩
-
-end OMA.ARXIV260706247C2
+end OMA.S_arxiv_2607_06247_c2.Proof
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2607_06247_c2.main := by
-  exact OMA.ARXIV260706247C2.main'
+  refine ⟨⟨?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_, ?_⟩⟩
+  · exact OMA.S_arxiv_2607_06247_c2.Proof.minus_assoc
+  · intro u
+    exact ⟨OMA.S_arxiv_2607_06247_c2.Proof.minus_e_right u,
+           OMA.S_arxiv_2607_06247_c2.Proof.minus_e_left u⟩
+  · exact OMA.S_arxiv_2607_06247_c2.Proof.size_minus
+  · exact OMA.S_arxiv_2607_06247_c2.Proof.size_h
+  · exact OMA.S_arxiv_2607_06247_c2.Proof.h_h
+  · intro u v
+    exact ⟨OMA.S_arxiv_2607_06247_c2.Proof.h_plus u v,
+           OMA.S_arxiv_2607_06247_c2.Proof.h_minus u v⟩
+  · exact OMA.S_arxiv_2607_06247_c2.Proof.h_plus_lam
+  · exact OMA.S_arxiv_2607_06247_c2.Proof.fixed_point_iff
+  · exact OMA.S_arxiv_2607_06247_c2.Proof.fixed_point_unique
+  · exact OMA.S_arxiv_2607_06247_c2.Proof.fixed_point_odd_size
+  · intro t
+    exact ⟨OMA.S_arxiv_2607_06247_c2.Proof.rpath_h t,
+           OMA.S_arxiv_2607_06247_c2.Proof.subtrees_h t⟩
+  · intro t ht
+    exact ⟨OMA.S_arxiv_2607_06247_c2.Proof.leaves_h_eq_internal ht,
+           OMA.S_arxiv_2607_06247_c2.Proof.internal_h_eq_leaves ht⟩
+  · intro t
+    exact ⟨OMA.S_arxiv_2607_06247_c2.Proof.rev_rev t,
+           OMA.S_arxiv_2607_06247_c2.Proof.corev_corev t⟩
+  · exact OMA.S_arxiv_2607_06247_c2.Proof.h_eq_rev_corev_rev
+  · exact OMA.S_arxiv_2607_06247_c2.Proof.donagheyM_inv
