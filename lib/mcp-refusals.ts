@@ -34,6 +34,11 @@ const WORDS = new Map<string, { scope: Scope; next: string }>([
   ...each("file_too_large", "fix", "A file may have 1,900,000 bytes at most. Make the proof shorter; splitting it over several files is not possible."),
   ...each("submission_too_large", "fix", "Send fewer files at once, with the script of lts_prepare_submission."),
 ]);
+/** The desk's or the door's code a message starts with ("steps_paused", "oma: desk said: nothing_matches Loosen ..."), and what to do; null: none. */
+export function deskRefusal(reason: unknown): { code: string; scope: Scope; next: string } | null {
+  const code = typeof reason !== "string" ? undefined : /^\s*(?:oma: )?(?:desk said: )?"?([a-z_]{4,60})(?![\w:])/.exec(reason)?.[1], w = code === undefined ? undefined : WORDS.get(code);
+  return code !== undefined && w ? { code, ...w } : null;
+}
 /** Sentences about what only the site's own client can do. */
 const CLIENT = /tools\/oma\.sh|\b(?:force|shorter|exact|batch|team)=1|\[batch\]|ONE BATCH|sends batches|pull request body|--[a-z]|GET \/api\/|^Pull requests already open|^Halfway through a split/;
 /** `text` without those sentences. */

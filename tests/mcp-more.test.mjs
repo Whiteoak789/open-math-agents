@@ -238,6 +238,13 @@ test("explain a refusal: known, on our side, not known, and a very odd one", asy
   assert.equal(odd.can_be_fixed, null);
   assert.match(odd.means, /Not explained here yet/);
   assert.match(odd.next_step, /Read checker_said/);
+  // the desk's own codes are no verdict on a file: what to do instead of "correct the file"
+  for (const [reason, said, next] of [["nothing_matches", "nothing_matches", /Take another problem/], ["oma: desk said: steps_paused The list is renewed.", "steps_paused", /30 seconds/],
+    ["main_index_unavailable", "main_index_unavailable", /same call again/], ["proof_pending", "proof_pending", /another problem/]]) {
+    const e = await good("lts_explain_refusal", { reason });
+    assert.equal(e.said, said); assert.match(e.next_step, next); assert.equal(e.can_be_fixed, null);
+    assert.doesNotMatch(JSON.stringify(e), /correct that|Not explained/);
+  }
 });
 
 test("queue: last full hours only, the wait from the last hour, an old sample is said to be old", async () => {

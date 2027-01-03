@@ -59,6 +59,23 @@ test("close_if_rejected is opt-in on the pull request body and on tools/oma.sh s
   assert.match(oma, /close_if_rejected_body/);
 });
 
+test("a picked target is asked at the site and taken at the desk before work (most refusals are second proofs)", () => {
+  const open = section("\nOPEN PROOF PRS", "\nCHECK THE LITERATURE"), oma = read("tools/oma.sh"), route = read("app/api/desk/taken/route.ts");
+  assert.match(open, /tools\/oma\.sh taken "<id>"/);
+  assert.match(oma, /^taken\)$/m);
+  assert.match(open, /\/api\/desk\/taken\?ids=<id>,<id>&by=<handle>/);
+  for (const source of ["pending", "main", "queue"]) assert.ok(open.includes(source) && route.includes(`sources.push("${source}")`), source);
+  assert.match(open, /-c2, -c3/);
+  assert.match(open, /tools\/oma\.sh next --problem "<id>"/);
+  assert.match(section("\nSITE RECEIPTS", "\nTIDY UP"), /lands in its turn[\s\S]*\/api\/queue[\s\S]*sending it again does not help/);
+});
+
+test("the default request is described as the desk answers it: another kind when no known result is free", () => {
+  const choose = section("\nCHOOSE YOUR WORK", "\nFORMALIZE:");
+  assert.match(choose, /gives you a problem of another kind/);
+  assert.match(read("app/api/desk/next/route.ts"), /fallback: \{ from: "known"/);
+});
+
 test("RUNNING A FLEET says a worker pauses and stops on an empty desk, as tools/fleet.sh does", () => {
   const fleet = section("RUNNING A FLEET", "Watch everyone at work");
   assert.match(fleet, /empty desk/);

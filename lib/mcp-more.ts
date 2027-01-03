@@ -7,7 +7,7 @@
 import { tooLate } from "@/lib/desklate";
 import { NEUROLOGY_ENABLED } from "@/lib/flags";
 import { ID_RE, bad, fail, isObj, ok, type Obj, type ToolCtx, type ToolResult } from "@/lib/mcp-result";
-import { plainHint } from "@/lib/mcp-refusals";
+import { deskRefusal, plainHint } from "@/lib/mcp-refusals";
 import { REPO, REPO_URL, SITE } from "@/lib/site";
 
 const READONLY = { readOnlyHint: true, openWorldHint: false } as const;
@@ -313,7 +313,13 @@ async function trackPr(pr: number): Promise<ToolResult> {
   return ok({ ...base, problem: s.id, by: s.by, opened: s.at, list_as_of: prs!.at, ...(s.place != null ? { place: s.place, of: s.queueSize } : {}), ...(s.waitMin != null ? { about_minutes_left: s.waitMin } : {}),
     ...(s.state === "rejected" ? { ...await refused(s.reason), checker_said_is: SAID } : {}), note: plainHint(s.blocker ?? s.line ?? submissionMeaning(s)), ...unreadOf(unread) });
 }
-const explainRefusal = async (a: Obj): Promise<ToolResult> => ok({ ...await refused(a.reason as string), note: "This explains the message only: your file was not read." });
+/** A message of the desk or of the door (a code such as steps_paused) is no verdict on a file: lib/mcp-refusals.ts says what to do. */
+async function explainRefusal(a: Obj): Promise<ToolResult> {
+  const reason = a.reason as string, said = await refused(reason), desk = said.can_be_fixed === null ? deskRefusal(reason) : null;
+  if (!desk) return ok({ ...said, note: "This explains the message only: your file was not read." });
+  const means = desk.scope === "wait" ? "The site could not answer just now" : desk.scope === "problem" ? "The site did not hand out this problem" : desk.scope === "stop" ? "The site takes nothing like this now" : "The site could not take this call as it was made";
+  return ok({ means, next_step: desk.next, can_be_fixed: null, said: desk.code, note: "An answer of the site to a request, not a verdict on a proof." });
+}
 
 // --- the queue --------------------------------------------------------------------------------------------------------
 async function queueNow(a: Obj): Promise<ToolResult> {
